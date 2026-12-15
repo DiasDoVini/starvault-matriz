@@ -141,6 +141,10 @@ const TEXT = {
 
 // texts of the colors and base-values windows
 Object.assign(TEXT.pt, {
+  settings: "Ajustes",
+  sumLevel: "nível",
+  sumSkill: "habilidades",
+  sumCards: "cartas",
   colorsBtn: "Cores",
   valuesBtn: "Valores base",
   edited: "valores alterados",
@@ -179,6 +183,10 @@ Object.assign(TEXT.pt, {
   base: "Base",
 });
 Object.assign(TEXT.en, {
+  settings: "Settings",
+  sumLevel: "level",
+  sumSkill: "abilities",
+  sumCards: "cards",
   colorsBtn: "Colors",
   valuesBtn: "Base values",
   edited: "values changed",
@@ -236,6 +244,7 @@ const DEFAULTS = {
   aAct: false,
   tAct: false,
   tower: false,
+  setOpen: null, // settings panel open (null = open on wide screens, closed on phones)
   colors: null, // [strong, middle, weak] as #rrggbb; null = the first preset
   edits: {}, // changed base values: { rules: {key: v}, heroes: {heroKey: {path: array}} }
 };
@@ -870,6 +879,8 @@ function draw() {
   shown = { rows, cols };
   $("viewHint").textContent = { hits: fill(t.hitsHint), time: t.timeHint, damage: t.damageHint, share: t.shareHint, delta: t.deltaHint }[S.view];
   $("avgHint").textContent = t.avgHits;
+  const nc = S.ac.length + S.tc.length;
+  $("setsum").textContent = `${t.sumLevel} ${S.la} » ${S.lt} · ${t.sumSkill} ${S.sl} · ${nc} ${t.sumCards}`;
   cells = rows.map(({ hero, row }) =>
     cols.map((tgt) => {
       const c = hitsCell(hero, row, tgt, P);
@@ -952,7 +963,7 @@ function cellTip(i, j) {
   return html;
 }
 
-function tip(e) {
+function tip(e, sheet) {
   const box = $("tip");
   const el = e.target.closest("td.c, th.rowhead, th.col, [data-tip]");
   let html = null;
@@ -974,6 +985,11 @@ function tip(e) {
   }
   box.innerHTML = html;
   box.style.display = "block";
+  box.classList.toggle("sheet", !!sheet);
+  if (sheet) {
+    box.style.left = box.style.top = "";
+    return;
+  }
   const x = Math.min(e.clientX + 14, window.innerWidth - box.offsetWidth - 8);
   const y = Math.min(e.clientY + 14, window.innerHeight - box.offsetHeight - 8);
   box.style.left = x + "px";
@@ -1239,9 +1255,27 @@ else {
   $("colorsBtn").onclick = openColors;
   $("valuesBtn").onclick = () => openValues();
   $("edited").onclick = () => openValues();
+  // mouse: the tip follows the pointer; touch: a tap shows it as a sheet at the bottom, a tap elsewhere hides it
+  const noHover = matchMedia("(hover: none)");
+  let touch = noHover.matches;
+  document.addEventListener("pointerdown", (e) => (touch = e.pointerType !== "mouse" || noHover.matches), true);
   document.addEventListener("mousemove", (e) => {
-    if (!$("picker").open) tip(e);
+    if (!touch && !$("picker").open) tip(e);
   });
+  document.addEventListener("click", (e) => {
+    if (!touch) return;
+    document.querySelectorAll("td.c.hl").forEach((c) => c.classList.remove("hl"));
+    if (e.target.closest("button, input, label, .dots, summary, dialog")) return void ($("tip").style.display = "none");
+    tip(e, true);
+    const td = e.target.closest("td.c");
+    if (td && $("tip").style.display !== "none") td.classList.add("hl");
+  });
+  const sw = $("setwrap");
+  sw.open = S.setOpen == null ? !matchMedia("(max-width: 700px)").matches : S.setOpen;
+  sw.ontoggle = () => {
+    S.setOpen = sw.open;
+    save();
+  };
   texts();
   controls();
   draw();

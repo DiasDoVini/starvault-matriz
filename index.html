@@ -15,7 +15,9 @@
 </header>
 
 <main>
-  <section class="panel settings">
+  <details class="panel setwrap" id="setwrap">
+  <summary><span class="sumt" data-t="settings"></span><span class="hint" id="setsum"></span></summary>
+  <section class="settings">
     <div class="group">
       <h2 data-t="attackers"></h2>
       <label><span data-t="level"></span> <input type="range" id="la" min="1" max="33"><output id="la_v"></output></label>
@@ -38,11 +40,9 @@
       <label><span data-t="skill"></span> <input type="range" id="sl" min="1" max="5"><output id="sl_v"></output></label>
       <label><span data-t="distance"></span> <input type="range" id="dist" min="0" max="60"><output id="dist_v"></output></label>
       <button class="small" id="clear" data-t="clearCards"></button>
-      <h2 class="mt" data-t="show"></h2>
-      <div class="seg" id="view"></div>
-      <label class="check" id="abil_wrap"><input type="checkbox" id="abil"> <span data-t="useAbil"></span></label>
     </div>
   </section>
+  </details>
 
   <section class="panel">
     <h2 data-t="heroes"></h2>
@@ -50,6 +50,8 @@
   </section>
 
   <section class="panel">
+    <div class="showbar"><h2 data-t="show"></h2><div class="seg" id="view"></div></div>
+    <label class="check" id="abil_wrap"><input type="checkbox" id="abil"> <span data-t="useAbil"></span></label>
     <div class="slots" id="slots"></div>
     <p class="hint" data-t="rowsHint"></p>
     <p class="hint" id="viewHint"></p>
