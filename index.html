@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarVault — Matriz</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">STARVAULT <span data-t="brand">MATRIZ</span></div>
+  <p class="lead" data-t="lead"></p>
+  <div class="tools"><button class="edited" id="edited" hidden></button><button class="small" id="valuesBtn" data-t="valuesBtn"></button><button class="small" id="colorsBtn" data-t="colorsBtn"></button></div>
+  <div class="lang"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+</header>
+
+<main>
+  <section class="panel settings">
+    <div class="group">
+      <h2 data-t="attackers"></h2>
+      <label><span data-t="level"></span> <input type="range" id="la" min="1" max="33"><output id="la_v"></output></label>
+      <label><span data-t="hp"></span> <input type="range" id="ahp" min="1" max="100"><output id="ahp_v"></output></label>
+      <div class="cardsh" data-t="cards"></div>
+      <div class="cards" id="ac_cards"></div>
+      <label class="check"><input type="checkbox" id="aAct"> <span data-t="activesOn"></span></label>
+    </div>
+    <div class="group">
+      <h2 data-t="targets"></h2>
+      <label><span data-t="level"></span> <input type="range" id="lt" min="1" max="33"><output id="lt_v"></output></label>
+      <label><span data-t="hp"></span> <input type="range" id="hp" min="1" max="100"><output id="hp_v"></output></label>
+      <div class="cardsh" data-t="cards"></div>
+      <div class="cards" id="tc_cards"></div>
+      <label class="check"><input type="checkbox" id="tAct"> <span data-t="activesOn"></span></label>
+      <label class="check"><input type="checkbox" id="tower"> <span data-t="tower"></span></label>
+    </div>
+    <div class="group">
+      <h2 data-t="hit"></h2>
+      <label><span data-t="skill"></span> <input type="range" id="sl" min="1" max="5"><output id="sl_v"></output></label>
+      <label><span data-t="distance"></span> <input type="range" id="dist" min="0" max="60"><output id="dist_v"></output></label>
+      <button class="small" id="clear" data-t="clearCards"></button>
+      <h2 class="mt" data-t="show"></h2>
+      <div class="seg" id="view"></div>
+      <label class="check" id="abil_wrap"><input type="checkbox" id="abil"> <span data-t="useAbil"></span></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 data-t="heroes"></h2>
+    <div id="roster" class="roster"></div>
+  </section>
+
+  <section class="panel">
+    <div class="slots" id="slots"></div>
+    <p class="hint" data-t="rowsHint"></p>
+    <p class="hint" id="viewHint"></p>
+    <div class="legend" id="legend"></div>
+    <div class="table-wrap"><table id="mx"></table></div>
+    <p class="hint" id="avgHint"></p>
+  </section>
+</main>
+
+<dialog id="picker"></dialog>
+<dialog id="colors" class="dlg"></dialog>
+<dialog id="values" class="dlg wide"></dialog>
+<div id="tip" class="tip"></div>
+<footer data-t="footer"></footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
