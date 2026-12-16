@@ -189,6 +189,7 @@ const DTEXT = {
     cHot: "cura {v}/s",
     cShield: "escudo +{v}",
     cMode: "modo de tiro",
+    cLocked: "não atira",
     cModeFast: "primário a cada {x} s",
     cCleanse: "limpa controle",
     cFor: " por {x} s",
@@ -409,6 +410,7 @@ const DTEXT = {
     cHot: "heal {v}/s",
     cShield: "shield +{v}",
     cMode: "fire mode",
+    cLocked: "can't shoot",
     cModeFast: "primary every {x} s",
     cCleanse: "cleanse",
     cFor: " for {x} s",
@@ -1332,6 +1334,8 @@ function simulate(sides, cfg) {
     if (it.low != null && f.share() >= it.low) return false;
     if (live && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
     if (it.aims && has(1 - i, "invisible", t)) return false;
+    // an ability in course that locks the weapon (artillery, Static Storm): no other weapon mode until it ends
+    if (f.mode && f.mode.until > t + EPS && f.mode.mult <= 0 && it.acts.some((a) => a.do === "mode")) return false;
     if (has(i, "root", t) && (it.mobility || (it.range != null && it.range < cfg.dist))) return false;
     return true;
   }
@@ -1603,6 +1607,7 @@ function kitChips(p) {
     else if (a.do === "shield") out.push([put(t.cShield, { v: fmtInt(a.amount) }) + who, "#50aaff"]);
     else if (a.do === "status") out.push([t.states[a.st] + secs(a.dur), STATE_HEX[a.st]]);
     else if (a.do === "cleanse") out.push([t.cCleanse, STATE_HEX.controlImmune]);
+    else if (a.do === "mode" && a.mult <= 0) out.push([t.cLocked + lasts(a.dur), "#98a1bf"]);
     else if (a.do === "mode") out.push([(a.interval != null ? put(t.cModeFast, { x: fmtNum(a.interval, 2) }) : t.cMode) + (a.mult !== 1 && a.damage == null ? ` ×${fmtNum(a.mult, 2)}` : "") + lasts(a.dur), "#f3c55f"]);
     else if (a.do === "effect") {
       const e = K.effects[a.fx];
