@@ -3,67 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c13">
 <title>StarVault — Matriz</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div class="brand">STARVAULT <span data-t="brand">MATRIZ</span></div>
-  <p class="lead" data-t="lead"></p>
-  <div class="tools"><button class="edited" id="edited" hidden></button><button class="small" id="valuesBtn" data-t="valuesBtn"></button><button class="small" id="colorsBtn" data-t="colorsBtn"></button></div>
-  <div class="lang"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+  <div class="brand"><b>STARVAULT</b><span data-t="brand">MATRIZ</span></div>
+  <div class="tools">
+    <button class="edited" id="edited" hidden></button>
+    <button class="btn" id="valuesBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h5M11 4h3M2 8h2M8 8h6M2 12h7M13 12h1"/><circle cx="9" cy="4" r="1.8"/><circle cx="6" cy="8" r="1.8"/><circle cx="11" cy="12" r="1.8"/></svg><span data-t="valuesBtn"></span></button>
+    <button class="btn" id="colorsBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 0 12c1 0 1.5-.6 1.5-1.4 0-.9-.7-1.1-.7-1.9 0-.7.6-1.2 1.4-1.2H12a2 2 0 0 0 2-2C14 4.4 11.3 2 8 2z"/><circle cx="5.3" cy="7" r=".7"/><circle cx="7.5" cy="4.8" r=".7"/><circle cx="10.5" cy="5.5" r=".7"/></svg><span data-t="colorsBtn"></span></button>
+    <div class="lang seg"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+  </div>
 </header>
 
 <main>
+  <p class="lead" data-t="lead"></p>
+
   <details class="panel setwrap" id="setwrap">
   <summary><span class="sumt" data-t="settings"></span><span class="hint" id="setsum"></span></summary>
   <section class="settings">
     <div class="group">
       <h2 data-t="attackers"></h2>
-      <label><span data-t="level"></span> <input type="range" id="la" min="1" max="33"><output id="la_v"></output></label>
-      <label><span data-t="hp"></span> <input type="range" id="ahp" min="1" max="100"><output id="ahp_v"></output></label>
+      <label class="sl"><span data-t="level"></span><input type="range" id="la" min="1" max="33"><output id="la_v"></output></label>
+      <label class="sl"><span data-t="hp"></span><input type="range" id="ahp" min="1" max="100"><output id="ahp_v"></output></label>
       <div class="cardsh" data-t="cards"></div>
       <div class="cards" id="ac_cards"></div>
-      <label class="check"><input type="checkbox" id="aAct"> <span data-t="activesOn"></span></label>
+      <label class="check"><input type="checkbox" id="aAct"><span data-t="activesOn"></span></label>
     </div>
     <div class="group">
       <h2 data-t="targets"></h2>
-      <label><span data-t="level"></span> <input type="range" id="lt" min="1" max="33"><output id="lt_v"></output></label>
-      <label><span data-t="hp"></span> <input type="range" id="hp" min="1" max="100"><output id="hp_v"></output></label>
+      <label class="sl"><span data-t="level"></span><input type="range" id="lt" min="1" max="33"><output id="lt_v"></output></label>
+      <label class="sl"><span data-t="hp"></span><input type="range" id="hp" min="1" max="100"><output id="hp_v"></output></label>
       <div class="cardsh" data-t="cards"></div>
       <div class="cards" id="tc_cards"></div>
-      <label class="check"><input type="checkbox" id="tAct"> <span data-t="activesOn"></span></label>
-      <label class="check"><input type="checkbox" id="tower"> <span data-t="tower"></span></label>
+      <label class="check"><input type="checkbox" id="tAct"><span data-t="activesOn"></span></label>
+      <label class="check"><input type="checkbox" id="tower"><span data-t="tower"></span></label>
     </div>
     <div class="group">
       <h2 data-t="hit"></h2>
-      <label><span data-t="skill"></span> <input type="range" id="sl" min="1" max="5"><output id="sl_v"></output></label>
-      <label><span data-t="distance"></span> <input type="range" id="dist" min="0" max="60"><output id="dist_v"></output></label>
+      <label class="sl"><span data-t="skill"></span><input type="range" id="sl" min="1" max="5"><output id="sl_v"></output></label>
+      <label class="sl"><span data-t="distance"></span><input type="range" id="dist" min="0" max="60"><output id="dist_v"></output></label>
       <button class="small" id="clear" data-t="clearCards"></button>
     </div>
   </section>
   </details>
 
   <section class="panel">
-    <h2 data-t="heroes"></h2>
-    <div id="roster" class="roster"></div>
+    <div class="pick"><h2 data-t="pickRows"></h2><div id="rosterRows" class="roster"></div></div>
+    <div class="pick"><h2 data-t="pickCols"></h2><div id="rosterCols" class="roster"></div></div>
+    <p class="hint" data-t="pickHint"></p>
   </section>
 
   <section class="panel">
     <div class="showbar"><h2 data-t="show"></h2><div class="seg" id="view"></div></div>
-    <label class="check" id="abil_wrap"><input type="checkbox" id="abil"> <span data-t="useAbil"></span></label>
     <div class="slots" id="slots"></div>
-    <p class="hint" data-t="rowsHint"></p>
-    <p class="hint" id="viewHint"></p>
-    <div class="legend" id="legend"></div>
+    <label class="check" id="abil_wrap"><input type="checkbox" id="abil"><span data-t="useAbil"></span></label>
+    <p class="note" id="viewHint"></p>
+    <div class="underbar">
+      <div class="legend" id="legend"></div>
+      <details class="help"><summary data-t="help"></summary><p data-t="rowsHint"></p><p id="avgHint"></p></details>
+    </div>
     <div class="table-wrap"><table id="mx"></table></div>
-    <p class="hint" id="avgHint"></p>
   </section>
 </main>
 
 <dialog id="picker"></dialog>
-<dialog id="colors" class="dlg"></dialog>
-<dialog id="values" class="dlg wide"></dialog>
+<dialog id="colors" class="dlg" tabindex="-1"></dialog>
+<dialog id="values" class="dlg wide" tabindex="-1"></dialog>
+<dialog id="hero" class="dlg mid" tabindex="-1"></dialog>
 <div id="tip" class="tip"></div>
 <footer data-t="footer"></footer>
 <script src="data.js"></script>

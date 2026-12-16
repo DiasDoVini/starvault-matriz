@@ -31,18 +31,18 @@ const TEXT = {
     tower: "perto de torre aliada",
     noCards: "nenhuma carta",
     show: "Mostrar",
-    useAbil: "no tempo, a linha do primário também usa as habilidades de dano",
+    useAbil: "no tempo, a linha do primário também usa as habilidades de dano (escolha quais no retrato do personagem)",
     heroes: "Personagens",
     all: "todos",
     none: "nenhum",
     rowsHint:
-      "Linha de habilidade = só aquela habilidade: em Golpes, quantos usos para derrubar; em Tempo, usada sempre que a recarga deixa. Habilidades com mais de um dano ganham uma linha para cada.",
+      "Linha de habilidade = só aquela habilidade: em Golpes, quantos golpes (e usos) para derrubar; em Tempo, quanto um uso dela leva para derrubar, sem contar a recarga (×3 = um uso não basta, precisa de 3). Habilidades com mais de um dano ganham uma linha para cada.",
     views: { hits: "Golpes", time: "Tempo até matar", damage: "Dano por golpe", share: "% por golpe", delta: "Diferença das cartas" },
     slots: ["Ataque primário", "Habilidade 1", "Habilidade 2", "Ultimate"],
     allRows: "todas",
     primaryOnly: "só primário",
-    hitsHint: "golpes (ou usos) para derrubar · o 1º tiro da Artheya sai com +{bow}% · cartas de vida baixa (Último Recurso) ligam no meio da sequência",
-    timeHint: "segundos para derrubar; o 1º golpe sai em 0 s · + = pelo menos (o ritmo real segue o gesto) · ~ = cadência estimada · ? = recarga desconhecida · cartas ativas: usadas em 0 s e de novo a cada recarga",
+    hitsHint: "golpes (ou usos) para derrubar · ×2 no canto = a habilidade precisa de 2 usos · o 1º tiro da Artheya sai com +{bow}% · cartas de vida baixa (Último Recurso) ligam no meio da sequência",
+    timeHint: "segundos para derrubar; o 1º golpe sai em 0 s · linha de habilidade = um uso só, sem contar a recarga · ×3 = um uso não derruba, precisa de 3 · + = pelo menos (o ritmo real segue o gesto) · ~ = cadência estimada · cartas ativas: usadas em 0 s e de novo a cada recarga",
     damageHint: "dano do 1º golpe (em milhares)",
     shareHint: "quanto do total de vida + escudo do alvo o 1º golpe tira",
     deltaHint: "golpes a mais (+) ou a menos (−) que sem nenhuma carta nos dois lados",
@@ -64,7 +64,7 @@ const TEXT = {
     unknownCd: "a recarga desta habilidade não está disponível",
     dmg: "de dano",
     attacks: "ataca »",
-    footer: "Ferramenta de fã, não oficial. Valores aproximados; maestrias e itens não entram.",
+    footer: "Ferramenta de fã, não oficial. Valores aproximados; itens não entram.",
     bowFirst: "1º tiro com Tensão cheia (+{bow}%)",
     withoutCards: "sem cartas",
     copies: "cópias",
@@ -93,18 +93,18 @@ const TEXT = {
     tower: "near an allied tower",
     noCards: "no cards",
     show: "Show",
-    useAbil: "in time, the primary row also uses the damage abilities",
+    useAbil: "in time, the primary row also uses the damage abilities (pick which ones from the hero's portrait)",
     heroes: "Heroes",
     all: "all",
     none: "none",
     rowsHint:
-      "Ability row = that ability alone: in Hits, how many uses to kill; in Time, used whenever its cooldown allows. Abilities with more than one damage value get one row each.",
+      "Ability row = that ability alone: in Hits, how many hits (and uses) to kill; in Time, how long one use of it takes to kill, cooldown not counted (×3 = one use is not enough, it takes 3). Abilities with more than one damage value get one row each.",
     views: { hits: "Hits", time: "Time to kill", damage: "Damage per hit", share: "% per hit", delta: "Card difference" },
     slots: ["Primary attack", "Ability 1", "Ability 2", "Ultimate"],
     allRows: "all",
     primaryOnly: "primary only",
-    hitsHint: "hits (or uses) to kill · Artheya's 1st arrow gets +{bow}% · low-health cards (Last Stand) switch on mid-sequence",
-    timeHint: "seconds to kill; the 1st hit lands at 0 s · + = at least (the real pace follows the gesture) · ~ = estimated rate · ? = unknown cooldown · active cards: used at 0 s and again after each cooldown",
+    hitsHint: "hits (or uses) to kill · ×2 in the corner = the ability needs 2 uses · Artheya's 1st arrow gets +{bow}% · low-health cards (Last Stand) switch on mid-sequence",
+    timeHint: "seconds to kill; the 1st hit lands at 0 s · ability row = one use alone, cooldown not counted · ×3 = one use doesn't kill, it takes 3 · + = at least (the real pace follows the gesture) · ~ = estimated rate · active cards: used at 0 s and again after each cooldown",
     damageHint: "damage of the 1st hit (thousands)",
     shareHint: "how much of the target's health + shield the 1st hit takes",
     deltaHint: "hits more (+) or fewer (−) than with no cards on either side",
@@ -125,8 +125,8 @@ const TEXT = {
     cooldown: "cooldown",
     unknownCd: "this ability's cooldown is not available",
     dmg: "damage",
-    attacks: "hits »",
-    footer: "Fan-made, unofficial tool. Approximate values; masteries and items are not included.",
+    attacks: "attacks »",
+    footer: "Fan-made, unofficial tool. Approximate values; items are not included.",
     bowFirst: "1st arrow at full Power Draw (+{bow}%)",
     withoutCards: "no cards",
     copies: "copies",
@@ -181,6 +181,38 @@ Object.assign(TEXT.pt, {
   perLevel: "níveis da habilidade 1 a 5",
   extras: "Usadas junto com o primário (no Tempo)",
   base: "Base",
+  hitsPerUse: "Máximo de golpes por uso",
+  hitEveryS: "Tempo entre os golpes (s)",
+  durationUlt: "Duração da ult (s)",
+  clickEdit: "clique para ver e mudar os valores",
+  allValues: "todos os valores",
+  usesNote: "= {n} usos da habilidade (até {cap} {what} por uso)",
+  secs: "segundos",
+  help: "Como ler a tabela",
+  fast: "mata rápido",
+  slow: "mata devagar",
+  pickRows: "Linhas (quem ataca)",
+  pickCols: "Colunas (quem defende)",
+  pickHint: "clique liga ou desliga · duplo clique deixa só aquele",
+  oneUse: "um uso, sem contar a recarga",
+  upTo: "até {cap} {what} por uso",
+  oneEvery: "um a cada {s} s",
+  keepsOn: "fica ligada: um golpe a cada {s} s",
+  needUses: "um uso não derruba: precisa de {n} usos",
+  burst: "rajada: {n} prontos, um a cada {g} s; depois cada um leva {e} s para voltar",
+  stock: "Rajada: quantos ficam prontos",
+  stockEvery: "Rajada: tempo entre eles (s)",
+  stockBack: "Tempo para cada um voltar (s)",
+  withPrimary: "usar junto com o primário (no Tempo)",
+  masteries: "Maestrias",
+  masteryHint: "Escolha uma de cada nível para ver o efeito na matriz. Valem para este personagem atacando e defendendo.",
+  mLevel: "Nível {n}",
+  mNeeds: "só vale a partir do nível {n} — ajuste agora: ataca no {a}, defende no {d}",
+  mOn: "muda a matriz",
+  mOff: "não muda a matriz",
+  mAfter: "dura {s} s depois de usar {x}; a matriz conta como ligada",
+  mFoe: "vale no alvo atingido por {x} ({s} s); a matriz conta como ligada",
+  mastery: "maestria",
 });
 Object.assign(TEXT.en, {
   settings: "Settings",
@@ -223,6 +255,38 @@ Object.assign(TEXT.en, {
   perLevel: "ability levels 1 to 5",
   extras: "Used along with the primary (in Time)",
   base: "Base",
+  hitsPerUse: "Most hits per use",
+  hitEveryS: "Time between the hits (s)",
+  durationUlt: "Ultimate duration (s)",
+  clickEdit: "click to see and change the values",
+  allValues: "all values",
+  usesNote: "= {n} uses of the ability (up to {cap} {what} per use)",
+  secs: "seconds",
+  help: "How to read the table",
+  fast: "kills fast",
+  slow: "kills slowly",
+  pickRows: "Rows (attackers)",
+  pickCols: "Columns (targets)",
+  pickHint: "click switches on or off · double click leaves only that one",
+  oneUse: "one use, cooldown not counted",
+  upTo: "up to {cap} {what} per use",
+  oneEvery: "one every {s} s",
+  keepsOn: "stays on: one hit every {s} s",
+  needUses: "one use doesn't kill: it takes {n} uses",
+  burst: "burst: {n} ready, one every {g} s; then each takes {e} s to come back",
+  stock: "Burst: how many are ready",
+  stockEvery: "Burst: time between them (s)",
+  stockBack: "Time for each to come back (s)",
+  withPrimary: "use along with the primary (in Time)",
+  masteries: "Masteries",
+  masteryHint: "Pick one of each level to see what it does to the matrix. They count for this hero attacking and defending.",
+  mLevel: "Level {n}",
+  mNeeds: "only counts from level {n} — settings now: attacks at {a}, defends at {d}",
+  mOn: "changes the matrix",
+  mOff: "doesn't change the matrix",
+  mAfter: "lasts {s} s after using {x}; the matrix counts it as on",
+  mFoe: "applies to the target hit by {x} ({s} s); the matrix counts it as on",
+  mastery: "mastery",
 });
 
 // ------------------------------------------------------------------ state
@@ -236,9 +300,12 @@ const DEFAULTS = {
   ahp: 100,
   dist: 5,
   view: "hits",
-  abil: true,
+  abil: false,
   slots: [true, true, true, true],
-  hidden: [],
+  hideRows: [], // heroes left out of the rows (attackers)
+  hideCols: [], // heroes left out of the columns (targets)
+  mast: {}, // chosen masteries: { heroKey: [option of the level-5 pair, level 10, level 15] } (null = none)
+  abilOff: {}, // damage abilities the primary row leaves out in Time: { heroKey: [value index] }
   ac: [], // attacker cards: [key, copies]
   tc: [],
   aAct: false,
@@ -246,18 +313,31 @@ const DEFAULTS = {
   tower: false,
   setOpen: null, // settings panel open (null = open on wide screens, closed on phones)
   colors: null, // [strong, middle, weak] as #rrggbb; null = the first preset
-  edits: {}, // changed base values: { rules: {key: v}, heroes: {heroKey: {path: array}} }
+  edits: {}, // changed base values: { rules: {key: v}, heroes: {heroKey: {path: array or number}} }
+  v: 3, // version of the saved settings
 };
 let saved = {};
 try {
   saved = JSON.parse(localStorage.getItem("sv_matrix") || "{}");
 } catch (e) {}
+// v2: the primary row no longer uses the abilities unless asked
+if ((saved.v || 1) < 2) delete saved.abil;
+// v3: rows and columns are picked apart
+if (Array.isArray(saved.hidden)) {
+  saved.hideRows = saved.hideRows || saved.hidden.slice();
+  saved.hideCols = saved.hideCols || saved.hidden.slice();
+  delete saved.hidden;
+}
+saved.v = DEFAULTS.v;
 const S = Object.assign({}, DEFAULTS, saved);
 const save = () => localStorage.setItem("sv_matrix", JSON.stringify(S));
 const T = () => TEXT[S.lang];
 const nm = (o) => (o ? o[S.lang] || o.en || o.pt : "");
 const CARD = Object.fromEntries(D.cards.map((c) => [c.key, c]));
 if (!S.edits || typeof S.edits !== "object") S.edits = {};
+if (!S.mast || typeof S.mast !== "object") S.mast = {};
+if (!S.abilOff || typeof S.abilOff !== "object") S.abilOff = {};
+for (const k of ["hideRows", "hideCols"]) if (!Array.isArray(S[k])) S[k] = [];
 S.ac = S.ac.filter(([k]) => CARD[k]);
 S.tc = S.tc.filter(([k]) => CARD[k]);
 
@@ -270,7 +350,28 @@ const ORIG = JSON.parse(JSON.stringify({ heroes: D.heroes, rules: D.rules, maxTi
 const BOW_MAX = 1.5;
 const sameArr = (a, b) => (a == null || b == null ? a === b : a.length === b.length && a.every((x, i) => (x == null || b[i] == null ? x === b[i] : Math.abs(x - b[i]) < 1e-9)));
 /** An ability row whose rhythm is its ability's cooldown: changing the cooldown moves both. */
-const linked = (o, j) => o.rows[j].slot > 0 && sameArr(o.rows[j].every, o.values[o.rows[j].value].cooldown);
+const linked = (o, j) => o.rows[j].slot > 0 && o.values[o.rows[j].value].cooldown != null && sameArr(o.rows[j].every, o.values[o.rows[j].value].cooldown);
+
+/** A number, or one per ability level. */
+const lv = (x, sl) => (Array.isArray(x) ? x[sl - 1] : x);
+const mapv = (x, f) => (Array.isArray(x) ? x.map((y) => (y == null ? y : f(y))) : x == null ? x : f(x));
+/** A mastery pair opens at hero level 5, 10 and 15. */
+const tierOpen = (tier, level) => level >= 5 * (tier + 1);
+/** The masteries a hero has picked: [mastery, pair]. */
+function chosen(h) {
+  const pick = S.mast[h.key] || [];
+  return (h.masteries || []).map((pair, t) => (pick[t] == null || !pair[pick[t]] ? null : [pair[pick[t]], t])).filter(Boolean);
+}
+/** One change a mastery makes to a value or a row. */
+function applyFx(h, f) {
+  const [kind, idx, field] = f.path.split(".");
+  const obj = h[kind][+idx];
+  if (!obj) return;
+  if (f.k === "follow") obj.follow = { base: f.dps, duration: f.duration, type: f.type, skill: true };
+  else if (f.k === "set") obj[field] = f.v;
+  else if (f.k === "mul") obj[field] = mapv(obj[field], (y) => y * f.v);
+  else if (f.k === "add") obj[field] = field === "hits" ? mapv(obj[field] ?? 1, (y) => y + f.v) : mapv(obj[field], (y) => Math.max(y + f.v, 0));
+}
 
 function applyEdits() {
   const e = S.edits || {};
@@ -290,9 +391,26 @@ function applyEdits() {
     h.shield = eh.shield || o.shield;
     h.values.forEach((v, i) => {
       for (const f of ["base", "cooldown", "duration"]) v[f] = eh[`values.${i}.${f}`] || o.values[i][f];
+      for (const f of ["hits", "hitEvery"]) v[f] = eh[`values.${i}.${f}`] ?? o.values[i][f];
+      v.follow = null;
+      v.off = (S.abilOff[h.key] || []).includes(i);
     });
+    // masteries: what they do to the hero's own numbers (mmods) and to whoever it hits (fmods) is read with the
+    // level of each side; what they do to the attacks needs the attackers' level
+    h.mmods = [];
+    h.fmods = [];
+    const fx = [];
+    for (const [m, tier] of chosen(h))
+      for (const f of m.fx) {
+        if (f.k === "mods" || f.k === "foe") (f.k === "mods" ? h.mmods : h.fmods).push(...f.mods.map((x) => Object.assign({ tier }, x)));
+        else if (tierOpen(tier, S.la)) fx.push(f);
+      }
+    fx.filter((f) => f.path.startsWith("values.")).forEach((f) => applyFx(h, f));
     h.rows.forEach((row, j) => {
-      row.every = eh[`rows.${j}.every`] || (linked(o, j) ? h.values[row.value].cooldown : o.rows[j].every);
+      const tied = row.slot > 0 && linked(o, j);
+      row.every = eh[`rows.${j}.every`] || (tied ? h.values[row.value].cooldown : o.rows[j].every);
+      for (const f of ["stock", "stockEvery"]) row[f] = eh[`rows.${j}.${f}`] ?? o.rows[j][f];
+      if (!tied) fx.filter((f) => f.path === `rows.${j}.every`).forEach((f) => applyFx(h, f));
     });
   });
 }
@@ -366,6 +484,12 @@ function stats(hero, level, cards, share, ctx) {
     }
   }
   for (const m of hero.passives) mods.push(m);
+  // masteries: the hero's own, and what the other side's masteries do to it
+  const mastery = (list, lvl) => {
+    for (const m of list || []) if (tierOpen(m.tier, lvl)) mods.push({ a: m.a, op: m.op, v: Array.isArray(m.v) ? m.v[(m.by === "skill" ? ctx.sl || 1 : lvl) - 1] : m.v });
+  };
+  mastery(hero.mmods, level);
+  mastery(ctx.foe, ctx.oppLevel);
   const base = (a) => {
     if (a === "hp") return hero.health[level - 1];
     if (a === "shield") return hero.shield[level - 1];
@@ -396,6 +520,28 @@ function hitOnce(v, h, s, shieldTakes) {
 
 const alive = (shieldFirst, h, s) => (shieldFirst ? h + s > 0.5 : h > 0.5);
 
+/** One use of an ability: [hits (or seconds of damage), seconds between them, seconds of a follow-up damage];
+ *  null = a mode that keeps hitting for as long as it is on. */
+function useOf(v, sl) {
+  if (v.sustained) return null;
+  let n = 1,
+    dt = 0;
+  const hits = lv(v.hits, sl);
+  if (hits != null) {
+    n = Math.max(1, Math.round(hits));
+    dt = Math.max(v.hitEvery || 0, 0);
+  } else if (v.perSecond && v.duration && v.duration[sl - 1] != null) {
+    n = Math.max(Math.ceil(v.duration[sl - 1]), 1);
+    dt = 1;
+  }
+  return [n, dt, v.follow ? Math.max(Math.ceil(lv(v.follow.duration, sl)), 1) : 0];
+}
+/** How many hits (or seconds of damage) one use lands. */
+function perUse(value, sl) {
+  const u = useOf(value, sl);
+  return u ? u[0] + u[2] : Infinity;
+}
+
 /** One setting of both sides (the page's controls, or the same with no cards). */
 function setup(withCards) {
   return {
@@ -414,8 +560,8 @@ function setup(withCards) {
   };
 }
 
-const attStats = (att, P, t) => stats(att, P.la, P.ac, P.ahp, { oppLevel: P.lt, t, actives: P.aAct, tower: false });
-const tgtStats = (tgt, P, share, t) => stats(tgt, P.lt, P.tc, share, { oppLevel: P.la, t, actives: P.tAct, tower: P.tower });
+const attStats = (att, P, t) => stats(att, P.la, P.ac, P.ahp, { oppLevel: P.lt, t, actives: P.aAct, tower: false, sl: P.sl });
+const tgtStats = (tgt, P, share, t, att) => stats(tgt, P.lt, P.tc, share, { oppLevel: P.la, t, actives: P.tAct, tower: P.tower, sl: P.sl, foe: att && att.fmods });
 
 /** Damage of one hit of a value (no Power Draw). */
 function hitDamage(value, P, ast, tst) {
@@ -436,12 +582,14 @@ function hitDamage(value, P, ast, tst) {
 function hitsCell(att, row, tgt, P) {
   const value = att.values[row.value];
   const ast = attStats(att, P, null);
-  const tst = tgtStats(tgt, P, P.hp, null);
+  const tst = tgtStats(tgt, P, P.hp, null, att);
   const v = hitDamage(value, P, ast, tst);
   let [h, s] = pools(tst, P.hp);
+  const use = row.slot > 0 ? useOf(value, P.sl) : [1, 0, 0];
+  const cap = use ? use[0] + use[2] : Infinity;
   const pool = h + s;
   const bonus = value.bow ? tension(Infinity) : 1;
-  const out = { hits: null, first: v * bonus, pool, phases: [] };
+  const out = { hits: null, first: v * bonus, pool, phases: [], cap, counted: row.slot > 0 && isFinite(cap) && (cap > 1 || !!value.perSecond) };
   if (v <= 0) return out;
   const maxpool = Math.max(tst.maxh + tst.maxs, 1);
   const cache = new Map();
@@ -449,10 +597,12 @@ function hitsCell(att, row, tgt, P) {
     last = null;
   while (alive(tst.shieldFirst, h, s) && n < 100000) {
     const share = (h + s) / maxpool;
-    const key = (share < R.lowHp ? 1 : 0) + (share < 0.2 ? 2 : 0);
+    // a follow-up damage (a zone left behind) comes after the use's own hits
+    const after = use && use[2] > 0 && n % cap >= use[0];
+    const key = (share < R.lowHp ? 1 : 0) + (share < 0.2 ? 2 : 0) + (after ? 4 : 0);
     let pv = cache.get(key);
     if (pv === undefined) {
-      pv = hitDamage(value, P, ast, tgtStats(tgt, P, share, null));
+      pv = hitDamage(after ? value.follow : value, P, ast, tgtStats(tgt, P, share, null, att));
       cache.set(key, pv);
     }
     const dv = n === 0 ? pv * bonus : pv;
@@ -468,21 +618,34 @@ function hitsCell(att, row, tgt, P) {
   return out;
 }
 
-/** What a row uses in the time-to-kill view. */
+/** Can the primary row use this damage value between its own hits? (a weapon mode takes the primary's place) */
+const withPrimary = (v) => !v.sustained && !!v.cooldown && (!v.perSecond || !!v.duration);
+
+/** What a row uses in the time-to-kill view. An ability row is one use of that ability, whatever its cooldown
+ *  (a mode that keeps firing goes on); the primary row is that attack on its clock, plus (when asked) the
+ *  damage abilities, each used again when its cooldown ends. */
 function sources(att, row, P) {
+  const ability = (i, every) => {
+    const v = att.values[i];
+    const use = useOf(v, P.sl);
+    return use ? { value: i, every, use, primary: false } : { value: i, every: Math.max(v.hitEvery || 0, 0.05), primary: false, keeps: true };
+  };
+  if (row.slot > 0) return [ability(row.value, Infinity)];
   const every = row.every[P.sl - 1];
   if (every == null) return [];
-  if (row.slot > 0) {
-    const v = att.values[row.value];
-    return [{ value: row.value, every, duration: v.perSecond && v.duration ? v.duration[P.sl - 1] : null, primary: false }];
+  const first = { value: row.value, every, energy: row.energy, primary: true };
+  if (row.stock > 1) {
+    // a stock of shots thrown one after the other; each one then takes `every` to come back
+    const gap = Math.max(row.stockEvery || 0, 0.01);
+    first.every = gap;
+    first.energy = [1 / (row.stock * gap), 1 / (row.stock * Math.max(every, 0.01))];
   }
-  const out = [{ value: row.value, every, energy: row.energy, primary: true }];
+  const out = [first];
   if (P.abil) {
     att.values.forEach((v, i) => {
-      if (!v.cooldown || v.cooldown[P.sl - 1] == null) return;
-      const dur = v.perSecond ? (v.duration ? v.duration[P.sl - 1] : null) : null;
-      if (v.perSecond && dur == null) return;
-      out.push({ value: i, every: v.cooldown[P.sl - 1], duration: dur, primary: false });
+      if (v.off || !withPrimary(v) || v.cooldown[P.sl - 1] == null) return;
+      if (v.perSecond && v.duration[P.sl - 1] == null) return;
+      out.push(ability(i, v.cooldown[P.sl - 1]));
     });
   }
   return out;
@@ -491,12 +654,13 @@ function sources(att, row, P) {
 /** Which timed active cards are on at second t (bit per card). */
 const windows = (t) => R.timed.reduce((acc, w, k) => (mod(t, w.every) < w.on ? acc | (1 << k) : acc), 0);
 
-/** Seconds to kill: every source fires at 0 s and then on its clock; damage per second hits once a second. */
+/** Seconds to kill: every source fires at 0 s and then on its clock; a use of an ability lands its hits one
+ *  after the other (damage per second: once a second), then its follow-up damage. */
 function timeCell(att, row, tgt, P) {
   const src = sources(att, row, P);
   const rep = { time: null, uses: src.map(() => 0), damage: src.map(() => 0), sources: src };
   if (!src.length) return Object.assign(rep, { none: true });
-  const st0 = tgtStats(tgt, P, P.hp, null);
+  const st0 = tgtStats(tgt, P, P.hp, null, att);
   const maxpool = Math.max(st0.maxh + st0.maxs, 1);
   let [h, s] = pools(st0, P.hp);
   const next = src.map(() => 0);
@@ -511,8 +675,9 @@ function timeCell(att, row, tgt, P) {
     let si = 0;
     for (let k = 1; k < next.length; k++) if (next[k] < next[si]) si = k;
     let t, i, isTick;
+    let after = 0;
     if (tk >= 0 && ticks[tk][0] <= next[si]) {
-      [t, i] = ticks[tk];
+      [t, i, after] = ticks[tk];
       ticks[tk] = ticks[ticks.length - 1];
       ticks.pop();
       isTick = true;
@@ -521,7 +686,7 @@ function timeCell(att, row, tgt, P) {
       i = si;
       isTick = false;
     }
-    if (t > D.maxTime) break;
+    if (!(t <= D.maxTime)) break;
     const so = src[i];
     if (!isTick) {
       if (so.energy) {
@@ -536,18 +701,19 @@ function timeCell(att, row, tgt, P) {
         energy[i] -= need;
       }
       next[i] = t + so.every;
-      if (so.duration != null) {
-        const n = Math.max(Math.ceil(so.duration), 1);
-        for (let k = 0; k < n; k++) ticks.push([t + k, i]);
+      if (so.use) {
+        const [n, dt, f] = so.use;
+        for (let k = 0; k < n; k++) ticks.push([t + k * dt, i, 0]);
+        for (let k = 1; k <= f; k++) ticks.push([t + (n - 1) * dt + k, i, 1]);
         rep.uses[i]++;
         continue;
       }
     }
     const share = (h + s) / maxpool;
-    const key = `${i}|${share < R.lowHp ? 1 : 0}|${share < 0.2 ? 1 : 0}|${windows(t)}`;
+    const key = `${i}|${after}|${share < R.lowHp ? 1 : 0}|${share < 0.2 ? 1 : 0}|${windows(t)}`;
     let v = cache.get(key);
     if (v === undefined) {
-      v = hitDamage(att.values[so.value], P, attStats(att, P, t), tgtStats(tgt, P, share, t));
+      v = hitDamage(after ? att.values[so.value].follow : att.values[so.value], P, attStats(att, P, t), tgtStats(tgt, P, share, t, att));
       cache.set(key, v);
     }
     if (!isTick && so.primary && att.values[so.value].bow) {
@@ -574,9 +740,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // color scale: [strong attack (kills fast), middle, weak attack (kills slowly)]
 const PRESETS = [
-  { pt: "Verde → vermelho", en: "Green → red", c: ["#24a06c", "#817061", "#de4056"] },
-  { pt: "Vermelho → verde", en: "Red → green", c: ["#de4056", "#817061", "#24a06c"] },
-  { pt: "Azul → laranja (daltonismo)", en: "Blue → orange (color-blind)", c: ["#2f7fd8", "#6c6c84", "#e07b24"] },
+  { pt: "Verde → vermelho", en: "Green → red", c: ["#17805a", "#566080", "#cc3350"] },
+  { pt: "Vermelho → verde", en: "Red → green", c: ["#cc3350", "#566080", "#17805a"] },
+  { pt: "Azul → laranja (daltonismo)", en: "Blue → orange (color-blind)", c: ["#2a72c8", "#5e6078", "#b3590e"] },
   { pt: "Ciano → escuro", en: "Cyan → dark", c: ["#22b8d8", "#28608f", "#262b52"] },
 ];
 const scaleColors = () => (Array.isArray(S.colors) && S.colors.length === 3 ? S.colors : PRESETS[0].c);
@@ -587,12 +753,12 @@ const heat = (k) => {
   const [a, b, u] = k < 0.5 ? [c[0], c[1], k * 2] : [c[1], c[2], k * 2 - 1];
   return `rgb(${a.map((x, i) => Math.round(x * (1 - u) + b[i] * u)).join(",")})`;
 };
-/** Dark text on light cells, white on dark ones. */
+/** Text color of a cell: white while it keeps a 4.5:1 contrast with the cell's color, dark otherwise. */
 const ink = (bg) => {
   const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(bg);
-  if (!m) return "#fff";
-  const [r, g, b] = m.slice(1).map(Number);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 165 ? "#10131f" : "#fff";
+  if (!m) return "var(--text)";
+  const [r, g, b] = m.slice(1).map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.183 ? "#0a0c13" : "#fff";
 };
 const fill = (s) => s.replace("{bow}", fmtNum((R.bowMax - 1) * 100, 1)).replace("{low}", fmtNum(R.lowHp * 100, 1));
 const fmtInt = (v) => Math.round(v).toLocaleString(S.lang === "pt" ? "pt-BR" : "en-US");
@@ -611,9 +777,9 @@ function heroColor(key) {
   for (const c of key) x = (x * 31 + c.charCodeAt(0)) % 360;
   return `hsl(${x},55%,42%)`;
 }
-function tile(hero) {
+function tile(hero, mark) {
   const n = esc(nm(hero.name));
-  return `<span class="tile" style="background:${heroColor(hero.key)}" title="${n}"><img src="${hero.portrait}" alt="${n}" loading="lazy" onerror="this.remove()"><b>${initials(nm(hero.name))}</b></span>`;
+  return `<span class="tile${mark && touched(hero.key) ? " ed" : ""}" style="background:${heroColor(hero.key)}" ><img src="${hero.portrait}" alt="${n}" loading="lazy" onerror="this.remove()"><b>${initials(nm(hero.name))}</b></span>`;
 }
 function cardTile(c) {
   const col = KIND_COLOR[c.kind] || "#888";
@@ -696,7 +862,7 @@ function openPicker(side) {
   const box = $("tip");
   let q = "";
   const paint = () => {
-    let html = `<div class="phead"><input id="pq" placeholder="${t.search}" value="${esc(q)}"><button class="small" id="pclose">${t.close}</button></div><div class="plist">`;
+    let html = `<div class="phead"><input id="pq" placeholder="${t.search}" value="${esc(q)}"><button class="small xbtn" id="pclose" aria-label="${t.close}">✕</button></div><div class="plist">`;
     for (const kind of KIND_ORDER) {
       const list = D.cards.filter((c) => c.kind === kind && !taken.has(c.key) && (!q || nm(c.name).toLowerCase().includes(q)));
       if (!list.length) continue;
@@ -741,9 +907,12 @@ function controls() {
   for (const k of ["la", "lt", "sl", "hp", "ahp", "dist"]) {
     const el = $(k);
     el.value = S[k];
+    const bar = () => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%");
+    bar();
     $(k + "_v").textContent = fmt[k] ? fmt[k](S[k]) : S[k];
     el.oninput = () => {
       S[k] = +el.value;
+      bar();
       $(k + "_v").textContent = fmt[k] ? fmt[k](S[k]) : S[k];
       save();
       draw();
@@ -781,38 +950,55 @@ function controls() {
     };
     view.appendChild(b);
   }
-  $("abil_wrap").style.display = S.view === "time" ? "" : "none";
-  // roster
-  const roster = $("roster");
-  roster.innerHTML = "";
-  for (const h of D.heroes) {
-    const b = document.createElement("button");
-    b.innerHTML = `${tile(h)}<span>${esc(nm(h.name))}</span>`;
-    b.className = S.hidden.includes(h.key) ? "off" : "";
-    b.onclick = () => {
-      S.hidden = S.hidden.includes(h.key) ? S.hidden.filter((x) => x !== h.key) : S.hidden.concat(h.key);
-      rerender();
-    };
-    roster.appendChild(b);
-  }
-  for (const [label, fn] of [
-    [t.all, () => (S.hidden = [])],
-    [t.none, () => (S.hidden = D.heroes.map((h) => h.key))],
+  $("abil_wrap").hidden = S.view !== "time";
+  // which heroes are rows (attackers) and which are columns (targets)
+  for (const [id, key] of [
+    ["rosterRows", "hideRows"],
+    ["rosterCols", "hideCols"],
   ]) {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.onclick = () => {
-      fn();
-      rerender();
-    };
-    roster.appendChild(b);
+    const roster = $(id);
+    roster.innerHTML = "";
+    for (const h of D.heroes) {
+      const b = document.createElement("button");
+      const on = !S[key].includes(h.key);
+      b.innerHTML = tile(h);
+      b.className = on ? "" : "off";
+      b.dataset.tip = "name";
+      b.dataset.key = h.key;
+      b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", nm(h.name));
+      b.onclick = () => {
+        S[key] = S[key].includes(h.key) ? S[key].filter((x) => x !== h.key) : S[key].concat(h.key);
+        rerender();
+      };
+      b.ondblclick = () => {
+        S[key] = D.heroes.map((x) => x.key).filter((x) => x !== h.key);
+        rerender();
+      };
+      roster.appendChild(b);
+    }
+    for (const [label, fn] of [
+      [t.all, () => (S[key] = [])],
+      [t.none, () => (S[key] = D.heroes.map((h) => h.key))],
+    ]) {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.className = "plain";
+      b.onclick = () => {
+        fn();
+        rerender();
+      };
+      roster.appendChild(b);
+    }
   }
   // row kinds
   const slots = $("slots");
   slots.innerHTML = "";
   t.slots.forEach((label, k) => {
     const l = document.createElement("label");
-    l.innerHTML = `<input type="checkbox" ${S.slots[k] ? "checked" : ""}><span class="swatch" style="background:${SLOT_COLORS[k]};opacity:${S.slots[k] ? 1 : 0.3}"></span><span style="color:${S.slots[k] ? SLOT_COLORS[k] : "var(--dim)"}">${label}</span>`;
+    l.className = "pill" + (S.slots[k] ? " on" : "");
+    l.style.setProperty("--c", SLOT_HEX[k]);
+    l.innerHTML = `<input type="checkbox" ${S.slots[k] ? "checked" : ""}><span>${label}</span>`;
     l.querySelector("input").onchange = (e) => {
       S.slots[k] = e.target.checked;
       rerender();
@@ -840,7 +1026,7 @@ let shown = { rows: [], cols: [] };
 function cellView(c, row) {
   switch (S.view) {
     case "hits":
-      return c.hits == null ? ["—", "var(--panel2)"] : [String(c.hits), heat((c.hits - 3) / 30)];
+      return c.hits == null ? ["—", "var(--panel2)"] : [String(c.hits), heat((c.hits - 3) / 30), c.counted && c.hits > c.cap ? `<i class="ux">×${Math.ceil(c.hits / c.cap)}</i>` : ""];
     case "damage":
       return [fmtNum(Math.round(c.first / 100) / 10) + "k", heat(1 - c.first / c.maxd)];
     case "share": {
@@ -856,6 +1042,8 @@ function cellView(c, row) {
     case "time": {
       const r = c.time;
       if (r.none) return ["?", "var(--panel2)"];
+      // an ability whose one use doesn't kill: how many uses it takes
+      if (r.time == null && row.slot > 0) return [c.hits == null || !isFinite(c.cap) ? "—" : "×" + Math.ceil(c.hits / c.cap), "var(--panel2)"];
       if (r.time == null) return [">" + D.maxTime, "var(--panel2)"];
       const mark = row.slot === 0 && row.estimated ? "~" : "";
       const plus = row.slot === 0 && row.minimum ? "+" : "";
@@ -870,10 +1058,10 @@ function draw() {
   const t = T();
   const P = setup(true);
   const P0 = setup(false);
-  const cols = D.heroes.filter((h) => !S.hidden.includes(h.key));
+  const cols = D.heroes.filter((h) => !S.hideCols.includes(h.key));
   const rows = [];
   for (const h of D.heroes) {
-    if (S.hidden.includes(h.key)) continue;
+    if (S.hideRows.includes(h.key)) continue;
     for (const r of h.rows) if (S.slots[Math.min(r.slot, 3)]) rows.push({ hero: h, row: r });
   }
   shown = { rows, cols };
@@ -902,18 +1090,18 @@ function draw() {
   };
   const unit = S.view === "time" ? " s" : "";
   let html = `<thead><tr><th class="rowhead corner">${t.attacks}</th>`;
-  cols.forEach((c, j) => (html += `<th class="col" data-c="${j}">${tile(c)}</th>`));
-  html += `<th class="col" style="color:var(--dim);font-weight:400;font-size:12px">${t.avg}</th></tr></thead><tbody>`;
+  cols.forEach((c, j) => (html += `<th class="col" data-c="${j}">${tile(c, true)}</th>`));
+  html += `<th class="col avgh">${t.avg}</th></tr></thead><tbody>`;
   rows.forEach(({ hero, row }, i) => {
     const firstOfHero = i === 0 || rows[i - 1].hero !== hero;
     const col = SLOT_HEX[row.slot];
     const name = esc(nm(row.name));
     html += `<tr class="${firstOfHero ? "first-of-hero" : ""}"><th class="rowhead" data-r="${i}"><div class="rh" style="border-color:${col}">`;
-    html += firstOfHero ? tile(hero) : `<span class="ghost"></span>`;
+    html += firstOfHero ? tile(hero, true) : `<span class="ghost"></span>`;
     html += `<span class="badge" style="border-color:${col};color:${col};background:${col}22">${SLOT_TAG[row.slot]}</span><span class="rname" style="color:${col}">${name}</span></div></th>`;
     cells[i].forEach((c, j) => {
-      const [txt, bg] = cellView(c, row);
-      html += `<td class="c${txt.length > 4 ? " small" : ""}" style="background:${bg};color:${ink(bg)}" data-r="${i}" data-c="${j}">${txt}</td>`;
+      const [txt, bg, mark] = cellView(c, row);
+      html += `<td class="c${txt.length > 4 ? " small" : ""}" style="background:${bg};color:${ink(bg)}" data-r="${i}" data-c="${j}">${txt}${mark || ""}</td>`;
     });
     const a = avg(cells[i]);
     html += `<td class="avg">${a == null ? "—" : fmtNum(a, 1) + unit}</td></tr>`;
@@ -939,23 +1127,41 @@ function cellTip(i, j) {
     const r = c.time;
     if (r.none) html += `<span class="m">${t.unknownCd}</span><br>`;
     else {
-      html += r.time != null ? `<span class="g">${fmtNum(r.time, 1)} ${t.sToKill}</span><br>` : `<span class="m">${t.noKillIn} ${D.maxTime} s</span><br>`;
       const every = row.every[S.sl - 1];
-      html +=
-        row.slot > 0
-          ? `<span class="m">${t.usedEvery} ${fmtNum(every, 1)} s (${t.cooldown})</span><br>`
-          : `<span class="m">${t.primaryEvery} ${fmtNum(every, 2)} s — ${esc(nm(row.everySource))}</span><br>`;
+      const what = value.perSecond ? t.secs : t.hits;
+      if (row.slot > 0) {
+        const so = r.sources[0];
+        const uses = c.hits == null || !isFinite(c.cap) ? null : Math.ceil(c.hits / c.cap);
+        html += r.time != null ? `<span class="g">${fmtNum(r.time, 1)} ${t.sToKill}</span><br>` : `<span class="g">${uses == null ? t.noKill : t.needUses.replace("{n}", uses)}</span><br>`;
+        if (so.keeps) html += `<span class="m">${t.keepsOn.replace("{s}", fmtNum(so.every, 2))}</span><br>`;
+        else {
+          const [n, dt, f] = so.use;
+          html += `<span class="m">${t.oneUse}`;
+          if (n + f > 1) html += ` · ${t.upTo.replace("{cap}", n + f).replace("{what}", what)}${!value.perSecond && dt > 0 ? ` (${t.oneEvery.replace("{s}", fmtNum(dt, 2))})` : ""}`;
+          html += `</span><br>`;
+        }
+      } else {
+        html += r.time != null ? `<span class="g">${fmtNum(r.time, 1)} ${t.sToKill}</span><br>` : `<span class="m">${t.noKillIn} ${D.maxTime} s</span><br>`;
+        html +=
+          row.stock > 1
+            ? `<span class="m">${t.burst.replace("{n}", row.stock).replace("{g}", fmtNum(row.stockEvery || 0, 2)).replace("{e}", fmtNum(every, 2))}</span><br>`
+            : `<span class="m">${t.primaryEvery} ${fmtNum(every, 2)} s — ${esc(nm(row.everySource))}</span><br>`;
+      }
       r.sources.forEach((so, k) => {
         if (r.uses[k] > 0) html += `<span class="m">${esc(k === 0 ? nm(row.name) : nm(hero.values[so.value].name))}: ${r.uses[k]}× · ${fmtInt(r.damage[k])} ${t.dmg}</span><br>`;
       });
     }
   }
-  const first = row.slot > 0 ? t.firstUse : t.firstHit;
+  const multi = c.counted || !isFinite(c.cap); // the ability lands more than one hit
+  const first = row.slot > 0 && !multi ? t.firstUse : t.firstHit;
   html += `${first}: ${fmtInt(c.first)} ${t.of} ${fmtInt(c.pool)} (${c.pool > 0 ? fmtNum((c.first / c.pool) * 100, 1) : 0}%)<br>`;
   if (c.hits == null) html += `<span class="m">${t.noKill}</span>`;
   else {
-    const what = row.slot > 0 ? (value.perSecond ? t.seconds : t.uses) : t.hits;
+    const what = row.slot > 0 ? (value.perSecond ? t.seconds : multi ? t.hits : t.uses) : t.hits;
     html += `<span class="g">${c.hits} ${what} ${t.toKill}</span>`;
+    if (c.counted)
+      html += `<br><span class="m">${t.usesNote.replace("{n}", Math.ceil(c.hits / c.cap)).replace("{cap}", c.cap).replace("{what}", value.perSecond ? t.secs : t.hits)}</span>`;
+    else if (row.slot > 0 && !isFinite(c.cap)) html += `<br><span class="m">${t.keepsOn.replace("{s}", fmtNum(value.hitEvery || 0, 2))}</span>`;
   }
   if (S.view === "delta" && c.base) html += `<br><span class="m">${t.withoutCards}: ${c.base.hits == null ? t.noKill : c.base.hits + " " + t.hits}</span>`;
   for (const [n, v] of c.phases) html += `<br><span class="m">${t.phases} ${n}: ${fmtInt(v)}</span>`;
@@ -969,14 +1175,19 @@ function tip(e, sheet) {
   let html = null;
   if (el) {
     if (el.dataset.tip === "card") html = cardTip(CARD[el.dataset.key], +el.dataset.q || 1);
+    else if (el.dataset.tip === "name") {
+      const h = D.heroes.find((x) => x.key === el.dataset.key);
+      html = `<b>${esc(nm(h.name))}</b><br><span class="m">${esc(nm(h.role))}</span>`;
+    }
     else if (el.matches("td.c")) html = cellTip(+el.dataset.r, +el.dataset.c);
     else if (el.matches("th.col") && el.dataset.c != null) {
       const h = shown.cols[+el.dataset.c];
-      html = `<b>${esc(nm(h.name))}</b><br><span class="m">${esc(nm(h.role))}</span>`;
+      html = `<b>${esc(nm(h.name))}</b><br><span class="m">${esc(nm(h.role))}</span><br><span class="k">${T().clickEdit}</span>`;
     } else if (el.matches("th.rowhead") && el.dataset.r != null) {
       const { hero, row } = shown.rows[+el.dataset.r];
       const v = hero.values[row.value];
       html = `<b>${esc(nm(hero.name))}</b> <span class="m">· ${esc(nm(hero.role))}</span><br><span style="color:${SLOT_HEX[row.slot]}">${T().slots[row.slot]} · ${esc(nm(row.name))}</span><br><span class="m">${esc(nm(D.types[v.type].name))}</span>`;
+      if (e.target.closest(".tile")) html += `<br><span class="k">${T().clickEdit}</span>`;
     }
   }
   if (!html) {
@@ -1001,7 +1212,7 @@ function tip(e, sheet) {
 function legend() {
   const t = T();
   const c = scaleColors();
-  $("legend").innerHTML = `<span>${t.strong}</span><i style="background:linear-gradient(90deg,${c[0]},${c[1]},${c[2]})"></i><span>${t.weak}</span>`;
+  $("legend").innerHTML = `<span>${t.fast}</span><i style="background:linear-gradient(90deg,${c[0]},${c[1]},${c[2]})"></i><span>${t.slow}</span>`;
 }
 
 function openColors() {
@@ -1009,7 +1220,7 @@ function openColors() {
   const dlg = $("colors");
   const paint = () => {
     const c = scaleColors();
-    let html = `<div class="phead"><b>${t.colorsTitle}</b><span class="sp"></span><button class="small" id="cclose">${t.close}</button></div><div class="cbody">`;
+    let html = `<div class="phead"><b class="dt">${t.colorsTitle}</b><span class="sp"></span><button class="small xbtn" id="cclose" aria-label="${t.close}">✕</button></div><div class="cbody">`;
     html += `<div class="cbar" style="background:linear-gradient(90deg,${c[0]},${c[1]},${c[2]})"></div>`;
     html += `<div class="crow">`;
     [t.strong, t.mid, t.weak].forEach((label, i) => (html += `<label class="cpick"><input type="color" data-i="${i}" value="${c[i]}"><span>${label}</span></label>`));
@@ -1039,13 +1250,20 @@ function openColors() {
   };
   paint();
   dlg.showModal();
+  dlg.focus();
 }
 
 // ------------------------------------------------------------------ base values window
 
 const pathGet = (o, path) => path.split(".").reduce((x, k) => (x == null ? x : x[k]), o);
 const heroEdits = (key) => ((S.edits.heroes || {})[key] || {});
-const editedCount = () => Object.keys(S.edits.rules || {}).length + Object.values(S.edits.heroes || {}).reduce((a, h) => a + Object.keys(h).length, 0);
+/** Has this hero anything of its own set: changed values, masteries, abilities left out? */
+const touched = (key) => Object.keys(heroEdits(key)).length > 0 || (S.mast[key] || []).some((x) => x != null) || (S.abilOff[key] || []).length > 0;
+const editedCount = () =>
+  Object.keys(S.edits.rules || {}).length +
+  Object.values(S.edits.heroes || {}).reduce((a, h) => a + Object.keys(h).length, 0) +
+  Object.values(S.mast).reduce((a, p) => a + p.filter((x) => x != null).length, 0) +
+  Object.values(S.abilOff).reduce((a, p) => a + p.length, 0);
 const nfmt = (v, d = 4) => (v == null ? "" : String(+v.toFixed(d)));
 
 function badge() {
@@ -1075,7 +1293,8 @@ function setHero(n, path, arr) {
   const key = D.heroes[n].key;
   const hs = (S.edits.heroes = S.edits.heroes || {});
   const h = (hs[key] = hs[key] || {});
-  if (sameArr(arr, pathGet(ORIG.heroes[n], path))) delete h[path];
+  const orig = pathGet(ORIG.heroes[n], path);
+  if (Array.isArray(arr) ? sameArr(arr, orig) : arr == null || !isFinite(arr) || Math.abs(arr - orig) < 1e-9) delete h[path];
   else h[path] = arr;
   if (!Object.keys(h).length) delete hs[key];
   if (!Object.keys(hs).length) delete S.edits.heroes;
@@ -1087,11 +1306,13 @@ function growthOf(arr, fallback) {
   return arr[0] ? ((arr[1] - arr[0]) / arr[0]) * 100 : fallback;
 }
 
-function openValues(start) {
+/** The base-values window; `solo` = the small one of a single hero (opened from its portrait in the matrix). */
+function openValues(start, solo) {
   const t = T();
-  const dlg = $("values");
+  const dlg = $(solo ? "hero" : "values");
+  const q = (x) => dlg.querySelector(x);
   let sel = start == null ? -1 : start; // -1 = general rules
-  const num = (attrs, v, orig) => `<input type="number" step="any" ${attrs} value="${nfmt(v)}" placeholder="?" class="${sameArr([v], [orig]) ? "" : "ed"}" title="${t.base}: ${orig == null ? "?" : nfmt(orig)}">`;
+  const num = (attrs, v, orig) => `<input type="number" step="any" inputmode="decimal" ${attrs} value="${nfmt(v)}" placeholder="?" class="${sameArr([v], [orig]) ? "" : "ed"}" title="${t.base}: ${orig == null ? "?" : nfmt(orig)}">`;
   // a 33-level line: level 1 + growth %
   const lineField = (label, path, cur, orig, fb) =>
     `<div class="fld" data-path="${path}" data-type="line"><span class="fl">${label}</span>${num('data-part="b"', cur[0], orig[0])}<span class="u">${t.atLevel1}</span>${num('data-part="p"', growthOf(cur, fb), growthOf(orig, fb))}<span class="u">${t.growth}</span></div>`;
@@ -1102,14 +1323,62 @@ function openValues(start) {
     for (let i = 0; i < 5; i++) h += num(`data-i="${i}"`, cur[i], orig[i]);
     return h + "</span></div>";
   };
-  const dmgField = (h, o, vi) => {
-    const v = h.values[vi];
-    const ov = o.values[vi];
-    const label = v.perSecond ? t.dmgSec : t.dmgHit;
-    return v.base.length === 5 ? fiveField(label, `values.${vi}.base`, v.base, ov.base) : lineField(label, `values.${vi}.base`, v.base, ov.base, 7.5);
+  // one number
+  const oneField = (label, path, cur, orig) => `<div class="fld" data-path="${path}" data-type="one"><span class="fl">${label}</span>${num("", cur, orig)}</div>`;
+  // the values as edited, before the masteries change them (those are not edits)
+  const ev = (n, path) => {
+    const e = heroEdits(D.heroes[n].key)[path];
+    return e != null ? e : pathGet(ORIG.heroes[n], path);
   };
-  const ruleField = (k, label, cur, orig, toShow, fromShow) =>
-    `<div class="fld" data-rule="${k}"><span class="fl">${label}</span>${num("", toShow(cur), toShow(orig))}</div>`;
+  const five = (x) => (Array.isArray(x) ? x : [x, x, x, x, x]);
+  const dmgField = (n, vi) => {
+    const ov = ORIG.heroes[n].values[vi];
+    const path = `values.${vi}.base`;
+    const label = ov.perSecond ? t.dmgSec : t.dmgHit;
+    return ov.base.length === 5 ? fiveField(label, path, ev(n, path), ov.base) : lineField(label, path, ev(n, path), ov.base, 7.5);
+  };
+  // several hits per use: how many and how far apart
+  const hitsFields = (n, vi) => {
+    const ov = ORIG.heroes[n].values[vi];
+    let h = "";
+    if (ov.hits != null) {
+      const path = `values.${vi}.hits`;
+      h += Array.isArray(ov.hits) ? fiveField(t.hitsPerUse, path, five(ev(n, path)), ov.hits) : oneField(t.hitsPerUse, path, ev(n, path), ov.hits);
+    }
+    if (ov.hitEvery != null) h += oneField(ov.sustained ? t.interval : t.hitEveryS, `values.${vi}.hitEvery`, ev(n, `values.${vi}.hitEvery`), ov.hitEvery);
+    return h;
+  };
+  const durField = (n, vi, ult) => {
+    const ov = ORIG.heroes[n].values[vi];
+    const path = `values.${vi}.duration`;
+    return ov.perSecond && ov.duration ? fiveField(ult ? t.durationUlt : t.durationS, path, ev(n, path), ov.duration) : "";
+  };
+  // may the primary row use this ability in Time?
+  const useField = (n, vi) => {
+    const h = D.heroes[n];
+    if (!withPrimary(ORIG.heroes[n].values[vi])) return "";
+    return `<label class="check mini"><input type="checkbox" data-use="${vi}" ${(S.abilOff[h.key] || []).includes(vi) ? "" : "checked"}><span>${t.withPrimary}</span></label>`;
+  };
+  const masteryForm = (n) => {
+    const h = D.heroes[n];
+    if (!h.masteries || !h.masteries.length) return "";
+    const pick = S.mast[h.key] || [];
+    let html = `<h3>${t.masteries}</h3><p class="hint">${t.masteryHint}</p>`;
+    h.masteries.forEach((pair, tier) => {
+      const need = 5 * (tier + 1);
+      const late = pick[tier] != null && (S.la < need || S.lt < need);
+      html += `<div class="mtier"><div class="mlv"><b>${t.mLevel.replace("{n}", need)}</b>${late ? `<span class="warn">${t.mNeeds.replace("{n}", need).replace("{a}", S.la).replace("{d}", S.lt)}</span>` : ""}</div><div class="mpair">`;
+      pair.forEach((m, k) => {
+        const on = pick[tier] === k;
+        let note = m.fx.length ? t.mOn : t.mOff;
+        if (m.after) note += " · " + (m.fx.some((f) => f.k === "foe") ? t.mFoe : t.mAfter).replace("{s}", fmtNum(m.after.seconds, 1)).replace("{x}", esc(nm(m.after.ability)));
+        html += `<button class="mopt${on ? " on" : ""}${m.fx.length ? "" : " flat"}" data-tier="${tier}" data-k="${k}" aria-pressed="${on}"><b>${esc(nm(m.name))}</b><span>${esc(nm(m.text))}</span><i>${note}</i></button>`;
+      });
+      html += "</div></div>";
+    });
+    return html;
+  };
+  const ruleField = (k, label, cur, orig, toShow) => `<div class="fld" data-rule="${k}"><span class="fl">${label}</span>${num("", toShow(cur), toShow(orig))}</div>`;
   const pct = (v) => v * 100;
   const bonus = (v) => (v - 1) * 100;
 
@@ -1135,53 +1404,63 @@ function openValues(start) {
       const h = D.heroes[sel];
       const o = ORIG.heroes[sel];
       const shieldG = growthOf(o.shield, 6.5);
-      html += `<h3>${tile(h)} ${esc(nm(h.name))} <span class="m">· ${esc(nm(h.role))}</span>${Object.keys(heroEdits(h.key)).length ? `<button class="small" id="vhreset">${t.reset}</button>` : ""}</h3>`;
-      html += lineField(t.health1, "health", h.health, o.health, shieldG);
-      html += lineField(t.shield1, "shield", h.shield, o.shield, shieldG);
+      if (!solo) html += `<h3>${tile(h)} ${esc(nm(h.name))} <span class="m">· ${esc(nm(h.role))}</span>${touched(h.key) ? `<button class="small vhreset">${t.reset}</button>` : ""}</h3>`;
+      html += lineField(t.health1, "health", ev(sel, "health"), o.health, shieldG);
+      html += lineField(t.shield1, "shield", ev(sel, "shield"), o.shield, shieldG);
+      html += masteryForm(sel);
       const used = new Set();
+      const none = [null, null, null, null, null];
       h.rows.forEach((row, j) => {
-        const v = h.values[row.value];
+        const v = o.values[row.value];
         const col = SLOT_HEX[row.slot];
         html += `<div class="vrow" style="border-color:${col}"><div class="vrh"><span class="badge" style="border-color:${col};color:${col};background:${col}22">${SLOT_TAG[row.slot]}</span><b style="color:${col}">${esc(nm(row.name))}</b><span class="m">${t.slots[row.slot]} · ${esc(nm(D.types[v.type].name))}</span></div>`;
-        html += dmgField(h, o, row.value);
+        html += dmgField(sel, row.value) + hitsFields(sel, row.value);
+        const path = `rows.${j}.every`;
         if (row.slot === 0) {
           const single = o.rows[j].every.every((x) => x === o.rows[j].every[0]);
-          html += fiveField(t.interval, `rows.${j}.every`, row.every, o.rows[j].every, single);
+          if (o.rows[j].stock != null) {
+            html += oneField(t.stock, `rows.${j}.stock`, ev(sel, `rows.${j}.stock`), o.rows[j].stock);
+            html += oneField(t.stockEvery, `rows.${j}.stockEvery`, ev(sel, `rows.${j}.stockEvery`), o.rows[j].stockEvery);
+          }
+          html += fiveField(o.rows[j].stock != null ? t.stockBack : t.interval, path, ev(sel, path), o.rows[j].every, single);
         } else if (linked(o, j)) {
-          html += fiveField(t.cooldownS, `values.${row.value}.cooldown`, v.cooldown || [null, null, null, null, null], o.values[row.value].cooldown || [null, null, null, null, null]);
-          used.add(row.value);
-        } else html += fiveField(t.cooldownS, `rows.${j}.every`, row.every, o.rows[j].every);
-        if (v.perSecond && v.duration) html += fiveField(t.durationS, `values.${row.value}.duration`, v.duration, o.values[row.value].duration);
+          html += fiveField(t.cooldownS, `values.${row.value}.cooldown`, ev(sel, `values.${row.value}.cooldown`) || none, v.cooldown || none);
+        } else if (o.rows[j].every.some((x) => x != null)) html += fiveField(t.cooldownS, path, ev(sel, path), o.rows[j].every);
+        html += durField(sel, row.value, row.slot === 3);
+        if (row.slot > 0 && !used.has(row.value)) html += useField(sel, row.value);
         html += "</div>";
         if (row.slot > 0) used.add(row.value);
       });
-      const extras = h.values.map((v, i) => i).filter((i) => !used.has(i) && h.values[i].cooldown && !h.rows.some((r) => r.slot === 0 && r.value === i));
+      const extras = o.values.map((v, i) => i).filter((i) => !used.has(i) && o.values[i].cooldown && !h.rows.some((r) => r.slot === 0 && r.value === i));
       if (extras.length) {
         html += `<h3>${t.extras}</h3>`;
         for (const i of extras) {
-          const v = h.values[i];
-          html += `<div class="vrow"><div class="vrh"><b>${esc(nm(v.name))}</b></div>`;
-          html += dmgField(h, o, i);
-          html += fiveField(t.cooldownS, `values.${i}.cooldown`, v.cooldown, o.values[i].cooldown);
-          if (v.perSecond && v.duration) html += fiveField(t.durationS, `values.${i}.duration`, v.duration, o.values[i].duration);
+          html += `<div class="vrow"><div class="vrh"><b>${esc(nm(o.values[i].name))}</b></div>`;
+          html += dmgField(sel, i) + hitsFields(sel, i);
+          html += fiveField(t.cooldownS, `values.${i}.cooldown`, ev(sel, `values.${i}.cooldown`), o.values[i].cooldown);
+          html += durField(sel, i, false);
+          html += useField(sel, i);
           html += "</div>";
         }
       }
     }
-    $("vform").innerHTML = html;
-    const r = $("vhreset");
-    if (r)
-      r.onclick = () => {
-        delete S.edits.heroes[D.heroes[sel].key];
-        if (!Object.keys(S.edits.heroes).length) delete S.edits.heroes;
-        changed();
-        paint();
-      };
+    q(".vform").innerHTML = html;
   };
 
   const read = (inp) => (inp.value.trim() === "" ? null : +inp.value.replace(",", "."));
   const onChange = (e) => {
     const inp = e.target;
+    if (inp.dataset.use != null) {
+      // an ability the primary row may use or not
+      const key = D.heroes[sel].key;
+      const vi = +inp.dataset.use;
+      const off = (S.abilOff[key] || []).filter((x) => x !== vi);
+      if (!inp.checked) off.push(vi);
+      if (off.length) S.abilOff[key] = off;
+      else delete S.abilOff[key];
+      changed();
+      return;
+    }
     const fld = inp.closest(".fld");
     if (!fld) return;
     if (fld.dataset.rule) {
@@ -1195,51 +1474,106 @@ function openValues(start) {
       const path = fld.dataset.path;
       const ins = [...fld.querySelectorAll("input")];
       let arr;
-      if (fld.dataset.type === "line") {
+      if (fld.dataset.type === "one") {
+        arr = read(ins[0]);
+        if (arr != null && arr < 0) arr = 0;
+        if (arr != null && (path.endsWith(".hits") || path.endsWith(".stock"))) arr = Math.max(1, Math.round(arr));
+      } else if (fld.dataset.type === "line") {
         const b = read(ins[0]) || 0;
         const p = read(ins[1]) || 0;
         arr = Array.from({ length: 33 }, (_, i) => b * (1 + (p / 100) * i));
       } else if (fld.dataset.type === "all") {
         const v = read(ins[0]);
         arr = [v, v, v, v, v];
-      } else arr = ins.map(read);
-      if (arr.every((x) => x == null)) arr = pathGet(ORIG.heroes[sel], path);
+      } else arr = ins.map(read).map((x) => (x != null && path.endsWith(".hits") ? Math.max(1, Math.round(x)) : x));
+      if (Array.isArray(arr) && arr.every((x) => x == null)) arr = pathGet(ORIG.heroes[sel], path);
       setHero(sel, path, arr);
     }
+    // repaint once the focus has moved on (Tab), and put it back on the same field
+    setTimeout(() => {
+      const at = [...dlg.querySelectorAll(".vform input")].indexOf(document.activeElement);
+      paint();
+      const next = at < 0 ? null : dlg.querySelectorAll(".vform input")[at];
+      if (next) {
+        next.focus();
+        next.select();
+      }
+    });
+  };
+  const resetHero = () => {
+    delete S.mast[D.heroes[sel].key];
+    delete S.abilOff[D.heroes[sel].key];
+    if (S.edits.heroes) {
+      delete S.edits.heroes[D.heroes[sel].key];
+      if (!Object.keys(S.edits.heroes).length) delete S.edits.heroes;
+    }
+    changed();
     paint();
   };
 
   const paint = () => {
-    const keep = dlg.querySelector(".vform") ? dlg.querySelector(".vform").scrollTop : 0;
-    let html = `<div class="phead"><b>${t.valuesTitle}</b><span class="hint">${t.valuesHint}</span><span class="sp"></span><button class="small" id="vreset">${t.resetAll}</button><button class="small" id="vclose">${t.close}</button></div>`;
-    html += `<div class="vbody"><nav class="vnav"><button data-n="-1" class="${sel < 0 ? "on" : ""}">${t.rules}${S.edits.rules ? " <i>●</i>" : ""}</button>`;
-    D.heroes.forEach((h, n) => (html += `<button data-n="${n}" class="${sel === n ? "on" : ""}">${tile(h)}<span>${esc(nm(h.name))}</span>${Object.keys(heroEdits(h.key)).length ? " <i>●</i>" : ""}</button>`));
-    html += `</nav><div class="vform" id="vform"></div></div>`;
+    const keep = q(".vform") ? q(".vform").scrollTop : 0;
+    const x = `<button class="small xbtn vclose" aria-label="${t.close}">✕</button>`;
+    let html;
+    if (solo) {
+      const h = D.heroes[sel];
+      html = `<div class="phead">${tile(h)}<div class="ht"><b class="dt">${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></div><span class="sp"></span>`;
+      if (touched(h.key)) html += `<button class="small vhreset">${t.reset}</button>`;
+      html += `<button class="small vall">${t.allValues}</button>${x}</div><div class="vform solo"></div><p class="hint vfoot">${t.valuesHint}</p>`;
+    } else {
+      html = `<div class="phead"><b class="dt">${t.valuesTitle}</b><span class="hint">${t.valuesHint}</span><span class="sp"></span><button class="small vreset">${t.resetAll}</button>${x}</div>`;
+      html += `<div class="vbody"><nav class="vnav"><button data-n="-1" class="${sel < 0 ? "on" : ""}">${t.rules}${S.edits.rules ? " <i>●</i>" : ""}</button>`;
+      D.heroes.forEach((h, n) => (html += `<button data-n="${n}" class="${sel === n ? "on" : ""}">${tile(h)}<span>${esc(nm(h.name))}</span>${touched(h.key) ? " <i>●</i>" : ""}</button>`));
+      html += `</nav><div class="vform"></div></div>`;
+    }
     dlg.innerHTML = html;
     form();
-    dlg.querySelector(".vform").scrollTop = keep;
+    q(".vform").scrollTop = keep;
+    q(".vform").addEventListener("change", onChange);
     dlg.querySelectorAll(".vnav button").forEach(
       (b) =>
         (b.onclick = () => {
           sel = +b.dataset.n;
           paint();
-          dlg.querySelector(".vform").scrollTop = 0;
+          q(".vform").scrollTop = 0;
         })
     );
-    $("vform").addEventListener("change", onChange);
-    $("vreset").onclick = () => {
-      S.edits = {};
-      changed();
-      paint();
-    };
-    $("vclose").onclick = () => dlg.close();
+    if (q(".vhreset")) q(".vhreset").onclick = resetHero;
+    dlg.querySelectorAll(".mopt").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const key = D.heroes[sel].key;
+          const pick = (S.mast[key] || [null, null, null]).slice();
+          pick[+b.dataset.tier] = pick[+b.dataset.tier] === +b.dataset.k ? null : +b.dataset.k;
+          if (pick.some((x) => x != null)) S.mast[key] = pick;
+          else delete S.mast[key];
+          changed();
+          paint();
+        })
+    );
+    if (q(".vreset"))
+      q(".vreset").onclick = () => {
+        S.edits = {};
+        S.mast = {};
+        S.abilOff = {};
+        changed();
+        paint();
+      };
+    if (q(".vall"))
+      q(".vall").onclick = () => {
+        dlg.close();
+        openValues(sel);
+      };
+    q(".vclose").onclick = () => dlg.close();
   };
   paint();
-  dlg.showModal();
+  dlg.onclose = () => (dlg.innerHTML = "");
+  if (!dlg.open) dlg.showModal();
+  dlg.focus();
 }
 
 // for the check script (node): the numbers without the page
-if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, D, R };
+if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, D, R };
 else {
   document.querySelectorAll(".lang button").forEach(
     (b) =>
@@ -1262,7 +1596,35 @@ else {
   document.addEventListener("mousemove", (e) => {
     if (!touch && !$("picker").open) tip(e);
   });
+  // a click outside a window closes it
+  document.querySelectorAll("dialog").forEach((d) => {
+    let down = null;
+    d.addEventListener("pointerdown", (e) => (down = e.target));
+    d.addEventListener("click", (e) => {
+      if (e.target === d && down === d) d.close();
+    });
+  });
+  // the column of the cell under the pointer lights up
+  let hot = null;
+  const light = (e) => {
+    const td = e.type === "mouseover" ? e.target.closest("td.c") : null;
+    const th = td ? $("mx").querySelector(`thead th[data-c="${td.dataset.c}"]`) : null;
+    if (th === hot) return;
+    if (hot) hot.classList.remove("hot");
+    if (th) th.classList.add("hot");
+    hot = th;
+  };
+  $("mx").addEventListener("mouseover", light);
+  $("mx").addEventListener("mouseleave", light);
   document.addEventListener("click", (e) => {
+    // a hero's portrait in the matrix opens its base values
+    const face = e.target.closest("#mx .tile");
+    if (face) {
+      const th = face.closest("th");
+      const hero = th.dataset.c != null ? shown.cols[+th.dataset.c] : shown.rows[+th.dataset.r].hero;
+      $("tip").style.display = "none";
+      return void openValues(D.heroes.indexOf(hero), true);
+    }
     if (!touch) return;
     document.querySelectorAll("td.c.hl").forEach((c) => c.classList.remove("hl"));
     if (e.target.closest("button, input, label, .dots, summary, dialog")) return void ($("tip").style.display = "none");
