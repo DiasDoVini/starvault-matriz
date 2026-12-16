@@ -218,6 +218,9 @@ Object.assign(TEXT.pt, {
   mFoe: "vale no alvo atingido por {x} ({s} s); a matriz conta como ligada",
   mastery: "maestria",
   likePrimary: "Cada golpe tem o dano do ataque primário; enquanto dura, toma o lugar dele.",
+  heldPrimary: "O alvo fica atordoado e o ataque primário continua: contam os golpes que cabem nesse tempo, com as maestrias escolhidas.",
+  heldFor: "Segundos com o alvo atordoado",
+  heldHits: "{n} golpes do primário em {s} s com o alvo atordoado",
   cmpStart: "Comparar: fixar os ajustes de agora como base",
   cmpWhat: "depois mude nível, cartas ou maestrias e veja a diferença",
   cmpKeep: "+ guardar os de agora",
@@ -324,6 +327,9 @@ Object.assign(TEXT.en, {
   mFoe: "applies to the target hit by {x} ({s} s); the matrix counts it as on",
   mastery: "mastery",
   likePrimary: "Each hit deals the primary attack's damage; while it lasts, it takes its place.",
+  heldPrimary: "The target is stunned while the primary attack goes on: the hits that fit in that time count, with the masteries picked.",
+  heldFor: "Seconds with the target stunned",
+  heldHits: "{n} primary hits in {s} s with the target stunned",
   cmpStart: "Compare: pin the current settings as the base",
   cmpWhat: "then change level, cards or masteries and see the difference",
   cmpKeep: "+ keep the current ones",
@@ -460,7 +466,7 @@ function applyEdits() {
     h.shield = eh.shield || o.shield;
     h.values.forEach((v, i) => {
       for (const f of ["base", "cooldown", "duration"]) v[f] = eh[`values.${i}.${f}`] || o.values[i][f];
-      for (const f of ["hits", "hitEvery"]) v[f] = eh[`values.${i}.${f}`] ?? o.values[i][f];
+      for (const f of ["hits", "hitEvery", "during"]) v[f] = eh[`values.${i}.${f}`] ?? o.values[i][f];
       v.follow = null;
       v.off = (S.abilOff[h.key] || []).includes(i);
     });
@@ -593,10 +599,38 @@ function hitOnce(v, h, s, shieldTakes) {
 
 const alive = (shieldFirst, h, s) => (shieldFirst ? h + s > 0.5 : h > 0.5);
 
+/** The seconds at which the primary attack hits in its first `during` seconds (a stock of shots refills meanwhile). */
+function primaryTimes(row, sl, during) {
+  const every = Math.max(row.every[sl - 1] || 1, 0.02);
+  const out = [];
+  if (!(row.stock > 1)) {
+    for (let t = 0; t <= during + 1e-9 && out.length < 1000; t += every) out.push(t);
+    return out;
+  }
+  const gap = Math.max(row.stockEvery || 0, 0.01);
+  let ready = row.stock;
+  for (let t = 0, last = 0; t <= during + 1e-9 && out.length < 1000; ) {
+    ready = Math.min(row.stock, ready + (t - last) / every);
+    last = t;
+    if (ready + 1e-9 >= 1) {
+      ready -= 1;
+      out.push(t);
+      t += gap;
+    } else t += (1 - ready) * every;
+  }
+  return out;
+}
+
 /** One use of an ability: [hits (or seconds of damage), seconds between them, seconds of a follow-up damage];
  *  null = a mode that keeps hitting for as long as it is on. */
-function useOf(v, sl) {
+function useOf(v, sl, hero) {
   if (v.sustained) return null;
+  if (v.during > 0) {
+    // the target is held for some seconds and the primary attack goes on: the hits that fit, at their own times
+    const row = hero && hero.rows.find((r) => r.slot === 0 && r.value === v.like);
+    const times = row ? primaryTimes(row, sl, v.during) : [0];
+    return [times.length, 0, 0, times];
+  }
   let n = 1,
     dt = 0;
   const hits = lv(v.hits, sl);
@@ -610,8 +644,8 @@ function useOf(v, sl) {
   return [n, dt, v.follow ? Math.max(Math.ceil(lv(v.follow.duration, sl)), 1) : 0];
 }
 /** How many hits (or seconds of damage) one use lands. */
-function perUse(value, sl) {
-  const u = useOf(value, sl);
+function perUse(value, sl, hero) {
+  const u = useOf(value, sl, hero);
   return u ? u[0] + u[2] : Infinity;
 }
 
@@ -658,7 +692,7 @@ function hitsCell(att, row, tgt, P) {
   const tst = tgtStats(tgt, P, P.hp, null, att);
   const v = hitDamage(value, P, ast, tst);
   let [h, s] = pools(tst, P.hp);
-  const use = row.slot > 0 ? useOf(value, P.sl) : [1, 0, 0];
+  const use = row.slot > 0 ? useOf(value, P.sl, att) : [1, 0, 0];
   const cap = use ? use[0] + use[2] : Infinity;
   const pool = h + s;
   const bonus = value.bow ? tension(Infinity) : 1;
@@ -692,7 +726,7 @@ function hitsCell(att, row, tgt, P) {
 }
 
 /** Can the primary row use this damage value between its own hits? (a weapon mode takes the primary's place) */
-const withPrimary = (v) => !v.sustained && !!v.cooldown && (!v.perSecond || !!v.duration);
+const withPrimary = (v) => !v.sustained && !v.during && !!v.cooldown && (!v.perSecond || !!v.duration);
 
 /** What a row uses in the time-to-kill view. An ability row is one use of that ability, whatever its cooldown
  *  (a mode that keeps firing goes on); the primary row is that attack on its clock, plus (when asked) the
@@ -700,7 +734,7 @@ const withPrimary = (v) => !v.sustained && !!v.cooldown && (!v.perSecond || !!v.
 function sources(att, row, P) {
   const ability = (i, every) => {
     const v = att.values[i];
-    const use = useOf(v, P.sl);
+    const use = useOf(v, P.sl, att);
     return use ? { value: i, every, use, primary: false, mode: !!v.mode } : { value: i, every: Math.max(lv(v.hitEvery, P.sl) || 0, 0.05), primary: false, keeps: true };
   };
   if (row.slot > 0) return [ability(row.value, Infinity)];
@@ -776,7 +810,7 @@ function timeCell(att, row, tgt, P) {
       }
       next[i] = t + so.every;
       if (so.use) {
-        const [n, dt, f] = so.use;
+        const [n, dt, f, times] = so.use;
         let at = t;
         if (so.mode) {
           // a weapon mode: its shots take the place of the primary attack's while it lasts
@@ -786,7 +820,7 @@ function timeCell(att, row, tgt, P) {
             next[p] = Math.max(next[p], at + n * dt);
           }
         }
-        for (let k = 0; k < n; k++) ticks.push([at + k * dt, i, 0]);
+        for (let k = 0; k < n; k++) ticks.push([at + (times ? times[k] : k * dt), i, 0]);
         for (let k = 1; k <= f; k++) ticks.push([at + (n - 1) * dt + k, i, 1]);
         rep.uses[i]++;
         continue;
@@ -1477,6 +1511,7 @@ function tipBody(hero, row, tgt, c) {
         if (so.keeps) html += `<span class="m">${t.keepsOn.replace("{s}", fmtNum(so.every, 2))}</span><br>`;
         else {
           const [n, dt, f] = so.use;
+          if (value.during) html += `<span class="m">${t.heldHits.replace("{n}", n).replace("{s}", fmtNum(value.during, 1))}</span><br>`;
           html += `<span class="m">${t.oneUse}`;
           if (n + f > 1) html += ` · ${t.upTo.replace("{cap}", n + f).replace("{what}", what)}${!value.perSecond && dt > 0 ? ` (${t.oneEvery.replace("{s}", fmtNum(dt, 2))})` : ""}`;
           html += `</span><br>`;
@@ -1676,13 +1711,14 @@ function openValues(start, solo) {
     const ov = ORIG.heroes[n].values[vi];
     const path = `values.${vi}.base`;
     const label = ov.perSecond ? t.dmgSec : t.dmgHit;
-    if (ov.like != null) return `<p class="hint">${t.likePrimary}</p>`;
+    if (ov.like != null) return `<p class="hint">${ov.during ? t.heldPrimary : t.likePrimary}</p>`;
     return ov.base.length === 5 ? fiveField(label, path, ev(n, path), ov.base) : lineField(label, path, ev(n, path), ov.base, 7.5);
   };
   // several hits per use: how many and how far apart
   const hitsFields = (n, vi) => {
     const ov = ORIG.heroes[n].values[vi];
     let h = "";
+    if (ov.during != null) h += oneField(t.heldFor, `values.${vi}.during`, ev(n, `values.${vi}.during`), ov.during);
     if (ov.hits != null) {
       const path = `values.${vi}.hits`;
       h += Array.isArray(ov.hits) ? fiveField(t.hitsPerUse, path, five(ev(n, path)), ov.hits) : oneField(t.hitsPerUse, path, ev(n, path), ov.hits);

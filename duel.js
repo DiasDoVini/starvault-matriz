@@ -20,13 +20,15 @@ const STATE_HEX = {
   invisible: "#98a1bf",
   noHeal: "#d0506a",
   deathProof: "#96ffaa",
+  weak: "#c98a8a",
+  blind: "#e8e0a0",
 };
 
 const DTEXT = {
   pt: {
     brand: "DUELO",
     title: "StarVault — Duelo",
-    lead: "Dois personagens lutando no relógio: ataque primário, habilidades, cartas ativas e maestrias. Estados (atordoar, silenciar, invencível…) mudam o rumo da luta.",
+    lead: "Dois personagens lutando no relógio. Diga o quanto cada um acerta, como usa o ataque primário e quando usa cada habilidade; a página simula centenas de lutas e mostra quem costuma vencer.",
     navMatrix: "Matriz",
     navDuel: "Duelo",
     fighter: ["Lutador A", "Lutador B"],
@@ -45,8 +47,67 @@ const DTEXT = {
     least: "no mínimo {x} s entre golpes (o ritmo real segue o gesto)",
     burst: "{n} prontos, um a cada {g} s; depois, um a cada {x} s",
     energy: "energia para ~{s} s de tiro seguido; depois atira no ritmo em que ela volta",
-    plan: "Habilidades e cartas ativas (ordem de uso)",
-    planHint: "Em 0 s tudo está pronto e sai nesta ordem, uma de cada vez; depois, cada uma volta quando a recarga deixa.",
+    plan: "Estratégia",
+    planHint: "Cada card é uma habilidade: ela sai quando a recarga deixa e as condições valem. Se duas puderem sair juntas, vai a que está mais acima.",
+    resetPlan: "estratégia padrão",
+    aim: "Chance de acertar",
+    aimHint: "O estado do alvo muda essa chance: lento, parado, veloz… (veja “Regras de acerto” em Luta).",
+    aimP: "Ataque primário",
+    aimA: "Habilidades",
+    mixHint: "Quanto do tempo atacando vai para cada forma",
+    reach: "usar até",
+    reachAny: "∞",
+    outOfReach: "não alcança a {d} m",
+    noForm: "Nenhuma forma do ataque primário alcança a {d} m: este lutador não ataca.",
+    pellets: "a {d} m, ~{p}% dos projéteis acertam (estimativa)",
+    proc: "Disparar sempre que o atordoamento estiver pronto (a cada {s} s), mesmo com 0% do tempo",
+    procNeeds: "Com a maestria “{m}” (nível 15), atordoa a cada {s} s",
+    when: "quando",
+    then: "usar",
+    and: "e",
+    or: "ou",
+    ready: "assim que estiver pronta",
+    addCond: "+ condição",
+    addAnd: "+ e",
+    addOr: "+ ou",
+    removeCond: "tirar condição",
+    condTitle: "Usar {l} quando…",
+    condHint: "Escolha uma; os valores podem ser mudados depois, no próprio card.",
+    cats: { foe: "Sobre o rival", me: "Sobre este lutador", fight: "Sobre a luta" },
+    never: "o rival não usa nada assim nesta luta",
+    neverMe: "este lutador não usa isso nesta luta",
+    stay: "O rival fica na área por",
+    stayOf: "s, de {n} s",
+    stayHint: "Atordoado ou imobilizado, ele não sai: esse tempo não é descontado.",
+    throwAt: "Jogar",
+    throwMe: "aos próprios pés (proteger)",
+    throwFoe: "no rival (deixar lento)",
+    guardHint: "Espera a hora certa: protege por {s} s quando a habilidade do rival chega.",
+    cond: {
+      foeUses: "rival usou {a} há até {s} s",
+      foeCd: "{a} do rival em recarga",
+      foeHas: "rival {not} {st}",
+      foeHp: "vida do rival {op} {v} %",
+      meHp: "minha vida {op} {v} %",
+      meHas: "eu {not} {st}",
+      meUsed: "usei {a} há até {s} s",
+      time: "luta {op} {v} s",
+      dist: "distância {op} {v} m",
+    },
+    ops: { hp: ["abaixo de", "acima de"], time: ["antes de", "depois de"], dist: ["até", "a partir de"] },
+    isFoe: ["está", "não está"],
+    isMe: ["estou", "não estou"],
+    any: "qualquer habilidade",
+    control: "algo que atordoa, silencia ou prende",
+    sts: { cantAct: "atordoado ou congelado", still: "sem poder sair do lugar", slow: "lento", mute: "silenciado", root: "imobilizado", haste: "veloz", poison: "envenenado", weak: "com ataque reduzido", blind: "cego", invincible: "invencível", controlImmune: "imune a controle", invisible: "invisível" },
+    rulesT: "Regras de acerto e reação",
+    rulesHint: "Números escolhidos para esta simulação, não do jogo. Mude como achar mais real.",
+    rSlow: "Alvo lento: acerto +",
+    rStill: "Alvo atordoado, congelado ou imobilizado: acerto mínimo",
+    rHaste: "Alvo veloz: acerto −",
+    rBlind: "Atacante cego: acerto −",
+    rReact: "Tempo de reação a uma habilidade do rival",
+    ptsU: "pontos",
     earlier: "usar antes",
     later: "usar depois",
     useIt: "usar no duelo",
@@ -69,6 +130,18 @@ const DTEXT = {
     swap: "⇄ trocar lados",
     result: "Resultado",
     wins: "{name} vence em {t} s",
+    winsOf: "{name} vence {p}% das lutas",
+    even: "Luta equilibrada: {a}% × {b}%",
+    mostDraw: "Em {p}% das lutas ninguém cai",
+    fights: "{n} lutas simuladas",
+    winTime: "{name}: vitória típica em {t} s (de {a} a {b} s)",
+    winFew: "{name}: vitória típica em {t} s",
+    sure: "Nada foi deixado ao acaso nesta configuração: toda luta é igual.",
+    shown: "Uma luta típica",
+    shownOther: "Outra luta (nº {n})",
+    another: "ver outra luta",
+    backTypical: "voltar à típica",
+    landed: "{p}% acertaram",
     draw: "Ninguém caiu em {t} s",
     both: "Os dois caíram em {t} s",
     dealt: "dano causado",
@@ -91,7 +164,7 @@ const DTEXT = {
     filters: ["habilidades", "estados", "curas", "golpes"],
     limits: "Limites desta simulação ({n})",
     edited: "{n} valores alterados na Matriz valem aqui",
-    footer: "Ferramenta de fã, não oficial. A luta real depende de mira, movimento e alcance; aqui os dois se acertam sempre. Itens não entram.",
+    footer: "Ferramenta de fã, não oficial. A luta real depende de mira, movimento e alcance; aqui tudo isso vira uma chance de acertar. Itens não entram.",
     states: {
       stun: "Atordoado",
       freeze: "Congelado",
@@ -105,6 +178,8 @@ const DTEXT = {
       invisible: "Invisível",
       noHeal: "Sem cura",
       deathProof: "À prova de morte",
+      weak: "Ataque reduzido",
+      blind: "Cego",
     },
     // what a kit does, in short
     cDmg: "dano {v}",
@@ -156,16 +231,25 @@ const DTEXT = {
     eCleanse: "{l}: estados de controle removidos",
     eUses: "usa {l}",
     eFell: "{l} caiu",
+    eMissed: "{l}: errou",
+    eLeaves: "sai da área: {l}",
+    eTooLate: "{l}: sem tempo de reagir a {x}",
+    eBusy: "{l}: não dá para reagir a {x}, ainda usando outra habilidade",
     bDot: "{l} (dano/s)",
     bHot: "{l} (cura/s)",
     nOnce: "{l}: sem recarga nos dados; usada uma vez",
+    hitCol: "Acertos",
     nMissing: "{l}: um efeito sem número nos dados; ignorado",
-    nAlways: "Os dois sempre se acertam: mira, esquiva, cobertura e alcance do ataque primário não entram.",
+    nAlways: "Mira, esquiva e cobertura entram só pela chance de acertar; a distância é a mesma durante toda a luta.",
+    nGuess: "São estimativas desta página, não números do jogo: as chances de acerto, o tempo de reação, os 3 m do corpo a corpo e a parte dos projéteis da espingarda que acerta a cada distância.",
+    cShare: "cura {v}% da vida + escudo/s",
+    cWeak: "ataque do rival {v}",
+    cRadius: "raio {v} m",
   },
   en: {
     brand: "DUEL",
     title: "StarVault — Duel",
-    lead: "Two characters fighting on a clock: primary attack, abilities, active cards and masteries. States (stun, mute, invincible…) change the course of the fight.",
+    lead: "Two characters fighting on a clock. Say how often each one hits, how it uses its primary attack and when it uses each ability; the page simulates hundreds of fights and shows who usually wins.",
     navMatrix: "Matrix",
     navDuel: "Duel",
     fighter: ["Duelist A", "Duelist B"],
@@ -184,8 +268,67 @@ const DTEXT = {
     least: "at least {x} s between hits (the real pace follows the gesture)",
     burst: "{n} ready, one every {g} s; then one every {x} s",
     energy: "energy for ~{s} s of non-stop fire; then it fires as fast as the energy comes back",
-    plan: "Abilities and active cards (order of use)",
-    planHint: "At 0 s everything is ready and goes out in this order, one at a time; then each comes back when its cooldown allows.",
+    plan: "Strategy",
+    planHint: "Each card is an ability: it goes out when its cooldown allows and its conditions hold. If two could go out together, the higher one does.",
+    resetPlan: "default strategy",
+    aim: "Chance to hit",
+    aimHint: "The target's state changes this chance: slowed, still, hasted… (see “Hit rules” under Fight).",
+    aimP: "Primary attack",
+    aimA: "Abilities",
+    mixHint: "How much of the attacking time goes to each form",
+    reach: "use up to",
+    reachAny: "∞",
+    outOfReach: "does not reach {d} m",
+    noForm: "No form of the primary attack reaches {d} m: this fighter does not attack.",
+    pellets: "at {d} m, ~{p}% of the pellets hit (estimate)",
+    proc: "Fire it whenever its stun is ready (every {s} s), even at 0% of the time",
+    procNeeds: "With the “{m}” mastery (level 15), it stuns every {s} s",
+    when: "when",
+    then: "use",
+    and: "and",
+    or: "or",
+    ready: "as soon as it is ready",
+    addCond: "+ condition",
+    addAnd: "+ and",
+    addOr: "+ or",
+    removeCond: "remove condition",
+    condTitle: "Use {l} when…",
+    condHint: "Pick one; its values can be changed later, on the card itself.",
+    cats: { foe: "About the rival", me: "About this fighter", fight: "About the fight" },
+    never: "the rival uses nothing like that in this fight",
+    neverMe: "this fighter does not use that in this fight",
+    stay: "The rival stays in the area for",
+    stayOf: "s, of {n} s",
+    stayHint: "Stunned or rooted, it cannot leave: that time is not counted.",
+    throwAt: "Throw it",
+    throwMe: "at one's own feet (protect)",
+    throwFoe: "at the rival (slow down)",
+    guardHint: "It waits for the right moment: protects for {s} s when the rival's ability arrives.",
+    cond: {
+      foeUses: "rival used {a} within {s} s",
+      foeCd: "rival's {a} on cooldown",
+      foeHas: "rival {not} {st}",
+      foeHp: "rival's health {op} {v} %",
+      meHp: "my health {op} {v} %",
+      meHas: "I {not} {st}",
+      meUsed: "I used {a} within {s} s",
+      time: "fight {op} {v} s",
+      dist: "distance {op} {v} m",
+    },
+    ops: { hp: ["below", "above"], time: ["before", "after"], dist: ["up to", "from"] },
+    isFoe: ["is", "is not"],
+    isMe: ["am", "am not"],
+    any: "any ability",
+    control: "something that stuns, mutes or holds",
+    sts: { cantAct: "stunned or frozen", still: "unable to move", slow: "slowed", mute: "muted", root: "rooted", haste: "hasted", poison: "poisoned", weak: "with a reduced attack", blind: "blinded", invincible: "invincible", controlImmune: "immune to control", invisible: "invisible" },
+    rulesT: "Hit and reaction rules",
+    rulesHint: "Numbers chosen for this simulation, not the game's. Change them to what feels right.",
+    rSlow: "Slowed target: chance +",
+    rStill: "Stunned, frozen or rooted target: least chance",
+    rHaste: "Hasted target: chance −",
+    rBlind: "Blinded attacker: chance −",
+    rReact: "Time to react to a rival's ability",
+    ptsU: "points",
     earlier: "use earlier",
     later: "use later",
     useIt: "use in the duel",
@@ -208,6 +351,18 @@ const DTEXT = {
     swap: "⇄ swap sides",
     result: "Result",
     wins: "{name} wins in {t} s",
+    winsOf: "{name} wins {p}% of the fights",
+    even: "Even fight: {a}% × {b}%",
+    mostDraw: "In {p}% of the fights nobody falls",
+    fights: "{n} fights simulated",
+    winTime: "{name}: typical win in {t} s (from {a} to {b} s)",
+    winFew: "{name}: typical win in {t} s",
+    sure: "Nothing was left to chance with these settings: every fight is the same.",
+    shown: "A typical fight",
+    shownOther: "Another fight (no. {n})",
+    another: "see another fight",
+    backTypical: "back to the typical one",
+    landed: "{p}% landed",
     draw: "Nobody fell in {t} s",
     both: "Both fell in {t} s",
     dealt: "damage dealt",
@@ -230,7 +385,7 @@ const DTEXT = {
     filters: ["abilities", "states", "heals", "hits"],
     limits: "Limits of this simulation ({n})",
     edited: "{n} values changed in the Matrix count here",
-    footer: "Fan-made, unofficial tool. A real fight depends on aim, movement and range; here both always hit. Items are not included.",
+    footer: "Fan-made, unofficial tool. A real fight depends on aim, movement and range; here all of that becomes a chance to hit. Items are not included.",
     states: {
       stun: "Stunned",
       freeze: "Frozen",
@@ -244,6 +399,8 @@ const DTEXT = {
       invisible: "Invisible",
       noHeal: "No healing",
       deathProof: "Death-proof",
+      weak: "Attack reduced",
+      blind: "Blinded",
     },
     cDmg: "damage {v}",
     cDmgN: "damage {v}×{n}",
@@ -292,11 +449,20 @@ const DTEXT = {
     eCleanse: "{l}: control states removed",
     eUses: "uses {l}",
     eFell: "{l} fell",
+    eMissed: "{l}: missed",
+    eLeaves: "leaves the area: {l}",
+    eTooLate: "{l}: no time to react to {x}",
+    eBusy: "{l}: cannot react to {x}, still using another ability",
     bDot: "{l} (dmg/s)",
     bHot: "{l} (heal/s)",
     nOnce: "{l}: no cooldown in the data; used once",
+    hitCol: "Landed",
     nMissing: "{l}: an effect with no number in the data; skipped",
-    nAlways: "Both always hit: aim, dodging, cover and the primary attack's range are not counted.",
+    nAlways: "Aim, dodging and cover only count through the chance to hit; the distance is the same for the whole fight.",
+    nGuess: "These are estimates of this page, not the game's numbers: the chances to hit, the reaction time, the 3 m of melee attacks and the share of the shotgun's pellets that hits at each distance.",
+    cShare: "heal {v}% of health + shield/s",
+    cWeak: "rival's attack {v}",
+    cRadius: "radius {v} m",
   },
 };
 const X = () => DTEXT[S.lang];
@@ -321,13 +487,53 @@ const kitOfKey = (side, key) => (key[0] === "s" ? (K.heroes[side.hero] || { skil
  *  choices already made, adds what is missing (with its usual trigger) and drops cards no longer equipped. */
 function syncPlan(side) {
   const hk = K.heroes[side.hero] || { skills: [] };
-  const wanted = hk.skills.map((k, i) => ["s" + i, k]);
+  const wanted = hk.skills.map((k, i) => ["s" + i, k]).filter(([, k]) => !(k.more && k.more.variant));
   for (const [k] of side.cards) if (K.cards[k]) wanted.push(["c:" + k, K.cards[k]]);
   side.plan = (side.plan || []).filter((p) => wanted.some(([key]) => key === p.key));
   for (const [key, kit] of wanted) {
-    if (!side.plan.some((p) => p.key === key)) side.plan.push({ key, on: kit.use !== "never", low: kit.use === "low" ? (kit.low ?? 0.5) : null });
+    if (!side.plan.some((p) => p.key === key)) side.plan.push(defaultUse(key, kit));
   }
+  for (const p of side.plan) {
+    // a plan saved by the page's first version: "with health below" was its only condition
+    if (!Array.isArray(p.when)) p.when = p.low != null ? [[{ k: "meHp", op: "<", v: Math.round(p.low * 100) }]] : [];
+    delete p.low;
+    p.when = p.when.map((g) => (Array.isArray(g) ? g.filter((c) => c && CONDS[c.k]) : [])).filter((g) => g.length);
+  }
+  if (!side.acc) side.acc = { p: ACC.p, a: ACC.a };
+  side.acc.p = clamp(+side.acc.p || 0, 0, 100);
+  side.acc.a = clamp(+side.acc.a || 0, 0, 100);
+  if (side.mix == null) side.mix = side.hero === "marte" ? 50 : 0;
+  if (!side.reach || typeof side.reach !== "object") side.reach = {};
+  if (side.proc == null) side.proc = true;
   return side;
+}
+
+/** Chance to hit a fighter starts with, in % (a choice of this page, not a number of the game). */
+const ACC = { p: 70, a: 80 };
+/** What being slow, still, fast or blinded does to the chance, in points, and how long a fighter takes to react. */
+const RULES = { slow: 20, still: 95, haste: 10, blind: 50, react: 0.2 };
+/** Metres a melee form of the primary attack reaches (an estimate: the data has no number). */
+const MELEE = { "apex-9": [null, 3], caleo: [null, 3], marte: [3, null] };
+/** Conditions of use: what each one starts with. */
+const CONDS = {
+  foeUses: { cat: "foe", a: "any", s: 3 },
+  foeCd: { cat: "foe", a: "s2" },
+  foeHas: { cat: "foe", st: "cantAct", not: false },
+  foeHp: { cat: "foe", op: "<", v: 40 },
+  meHp: { cat: "me", op: "<", v: 50 },
+  meHas: { cat: "me", st: "slow", not: false },
+  meUsed: { cat: "me", a: "s2", s: 4 },
+  time: { cat: "fight", op: ">", v: 5 },
+  dist: { cat: "fight", op: "<", v: 10 },
+};
+
+/** How an ability or card is used until told otherwise. */
+function defaultUse(key, kit) {
+  const p = { key, on: kit.use !== "never", when: [] };
+  if (kit.use === "low") p.when = [[{ k: "meHp", op: "<", v: Math.round((kit.low ?? 0.5) * 100) }]];
+  // thrown at one's own feet against an ability that would stop the fighter
+  if (kit.more && kit.more.feet) Object.assign(p, { aim: "me", when: [[{ k: "foeUses", a: "control", s: 3 }]] });
+  return p;
 }
 
 function newSide(hero) {
@@ -371,7 +577,7 @@ function resolve(a, sl, hl, hero, own) {
       let dur = n(a.dur);
       if (ed("duration") && v.duration && v.duration[sl - 1] != null) dur = v.duration[sl - 1];
       if (dps == null || dur == null) return null;
-      return { do: "dot", dps, dur, type: a.type, tick: Math.max(a.tick ?? 1, 0.05), delay: Math.max(n(a.delay) ?? 0, 0) };
+      return { do: "dot", dps, dur, type: a.type, tick: Math.max(a.tick ?? 1, 0.05), delay: Math.max(n(a.delay) ?? 0, 0), zone: !!a.zone, homing: !!a.homing, poison: !!a.poison };
     }
     case "heal":
     case "shield": {
@@ -398,10 +604,13 @@ function resolve(a, sl, hl, hero, own) {
 }
 
 /** An ability or an active card ready to be used: its numbers at these levels. */
-function prepareKit(kit, sl, hl, hero, label, own, notes) {
+function prepareKit(kit, sl, hl, hero, label, own, notes, live) {
   const acts = [];
+  const more = (live && kit.more) || null;
   for (const a of kit.acts) {
-    const x = resolve(a, sl, hl, hero, own);
+    let x = resolve(a, sl, hl, hero, own);
+    // a heal that is a share of one's own health + shield
+    if (!x && more && more.healShare && a.do === "hot") x = { do: "hot", share: lv(more.healShare, sl), hps: 0, dur: kn(a.dur, sl, hl), me: a.me };
     if (x) acts.push(x);
     else if (notes) notes.push(put(X().nMissing, { l: label }));
   }
@@ -421,7 +630,17 @@ function prepareKit(kit, sl, hl, hero, label, own, notes) {
       }
     }
   }
+  if (more) {
+    if (more.weaken) acts.push({ do: "status", st: "weak", dur: more.weakenFor, val: lv(more.weaken, sl), me: false });
+    if (more.blind) acts.push({ do: "status", st: "blind", dur: Math.max(...acts.map((a) => a.dur || 0)), me: false });
+    for (const a of acts) {
+      if (a.do === "dot" && "zone" in more) a.zone = true;
+      if (more.poison && (a.do === "dot" || a.do === "effect")) a.poison = true;
+    }
+  }
   return {
+    more,
+    sl,
     label,
     cooldown: cd != null && cd > 0 ? cd : null,
     cast: Math.max(kn(kit.cast, sl, hl) ?? 0.5, 0),
@@ -458,7 +677,8 @@ function prepare(side, cfg, notes) {
   let interval = Math.max((own ? row.every[sl - 1] : null) ?? hk.interval[sl - 1] ?? 1, 0.05);
   let primaryMult = 1;
   const permanent = [];
-  const skills = hk.skills.map((kit) => prepareKit(kit, sl, hl, hero, nm(kit.name), own, notes));
+  const live = !!cfg.live;
+  const skills = hk.skills.map((kit) => prepareKit(kit, sl, hl, hero, nm(kit.name), own, live && kit.more && kit.more.variant ? null : notes, live));
   side.mast.forEach((pick, pair) => {
     if (pick == null || side.level < 5 * (pair + 1)) return;
     const changes = hk.masteries[pair] && hk.masteries[pair][pick];
@@ -504,10 +724,14 @@ function prepare(side, cfg, notes) {
         const key = p.key.slice(2);
         const kit = K.cards[key];
         const copies = (side.cards.find(([k]) => k === key) || [key, 1])[1];
-        if (kit && CARD[key]) pr = prepareKit(kit, copies, hl, null, nm(CARD[key].name), false, notes);
+        if (kit && CARD[key]) pr = prepareKit(kit, copies, hl, null, nm(CARD[key].name), false, notes, live);
       }
       if (!pr) continue;
-      pr.low = p.low;
+      // (the reference fight knows one condition: "with health below")
+      const below = (p.when || []).length === 1 && p.when[0].length === 1 && p.when[0][0].k === "meHp" ? p.when[0][0].v / 100 : null;
+      pr.low = live ? null : (p.low ?? below);
+      pr.key = p.key;
+      if (live) readyForUse(pr, p);
       if (pr.cooldown == null && pr.acts.length) notes.push(put(X().nOnce, { l: pr.label }));
       if (pr.acts.length) items.push(pr);
     }
@@ -520,7 +744,77 @@ function prepare(side, cfg, notes) {
     fire = Math.max(row.stockEvery || 0, 0.01);
     energy = [1 / (row.stock * fire), 1 / (row.stock * Math.max(interval, 0.01))];
   } else if (own && row.energy) energy = row.energy.slice();
-  return { items, skills, interval, fire, energy, primaryMult, permanent, value: hero.values[row.value], hero };
+  const out = { items, skills, interval, fire, energy, primaryMult, permanent, value: hero.values[row.value], hero };
+  if (live) out.forms = primaryForms(side, out, cfg.dist);
+  return out;
+}
+
+/** States that stop a fighter or its abilities: what "an ability of control" means in a condition. */
+const HARD = ["stun", "freeze", "mute", "root", "disarm"];
+
+/** What the plan says about one ability: when, where it is thrown, how long the rival stays in its area. */
+function readyForUse(pr, p) {
+  const m = pr.more || {};
+  pr.when = p.when || [];
+  pr.feet = m.feet ? { immune: lv(m.feet.immune, pr.sl), radius: lv(m.feet.radius, pr.sl), me: p.aim !== "foe" } : null;
+  pr.zoned = pr.acts.some((a) => a.do === "dot" && a.zone && !a.homing) || !!m.zoneStates;
+  // an area that only holds and mutes is taken in full unless told otherwise
+  pr.stay = pr.zoned ? (p.stay !== undefined ? p.stay : m.zoneStates ? null : 2) : null;
+  pr.sure = "zone" in m;
+  pr.hard = pr.acts.some((a) => !a.me && ((a.do === "status" && HARD.includes(a.st)) || (a.do === "effect" && K.effects[a.fx].states.some((x) => HARD.includes(x)))));
+  // seconds of protection it gives its user: used against something, it waits for the right moment
+  pr.guard = pr.feet && pr.feet.me ? pr.feet.immune : Math.max(0, ...pr.acts.filter((a) => a.me && a.do === "status" && ["invincible", "controlImmune", "freeze"].includes(a.st)).map((a) => a.dur));
+  if (pr.feet && pr.feet.me) pr.aims = false;
+  return pr;
+}
+
+/** Share of the shotgun's rays that meet a fighter (about 1 m² seen from the front) at d metres: the rays open in a
+ *  cone of 20° to each side; at least one of its 20 rays. */
+const pelletShare = (d) => clamp(1 / (Math.PI * Math.pow(Math.max(d, 0.1) * Math.tan(Math.PI / 9), 2)), 0.05, 1);
+
+/** The ways a hero has of making its primary attack, with pace, damage, reach and share of the time. */
+function primaryForms(side, p, dist) {
+  const hero = p.hero,
+    sl = clamp(side.sl, 1, 5),
+    hl = side.level;
+  const main = mainRow(hero);
+  const changes = [];
+  side.mast.forEach((pick, pair) => {
+    const m = pick != null && side.level >= 5 * (pair + 1) && hero.masteries[pair] && hero.masteries[pair][pick];
+    if (m) changes.push(...m.fx.filter((f) => f.k === "mul"));
+  });
+  const forms = [];
+  const rows = hero.rows.filter((r) => r.slot === 0).sort((a, b) => (b === main) - (a === main));
+  for (const row of rows) {
+    const v = hero.values[row.value];
+    if (row === main) {
+      forms.push({ name: row.name, base: valBase(v, sl, hl) * p.primaryMult, type: v.type, bow: !!v.bow, every: p.interval, fire: p.fire, energy: p.energy, procs: [] });
+      continue;
+    }
+    const at = `rows.${hero.rows.indexOf(row)}.every`;
+    const every = Math.max(changes.filter((f) => f.path === at).reduce((x, f) => x * f.v, row.every[sl - 1] ?? 1), 0.05);
+    forms.push({ name: row.name, base: valBase(v, sl, hl), type: v.type, bow: false, every, fire: every, energy: row.energy ? row.energy.slice() : null, procs: [] });
+  }
+  (K.heroes[side.hero] || { skills: [] }).skills.forEach((kit, i) => {
+    if (!kit.more || !kit.more.variant) return;
+    const sk = p.skills[i];
+    const mode = sk.acts.find((a) => a.do === "mode");
+    if (!mode || mode.damage == null) return;
+    const share = kit.more.range ? pelletShare(dist) : 1;
+    const every = mode.interval ?? p.interval;
+    forms.push({ name: kit.name, base: mode.damage * share, share, type: mode.type || p.value.type, bow: false, every, fire: every, energy: null, procs: sk.acts.filter((a) => a.do === "status"), procEvery: kit.more.procEvery || 0, range: kit.more.range ? lv(kit.more.range, sl) : null });
+  });
+  const mix = clamp(side.mix ?? 0, 0, 100);
+  forms.forEach((f, k) => {
+    f.k = k;
+    f.weight = forms.length < 2 ? 100 : k === 0 ? 100 - mix : k === 1 ? mix : 0;
+    f.usual = (MELEE[side.hero] || [])[k] ?? f.range ?? null;
+    const own = (side.reach || {})[k];
+    f.reach = own === undefined ? f.usual : own;
+    f.inReach = f.reach == null || dist <= f.reach;
+    f.first = side.proc !== false && f.procs.length > 0;
+  });
+  return forms;
 }
 
 /** Oblivion's blast when its holder falls: full up to 7.5 m, down to 0.3× at 15 m, nothing beyond. */
@@ -531,17 +825,44 @@ function oblivionMult(d) {
   return clamp(o.least + (1 - o.least) * (1 - (d - o.full) / (o.reach - o.full)), 0, 1);
 }
 
-/** The duel: sides = [{hero, level, sl, hp (0–1), cards, mast, plan}, …], cfg = {dist, maxTime, abilities, web}. */
+const SPOKEN = { put, fmtInt: (v) => fmtInt(v), fmtNum: (v, d) => fmtNum(v, d) };
+const SILENT = { put: () => "", fmtInt: () => "", fmtNum: () => "" };
+
+/** Numbers in [0, 1) that are always the same for a seed. */
+function dice(seed) {
+  let a = Math.imul(seed, 0x9e3779b1) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The duel: sides = [{hero, level, sl, hp (0–1), cards, mast, plan}, …], cfg = {dist, maxTime, abilities, web}.
+ *  cfg.live = the rules of the page's fight: {rules, seed, quiet, shared}. Attacks may miss, states change the chance
+ *  to hit, abilities follow conditions, areas can be left. Without it every attack lands (the reference). */
 function simulate(sides, cfg) {
+  const live = cfg.live || null;
+  const quiet = !!live && !!live.quiet;
+  const rules = live ? live.rules : null;
+  const { put, fmtInt, fmtNum } = quiet ? SILENT : SPOKEN;
   const t_ = X();
-  const notes = [];
-  const prep = [prepare(sides[0], cfg, notes), prepare(sides[1], cfg, notes)];
+  const shared = live && live.shared;
+  const notes = shared && shared.notes ? shared.notes.slice() : [];
+  const prep = shared && shared.prep ? shared.prep : [prepare(sides[0], cfg, notes), prepare(sides[1], cfg, notes)];
+  if (shared && !shared.prep) {
+    shared.prep = prep;
+    shared.notes = notes.slice();
+    shared.cache = [new Map(), new Map()];
+  }
+  const rand = live ? dice(live.seed || 1) : null;
   const names = sides.map((s) => nm(HERO[s.hero].name));
-  const rep = { winner: null, time: 0, series: [[], []], maxPool: [0, 0], bands: [], events: [], sources: [[], []], dealt: [0, 0], healed: [0, 0], hits: [0, 0], interval: [0, 0], both: false, notes };
+  const rep = { winner: null, time: 0, series: [[], []], maxPool: [0, 0], bands: [], events: [], sources: [[], []], dealt: [0, 0], healed: [0, 0], hits: [0, 0], missed: [0, 0], rolled: false, interval: [0, 0], both: false, notes };
   // the cards the fight does not play itself (the active ones only count when the plan uses them)
   const passive = sides.map((s) => s.cards.filter(([k]) => CARD[k] && CARD[k].kind !== "active"));
   const fs = [null, null];
-  const cache = [new Map(), new Map()];
+  const cache = shared ? shared.cache : [new Map(), new Map()];
   /** A side's numbers at second t: hero, cards, what its share of health switches on, and the effects on it. */
   const statsAt = (i, t) => {
     const f = fs[i],
@@ -570,7 +891,10 @@ function simulate(sides, cfg) {
     rep.maxPool[i] = maxpool;
     rep.series[i].push([0, h + s]);
     rep.interval[i] = prep[i].interval;
-    rep.sources[i].push({ label: t_.primary, uses: 0, damage: 0, heal: 0 });
+    const forms = prep[i].forms || [];
+    const used = (f) => f.weight > 0 || f.first;
+    rep.sources[i].push({ label: forms.filter(used).length > 1 ? nm(forms[0].name) : t_.primary, uses: 0, damage: 0, heal: 0 });
+    const formSrc = forms.map((f, k) => (k > 0 && used(f) ? rep.sources[i].push({ label: nm(f.name), uses: 0, damage: 0, heal: 0 }) - 1 : 0));
     const itemSrc = prep[i].items.map((it) => rep.sources[i].push({ label: it.label, uses: 0, damage: 0, heal: 0 }) - 1);
     fs[i] = {
       h,
@@ -594,6 +918,14 @@ function simulate(sides, cfg) {
       itemSrc,
       energy: 1,
       energyT: 0,
+      formSrc,
+      spent: forms.map(() => 0),
+      bar: forms.map(() => [1, 0]),
+      procAt: 0,
+      log: [],
+      wake: [],
+      flying: [],
+      chan: null,
       share() {
         return clamp((this.h + this.s) / this.maxpool, 0, 1);
       },
@@ -601,17 +933,62 @@ function simulate(sides, cfg) {
   }
   const has = (i, st, t) => fs[i].statuses.some((x) => x[0] === st && x[1] > t + EPS);
   const controlled = (i, t) => has(i, "stun", t) || has(i, "freeze", t);
-  const event = (t, side, kind, text) => {
-    if (rep.events.length < 4000) rep.events.push({ t, side, kind, text });
+  const event = (t, side, kind, text, use) => {
+    if (!quiet && rep.events.length < 4000) rep.events.push({ t, side, kind, text, use });
   };
-  const point = (i, t) => rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+  const point = (i, t) => quiet || rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+  const still = (i, t) => controlled(i, t) || has(i, "root", t);
+
+  /** Does an attack of side i land now? what = "p" (primary) or "a" (abilities). The rival's states and a blinded
+   *  attacker change the chance set for the fighter. */
+  function lands(i, what, t) {
+    const j = 1 - i;
+    let p = sides[i].acc[what];
+    if (p > 0) {
+      if (still(j, t)) p = Math.max(p, rules.still);
+      else {
+        if (has(j, "slow", t)) p += rules.slow;
+        if (has(j, "haste", t)) p -= rules.haste;
+        p = Math.min(p, 100);
+      }
+      if (has(i, "blind", t)) p -= rules.blind;
+    }
+    if (p >= 100) return true;
+    rep.rolled = true;
+    return rand() * 100 < p;
+  }
+
+  /** A stun stops what its target was doing: an ability about to go out, or one that only goes on while its user holds
+   *  it (a channel). A mute stops some of them too. */
+  function breakOff(t, who, st) {
+    const f = fs[who];
+    const c = f.casting;
+    if (c && (st !== "mute" || (prep[who].items[c[0]].more || {}).muteStops)) {
+      f.casting = null;
+      f.busyUntil = t;
+      const u = f.log[f.log.length - 1];
+      if (u) u.off = true;
+      event(t, who, "cast", put(t_.eInterrupted, { l: prep[who].items[c[0]].label }));
+    }
+    const h = f.chan;
+    if (h && h.until > t + EPS && (st !== "mute" || h.muteStops)) {
+      f.chan = null;
+      fs[1 - who].dots = fs[1 - who].dots.filter((d) => !d.held);
+      f.statuses = f.statuses.filter((x) => !x[3]);
+      if (f.mode && f.mode.held) f.mode = null;
+      h.bands.forEach((b) => (b.to = Math.min(b.to, t)));
+      event(t, who, "cast", put(t_.eInterrupted, { l: h.label }));
+    }
+  }
   const modeOf = (i, t) => (fs[i].mode && fs[i].mode.until > t + EPS ? fs[i].mode : null);
 
-  function addStatus(t, who, st, dur, label) {
+  function addStatus(t, who, st, dur, label, val, held) {
     if (purgeable(st) && has(who, "controlImmune", t)) return void event(t, who, "state", put(t_.eImmune, { l: label, s: t_.states[st] }));
     const until = t + dur;
-    fs[who].statuses.push([st, until]);
-    if (st === "stun" || st === "freeze") {
+    fs[who].statuses.push([st, until, val, held]);
+    if (live) {
+      if (st === "stun" || st === "freeze" || st === "mute") breakOff(t, who, st);
+    } else if (st === "stun" || st === "freeze") {
       // a stun interrupts a cast in progress (its cooldown is already spent)
       const c = fs[who].casting;
       if (c) {
@@ -625,7 +1002,7 @@ function simulate(sides, cfg) {
   }
 
   /** One hit from side a on the other: an ability's amount, or the primary attack when null. True when the target falls. */
-  function hit(t, a, amount, type, src) {
+  function hit(t, a, amount, type, src, form) {
     const b = 1 - a;
     const label = rep.sources[a][src].label;
     if (has(b, "invincible", t)) {
@@ -640,7 +1017,11 @@ function simulate(sides, cfg) {
     let base = amount,
       ty = type || value.type,
       bow = false;
-    if (primary) {
+    if (form) {
+      base = form.base;
+      ty = form.type;
+      bow = form.bow;
+    } else if (primary) {
       base = valBase(value, sides[a].sl, sides[a].level);
       ty = value.type;
       bow = !!value.bow;
@@ -667,7 +1048,8 @@ function simulate(sides, cfg) {
     if (ast.tags.has("near") && cfg.dist <= R.rangeM) v *= R.range;
     if (ast.tags.has("far") && cfg.dist > R.rangeM) v *= R.range;
     if (bst.tags.has("invincible")) v = 0;
-    if (primary) v *= prep[a].primaryMult * (mode ? mode.mult : 1) * pull;
+    if (primary) v *= (form ? 1 : prep[a].primaryMult) * (mode ? mode.mult : 1) * pull;
+    if (live) for (const x of fs[a].statuses) if (x[0] === "weak" && x[1] > t + EPS) v *= x[2];
     const fb = fs[b];
     const [sl, hl] = hitOnce(v, fb.h, fb.s, bst.shieldFirst);
     fb.h -= hl;
@@ -725,22 +1107,32 @@ function simulate(sides, cfg) {
   }
 
   /** Applies the actions of `item` (used by side i) that `pick` selects. True when the enemy falls. */
-  function applyActs(t, i, item, src, pick) {
+  function applyActs(t, i, item, src, pick, missed) {
     const j = 1 - i;
+    const held = !!(live && item.more && item.more.channel);
+    const bandsFrom = rep.bands.length;
+    if (held) fs[i].chan = { until: t + Math.max(...item.acts.filter((a) => a.do === "dot").map((a) => a.dur)), label: item.label, muteStops: !!item.more.muteStops, bands: [] };
     for (const a of item.acts) {
       if (!pick(a)) continue;
       const to = a.me ? i : j;
+      // a use that missed still does what it does to its user, and leaves its area on the ground
+      if (missed && onUse(a)) continue;
       if (a.do === "damage") {
+        // several hits in a row: each one may land or not
+        const each = !!live && a.hits > 1 && !item.nextHit;
         const first = a.delay > EPS ? 0 : 1;
-        for (let k = first; k < a.hits; k++) fs[i].pending.push([t + a.delay + a.every * k, a.amount, a.type, src]);
-        if (first === 1 && hit(t, i, a.amount, a.type, src)) return true;
+        for (let k = first; k < a.hits; k++) fs[i].pending.push([t + a.delay + a.every * k, a.amount, a.type, src, each]);
+        if (first === 1 && (!each || lands(i, "a", t)) && hit(t, i, a.amount, a.type, src)) return true;
       } else if (a.do === "dot") {
         const start = t + a.delay;
-        fs[j].dots.push({ dps: a.dps, type: a.type, until: start + a.dur, next: start + a.tick, tick: a.tick, src });
-        rep.bands.push({ side: j, label: put(t_.bDot, { l: item.label }), st: null, from: start, to: start + a.dur });
+        const band = { side: j, label: put(t_.bDot, { l: item.label }), st: null, from: start, to: start + a.dur };
+        const stay = live && a.zone && !a.homing ? (item.stay ?? null) : null;
+        if (stay != null && stay <= EPS) continue;
+        fs[j].dots.push({ dps: a.dps, type: a.type, until: start + a.dur, next: start + a.tick, tick: a.tick, src, stay, held, poison: a.poison, band, label: item.label });
+        rep.bands.push(band);
       } else if (a.do === "heal") heal(t, i, to, a.amount, src);
       else if (a.do === "hot") {
-        fs[to].hots.push({ hps: a.hps, until: t + a.dur, next: t + 1, src, healer: i });
+        fs[to].hots.push({ hps: a.share ? a.share * (fs[to].maxH + fs[to].maxS) : a.hps, until: t + a.dur, next: t + 1, src, healer: i });
         rep.bands.push({ side: to, label: put(t_.bHot, { l: item.label }), st: null, from: t, to: t + a.dur });
       } else if (a.do === "shield") {
         const f = fs[to];
@@ -752,7 +1144,7 @@ function simulate(sides, cfg) {
       } else if (a.do === "effect") {
         const until = t + (a.dur ?? Infinity);
         fs[to].effects = fs[to].effects.filter((e) => e[0] !== a.fx);
-        fs[to].effects.push([a.fx, a.level, until]);
+        fs[to].effects.push([a.fx, a.level, until, !!a.poison]);
         // the states the effect brings; a band for the effect only when it is not already drawn as a state
         let asState = a.dur != null && item.acts.some((x) => x.do === "status" && Math.abs(x.dur - a.dur) < 1e-6);
         for (const st of K.effects[a.fx].states) {
@@ -761,23 +1153,61 @@ function simulate(sides, cfg) {
           addStatus(t, to, st, a.dur ?? cfg.maxTime, item.label);
         }
         if (a.dur != null && !asState) rep.bands.push({ side: to, label: item.label, st: null, from: t, to: until });
-      } else if (a.do === "status") addStatus(t, to, a.st, a.dur, item.label);
-      else if (a.do === "mode") {
-        fs[i].mode = { until: t + a.dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type };
+      } else if (a.do === "status") {
+        const dur = live && !a.me && item.more && item.more.zoneStates && item.stay != null ? Math.min(a.dur, item.stay) : a.dur;
+        if (dur > EPS) addStatus(t, to, a.st, dur, item.label, a.val, held && a.me);
+      } else if (a.do === "mode") {
+        fs[i].mode = { until: t + a.dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held };
         rep.bands.push({ side: i, label: item.label, st: null, from: t, to: t + a.dur });
         if (a.interval != null) fs[i].nextPrimary = Math.min(fs[i].nextPrimary, t + a.interval);
-      } else if (a.do === "cleanse") {
-        fs[to].statuses = fs[to].statuses.filter((s) => !purgeable(s[0]));
-        event(t, to, "state", put(t_.eCleanse, { l: item.label }));
-      }
+      } else if (a.do === "cleanse") cleanse(t, to, item.label);
     }
+    if (held && fs[i].chan) fs[i].chan.bands = rep.bands.slice(bandsFrom).filter((b) => b.side === i || !b.st);
     return false;
   }
 
+  /** The part of an ability that its one roll decides (areas and volleys have their own ways). */
+  const onUse = (a) => actAims(a) && !(a.do === "dot" && a.zone) && !(a.do === "damage" && a.hits > 1);
+
+  function cleanse(t, to, label) {
+    const f = fs[to];
+    f.statuses = f.statuses.filter((s) => !purgeable(s[0]));
+    if (live) {
+      f.dots.forEach((d) => d.poison && (d.band.to = Math.min(d.band.to, t)));
+      f.dots = f.dots.filter((d) => !d.poison);
+      f.effects = f.effects.filter((e) => !e[3]);
+    }
+    event(t, to, "state", put(t_.eCleanse, { l: label }));
+  }
+
   /** The use of item idx of side i lands. True when the enemy falls. */
-  function land(t, i, idx) {
+  function land(t, i, idx, arrived) {
     const item = prep[i].items[idx];
     const src = fs[i].itemSrc[idx];
+    if (live) {
+      // a wave on the ground takes its time to get to the rival
+      if (!arrived && item.more && item.more.wave) {
+        fs[i].flying.push([t + cfg.dist / lv(item.more.wave, item.sl), idx]);
+        return false;
+      }
+      if (item.feet) {
+        // everyone in the blast: its user gets rid of the control states and is immune for a moment, the rival slows down
+        const near = cfg.dist <= item.feet.radius;
+        if (item.feet.me || near) {
+          cleanse(t, i, item.label);
+          addStatus(t, i, "controlImmune", item.feet.immune, item.label);
+        }
+        if (item.feet.me && !near) return false;
+      }
+      if (!item.nextHit) {
+        const missed = !item.sure && !(item.feet && item.feet.me) && item.acts.some(onUse) && !lands(i, "a", t);
+        if (missed) {
+          event(t, i, "cast", put(t_.eMissed, { l: item.label }));
+          rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
+        }
+        return applyActs(t, i, item, src, () => true, missed);
+      }
+    }
     if (item.nextHit) {
       const fell = applyActs(t, i, item, src, (a) => !actAims(a));
       fs[i].armed.push([idx, src]);
@@ -787,12 +1217,120 @@ function simulate(sides, cfg) {
     return applyActs(t, i, item, src, () => true);
   }
 
+  /** Is fighter i in a state (or a group of them) now? */
+  function inState(i, st, t) {
+    if (st === "cantAct") return controlled(i, t);
+    if (st === "still") return still(i, t);
+    if (st === "poison") return fs[i].dots.some((d) => d.poison && d.until > t + EPS);
+    return has(i, st, t);
+  }
+
+  /** Is the use u (an ability of side j) one of those a condition talks about? */
+  const isUse = (j, u, a) => a === "any" || (a === "control" ? prep[j].items[u.idx].hard : prep[j].items[u.idx].key === a);
+  /** When a protection goes out so that it is on when the use u lands. */
+  const guardAt = (it, u) => Math.max(u.at + rules.react, u.land - it.cast - Math.min(it.guard / 2, 0.2));
+
+  function holds(t, i, it, c) {
+    const j = 1 - i;
+    switch (c.k) {
+      case "foeUses":
+        for (const u of fs[j].log) {
+          if (!isUse(j, u, c.a)) continue;
+          if (it.guard > 0 && !u.off) {
+            if (t < guardAt(it, u) - EPS) continue;
+            if (t + it.cast <= u.land + EPS) return true;
+          }
+          // the moment is gone: a protection of an instant is kept for the next time
+          if (it.feet && it.feet.me) continue;
+          if (t >= u.at + rules.react - EPS && t <= u.at + c.s + EPS) return true;
+        }
+        return false;
+      case "foeCd": {
+        const n = prep[j].items.findIndex((x) => x.key === c.a);
+        return n >= 0 && fs[j].ready[n] > t + EPS;
+      }
+      case "foeHas":
+        return inState(j, c.st, t) !== !!c.not;
+      case "meHas":
+        return inState(i, c.st, t) !== !!c.not;
+      case "meUsed":
+        return fs[i].log.some((u) => isUse(i, u, c.a) && prep[i].items[u.idx] !== it && t <= u.at + c.s + EPS);
+      case "meHp":
+      case "foeHp": {
+        const p = fs[c.k === "meHp" ? i : j].share() * 100;
+        return c.op === "<" ? p < c.v : p > c.v;
+      }
+      case "time":
+        return c.op === "<" ? t < c.v - EPS : t >= c.v - EPS;
+      case "dist":
+        return c.op === "<" ? cfg.dist <= c.v : cfg.dist >= c.v;
+    }
+    return true;
+  }
+
+  /** Side j starts to use its ability idx: the rival may have something waiting for it. */
+  function noteUse(t, j, idx) {
+    const i = 1 - j;
+    const it = prep[j].items[idx];
+    const u = { idx, at: t, land: t + it.cast + (it.more && it.more.wave ? cfg.dist / lv(it.more.wave, it.sl) : 0), off: false };
+    fs[j].log.push(u);
+    prep[i].items.forEach((x, n) => {
+      if (!x.when.some((g) => g.some((c) => c.k === "foeUses" && isUse(j, u, c.a)))) return;
+      fs[i].wake.push(t + rules.react);
+      if (x.guard > 0) fs[i].wake.push(guardAt(x, u));
+      if (x.feet && x.feet.me && fs[i].ready[n] <= t + EPS) {
+        if (guardAt(x, u) + x.cast > u.land + EPS) event(t, i, "info", put(t_.eTooLate, { l: x.label, x: it.label }));
+        else if (fs[i].busyUntil + x.cast > u.land + EPS) event(t, i, "info", put(t_.eBusy, { l: x.label, x: it.label }));
+      }
+    });
+  }
+
+  /** The form of the primary attack fighter i uses now: the one furthest behind its share of the time, among those
+   *  that reach the rival and have shots ready. Returns the form, or the second to look again. */
+  function pickForm(t, i) {
+    const f = fs[i];
+    const forms = prep[i].forms;
+    const special = forms.find((x) => x.first && x.inReach);
+    if (special && f.procAt <= t + EPS && !controlled(1 - i, t) && !has(1 - i, "controlImmune", t) && !has(1 - i, "invincible", t)) return special;
+    let again = special ? Math.max(f.procAt, t + 0.25) : Infinity;
+    const order = forms.filter((x) => x.weight > 0 && x.inReach).sort((a, b) => f.spent[a.k] / a.weight - f.spent[b.k] / b.weight);
+    for (const x of order) {
+      if (!x.energy) return x;
+      const [cost, regen] = x.energy;
+      const bar = f.bar[x.k];
+      bar[0] = Math.min(1, bar[0] + regen * (t - bar[1]));
+      bar[1] = t;
+      const need = cost * x.fire;
+      if (bar[0] + 1e-9 >= need) return x;
+      again = Math.min(again, t + Math.max((need - bar[0]) / Math.max(regen, 1e-6), 0.01));
+    }
+    return again;
+  }
+
+  /** One primary attack of side i, in one of its forms or with a weapon mode on. True when the enemy falls. */
+  function shoot(t, i, form, src) {
+    if (!lands(i, "p", t)) {
+      rep.missed[i]++;
+      const s = rep.sources[i][src];
+      s.miss = (s.miss || 0) + 1;
+      event(t, i, "hit", put(t_.eMissed, { l: s.label }));
+      return false;
+    }
+    if (hit(t, i, null, null, src, form)) return true;
+    if (form && form.procs.length && fs[i].procAt <= t + EPS) {
+      fs[i].procAt = t + form.procEvery;
+      for (const a of form.procs) addStatus(t, 1 - i, a.st, a.dur, rep.sources[i][src].label, a.val);
+    }
+    return false;
+  }
+
   function castable(t, i, idx) {
     const f = fs[i],
       it = prep[i].items[idx];
     if (f.ready[idx] > t + EPS || f.casting || f.busyUntil > t + EPS) return false;
     if (controlled(i, t) || has(i, "mute", t)) return false;
     if (it.low != null && f.share() >= it.low) return false;
+    if (live && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
     if (it.aims && has(1 - i, "invisible", t)) return false;
     if (has(i, "root", t) && (it.mobility || (it.range != null && it.range < cfg.dist))) return false;
     return true;
@@ -824,6 +1362,9 @@ function simulate(sides, cfg) {
     return finish(killer, t);
   }
 
+  // conditions on the fight's clock
+  if (live) prep.forEach((p, i) => p.items.forEach((it) => it.when.forEach((g) => g.forEach((c) => c.k === "time" && c.op === ">" && fs[i].wake.push(c.v)))));
+
   let t = 0;
   for (let guard = 0; guard < 400000 && t <= cfg.maxTime + EPS; guard++) {
     // 1. uses landing, later hits, damage and healing over time, things running out
@@ -834,14 +1375,31 @@ function simulate(sides, cfg) {
         f.casting = null;
         if (land(t, i, idx)) return end(i, t);
       }
+      if (live && f.flying.length) {
+        const here = f.flying.filter((x) => x[0] <= t + EPS);
+        f.flying = f.flying.filter((x) => x[0] > t + EPS);
+        for (const [, idx] of here) if (land(t, i, idx, true)) return end(i, t);
+      }
       const due = f.pending.filter((p) => p[0] <= t + EPS);
       f.pending = f.pending.filter((p) => p[0] > t + EPS);
-      for (const [, amount, type, src] of due) if (hit(t, i, amount, type, src)) return end(i, t);
+      for (const [, amount, type, src, each] of due) if ((!each || lands(i, "a", t)) && hit(t, i, amount, type, src)) return end(i, t);
       // damage over time standing on side i, dealt by the other side
       const ticks = [];
       for (const d of f.dots) {
         while (d.next <= t + EPS && d.next <= d.until + EPS) {
-          ticks.push([d.dps * d.tick, d.type, d.src]);
+          let secs = d.tick;
+          // an area on the ground: the rival walks out after some seconds, unless something holds it there
+          if (d.stay != null && !still(i, d.next - d.tick)) {
+            secs = Math.min(d.tick, d.stay);
+            d.stay -= secs;
+            if (d.stay <= EPS) {
+              const out = d.next - d.tick + secs;
+              if (d.until > out + EPS) event(t, i, "state", put(t_.eLeaves, { l: d.label }));
+              d.until = Math.min(d.until, d.next);
+              d.band.to = Math.min(d.band.to, out);
+            }
+          }
+          ticks.push([d.dps * secs, d.type, d.src]);
           d.next += d.tick;
         }
       }
@@ -870,7 +1428,8 @@ function simulate(sides, cfg) {
         f.busyUntil = t + it.cast;
         f.casting = [idx, t + it.cast];
         rep.sources[i][f.itemSrc[idx]].uses++;
-        event(t, i, "cast", put(t_.eUses, { l: it.label }));
+        event(t, i, "cast", put(t_.eUses, { l: it.label }), true);
+        if (live) noteUse(t, i, idx);
         // aiming at the enemy breaks one's own invisibility
         if (it.aims) f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
         if (it.cast <= EPS) {
@@ -884,6 +1443,20 @@ function simulate(sides, cfg) {
       const canFire = !channel && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && !has(1 - i, "invisible", t);
       if (!canFire) continue;
       const own = !(mode && mode.interval != null);
+      if (live && own && !(mode && mode.damage != null)) {
+        const x = pickForm(t, i);
+        if (typeof x === "number") {
+          f.nextPrimary = x;
+          continue;
+        }
+        if (x.energy) f.bar[x.k][0] -= x.energy[0] * x.fire;
+        f.spent[x.k] += x.fire;
+        f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+        f.nextPrimary = t + x.fire;
+        rep.sources[i][f.formSrc[x.k]].uses++;
+        if (shoot(t, i, x, f.formSrc[x.k])) return end(i, t);
+        continue;
+      }
       if (prep[i].energy && own) {
         const [cost, regen] = prep[i].energy;
         f.energy = Math.min(1, f.energy + regen * (t - f.energyT));
@@ -898,7 +1471,7 @@ function simulate(sides, cfg) {
       f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
       f.nextPrimary = t + (own ? prep[i].fire : Math.max(mode.interval, 0.03));
       rep.sources[i][0].uses++;
-      if (hit(t, i, null, null, 0)) return end(i, t);
+      if (live ? shoot(t, i, null, 0) : hit(t, i, null, null, 0)) return end(i, t);
     }
     // 3. the next moment something can happen
     let next = Infinity;
@@ -906,6 +1479,13 @@ function simulate(sides, cfg) {
       const c = [f.nextPrimary, f.busyUntil, ...f.ready, ...f.pending.map((p) => p[0]), ...f.dots.map((d) => d.next), ...f.hots.map((h) => h.next), ...f.statuses.map((s) => s[1]), ...f.effects.map((e) => e[2])];
       if (f.casting) c.push(f.casting[1]);
       if (f.mode) c.push(f.mode.until);
+      if (live) {
+        for (const x of f.flying) c.push(x[0]);
+        if (f.wake.length) {
+          f.wake = f.wake.filter((x) => x > t + EPS);
+          c.push(...f.wake);
+        }
+      }
       for (const x of c) if (x > t + EPS && x < next) next = x;
     }
     if (!isFinite(next)) break;
@@ -914,9 +1494,31 @@ function simulate(sides, cfg) {
   return finish(null, Math.min(t, cfg.maxTime));
 }
 
+/** Many fights with the same settings: how often each side wins, how long it takes, and a typical one in full.
+ *  With nothing left to chance a single fight says it all. */
+function manyFights(sides, cfg, rules, count) {
+  const shared = {};
+  const run = (seed, quiet) => simulate(sides, Object.assign({}, cfg, { web: true, live: { rules, seed, quiet, shared } }));
+  const first = run(1, true);
+  const all = [{ seed: 1, winner: first.winner, time: first.time }];
+  if (first.rolled)
+    for (let seed = 2; seed <= count; seed++) {
+      const r = run(seed, true);
+      all.push({ seed, winner: r.winner, time: r.time });
+    }
+  const wins = [0, 1].map((i) => all.filter((r) => r.winner === i).length);
+  const none = all.length - wins[0] - wins[1];
+  // the typical fight: the most common outcome, at its middle length
+  const top = wins[0] >= wins[1] && wins[0] >= none ? 0 : wins[1] >= none ? 1 : null;
+  const lengths = (w) => all.filter((r) => r.winner === w).sort((a, b) => a.time - b.time);
+  const part = (list, q) => list[Math.floor((list.length - 1) * q)];
+  const times = [0, 1].map((i) => (wins[i] ? [0.1, 0.5, 0.9].map((q) => part(lengths(i), q).time) : null));
+  return { count: all.length, wins, none, times, typical: part(lengths(top), 0.5).seed, show: (seed) => run(seed, false) };
+}
+
 // ------------------------------------------------------------------ state of the page
 
-const DUEL_DEFAULTS = { dist: 8, maxTime: 120, abil: true, filter: [true, true, true, false], v: 1 };
+const DUEL_DEFAULTS = { dist: 8, maxTime: 120, abil: true, filter: [true, true, true, false], rules: RULES, v: 2 };
 let DS = null;
 
 function loadDuel() {
@@ -929,6 +1531,7 @@ function loadDuel() {
   const first = pick("marte", D.heroes[0].key),
     second = pick("kali", D.heroes[1].key);
   if (!Array.isArray(DS.sides) || DS.sides.length !== 2) DS.sides = [newSide(first), newSide(second)];
+  if (saved.v !== 2) for (const s of DS.sides) if (s && Array.isArray(s.plan)) s.plan = s.plan.filter((p) => !(p.key === "s0" && s.hero === "caleo"));
   DS.sides = DS.sides.map((s, i) => {
     if (!s || !HERO[s.hero]) return newSide(i ? second : first);
     s.level = clamp(+s.level || 10, 1, D.maxLevel);
@@ -940,10 +1543,13 @@ function loadDuel() {
   });
   DS.dist = clamp(+DS.dist || 0, 0, 60);
   DS.maxTime = clamp(+DS.maxTime || 120, 20, 300);
+  DS.rules = Object.assign({}, RULES, DS.rules);
+  for (const k of Object.keys(RULES)) DS.rules[k] = clamp(isFinite(+DS.rules[k]) ? +DS.rules[k] : RULES[k], 0, k === "react" ? 3 : 100);
+  DS.v = 2;
   if (!Array.isArray(DS.filter) || DS.filter.length !== 4) DS.filter = DUEL_DEFAULTS.filter.slice();
 }
 const saveDuel = () => localStorage.setItem("sv_duel", JSON.stringify(DS));
-const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan });
+const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan, acc: s.acc, mix: s.mix, reach: s.reach, proc: s.proc });
 
 // ------------------------------------------------------------------ what a kit does, in words
 
@@ -991,6 +1597,8 @@ function kitChips(p) {
     if (a.do === "damage") out.push([a.hits > 1 ? put(t.cDmgN, { v: fmtInt(a.amount), n: a.hits }) : put(t.cDmg, { v: fmtInt(a.amount) }), "#f05078"]);
     else if (a.do === "dot") out.push([put(t.cDps, { v: fmtInt(a.dps) }) + lasts(a.dur), "#f05078"]);
     else if (a.do === "heal") out.push([put(t.cHeal, { v: fmtInt(a.amount) }) + who, "#50dc8c"]);
+    else if (a.do === "hot" && a.share) out.push([put(t.cShare, { v: fmtNum(a.share * 100, 1) }) + lasts(a.dur), "#50dc8c"]);
+    else if (a.do === "status" && a.st === "weak") out.push([put(t.cWeak, { v: pct(a.val) }) + secs(a.dur), STATE_HEX.weak]);
     else if (a.do === "hot") out.push([put(t.cHot, { v: fmtInt(a.hps) }) + lasts(a.dur) + who, "#50dc8c"]);
     else if (a.do === "shield") out.push([put(t.cShield, { v: fmtInt(a.amount) }) + who, "#50aaff"]);
     else if (a.do === "status") out.push([t.states[a.st] + secs(a.dur), STATE_HEX[a.st]]);
@@ -1003,6 +1611,7 @@ function kitChips(p) {
       for (const line of fxLines(a.fx, a.level)) out.push([line + secs(a.dur) + (a.me ? "" : t.onRival), "#a99cff"]);
     }
   }
+  if (p.more && p.more.feet) out.push([t.cCleanse, STATE_HEX.controlImmune], [t.states.controlImmune + secs(lv(p.more.feet.immune, p.sl)), STATE_HEX.controlImmune], [put(t.cRadius, { v: fmtNum(lv(p.more.feet.radius, p.sl), 1) }), "#98a1bf"]);
   if (p.nextHit && out.length) out.push([t.onNext, "#98a1bf"]);
   return out;
 }
@@ -1062,19 +1671,139 @@ function slider(id, label, min, max, value, unit) {
   return `<label class="sl"><span>${esc(label)}</span><input type="range" data-k="${id}" min="${min}" max="${max}" value="${value}" style="--p:${((value - min) / (max - min)) * 100}%"><output>${value}${unit || ""}</output></label>`;
 }
 
-/** The primary attack's pace in words. */
-function primaryLine(side) {
+const LIVE = () => ({ dist: DS.dist, abilities: true, web: true, live: { rules: DS.rules } });
+
+/** One form of the primary attack in words: damage, type and pace. */
+function formLine(side, f, row) {
   const t = X();
-  const hero = HERO[side.hero];
-  const row = mainRow(hero);
-  const p = prepare(specOf(side), { abilities: false, web: true }, []);
-  const v = hero.values[row.value];
   let pace;
-  if (row.stock > 1) pace = put(t.burst, { n: row.stock, g: fmtNum(p.fire, 2), x: fmtNum(p.interval, 2) });
-  else pace = put(row.minimum ? t.least : t.every, { x: fmtNum(p.interval, 2) });
-  if (p.energy && !(row.stock > 1) && p.energy[0] > p.energy[1]) pace += " · " + put(t.energy, { s: fmtNum(1 / (p.energy[0] - p.energy[1]), 1) });
-  const dmg = valBase(v, side.sl, side.level) * p.primaryMult;
-  return `<b>${esc(nm(row.name))}</b> <span class="m">· ${esc(nm(D.types[v.type].name))} · ${put(t.cDmg, { v: fmtInt(dmg) })} · ${esc(pace)}</span>`;
+  if (f.k === 0 && row.stock > 1) pace = put(t.burst, { n: row.stock, g: fmtNum(f.fire, 2), x: fmtNum(f.every, 2) });
+  else pace = put(f.k === 0 && row.minimum ? t.least : t.every, { x: fmtNum(f.every, 2) });
+  if (f.k === 0 && f.energy && !(row.stock > 1) && f.energy[0] > f.energy[1]) pace += " · " + put(t.energy, { s: fmtNum(1 / (f.energy[0] - f.energy[1]), 1) });
+  return `${esc(nm(D.types[f.type].name))} · ${put(t.cDmg, { v: fmtInt(f.base) })} · ${esc(pace)}`;
+}
+
+/** The primary attack: its forms, how much each is used and how far it reaches. */
+function primaryHtml(side, p) {
+  const t = X();
+  const row = mainRow(p.hero);
+  const d = fmtNum(DS.dist, 0);
+  if (p.forms.length < 2) return `<p class="pline"><b>${esc(nm(row.name))}</b> <span class="m">· ${formLine(side, p.forms[0], row)}</span></p>`;
+  const [a, b] = p.forms;
+  let html = `<div class="mix"><span><b>${esc(nm(a.name))}</b> <output data-mix="0">${100 - side.mix}%</output></span><input type="range" data-k="mix" min="0" max="100" step="5" value="${side.mix}" style="--p:${side.mix}%" aria-label="${esc(t.mixHint)}"><span><output data-mix="1">${side.mix}%</output> <b>${esc(nm(b.name))}</b></span></div><p class="hint">${t.mixHint}</p>`;
+  for (const f of p.forms) {
+    html += `<div class="form${f.inReach ? "" : " far"}"><div><b>${esc(nm(f.name))}</b> <span class="m">· ${formLine(side, f, row)}</span>`;
+    if (f.share) html += `<br><span class="m">${put(t.pellets, { d, p: fmtNum(f.share * 100, 0) })}</span>`;
+    if (!f.inReach) html += ` <span class="warn">${put(t.outOfReach, { d })}</span>`;
+    html += `</div><label class="reach">${t.reach} <input type="number" data-act="reach" data-f="${f.k}" min="0" max="60" step="1" value="${f.reach == null ? "" : fmtPlain(f.reach)}" placeholder="${t.reachAny}"> m</label></div>`;
+    if (f.procEvery) {
+      const kit = K.heroes[side.hero];
+      const tier = kit.masteries.findIndex((pair) => pair.some((o) => o.some((c) => c.c === "add" && c.act.st === "stun" && kit.skills[c.slot].more && kit.skills[c.slot].more.variant)));
+      const opt = tier < 0 ? -1 : kit.masteries[tier].findIndex((o) => o.some((c) => c.c === "add" && c.act.st === "stun"));
+      if (f.procs.length) html += `<label class="check mini"><input type="checkbox" data-act="proc" ${side.proc ? "checked" : ""}><span>${put(t.proc, { s: fmtNum(f.procEvery, 0) })}</span></label>`;
+      else if (tier >= 0) html += `<p class="hint">${esc(put(t.procNeeds, { m: nm(p.hero.masteries[tier][opt].name), s: fmtNum(f.procEvery, 0) }))}</p>`;
+    }
+  }
+  if (!p.forms.some((f) => f.inReach && (f.weight > 0 || f.first))) html += `<p class="warn">${put(t.noForm, { d })}</p>`;
+  return html;
+}
+const fmtPlain = (v) => String(Math.round(v * 100) / 100);
+
+/** The abilities of a side a condition can name: [key, name]. */
+function namedUses(i, except) {
+  const side = DS.sides[i];
+  return side.plan
+    .filter((p) => p.key !== except)
+    .map((p) => [p, kitOfKey(side, p.key)])
+    .filter(([, kit]) => kit && kit.acts.length)
+    .map(([p, kit]) => [p.key, p.key[0] === "c" ? nm(CARD[p.key.slice(2)].name) : nm(kit.name)]);
+}
+
+/** The choices a word of a condition has: [value, text]. */
+function condChoices(i, key, c, word) {
+  const t = X();
+  if (word === "a") {
+    if (c.k === "meUsed") return namedUses(i, key);
+    const list = namedUses(1 - i);
+    return c.k === "foeUses" ? [["any", t.any], ["control", t.control], ...list] : list;
+  }
+  if (word === "st") return Object.entries(t.sts);
+  if (word === "not") return (c.k === "foeHas" ? t.isFoe : t.isMe).map((x, k) => [k ? "1" : "", x]);
+  const [below, above] = t.ops[c.k === "meHp" || c.k === "foeHp" ? "hp" : c.k];
+  return [["<", below], [">", above]];
+}
+
+/** A condition as a sentence; with `edit`, its words are the controls that change it. */
+function condHtml(i, key, c, edit) {
+  const t = X();
+  return esc(t.cond[c.k]).replace(/\{(\w+)\}( %| s| m)?/g, (_, word, unit) => {
+    if (word === "s" || word === "v") {
+      const v = c[word];
+      return edit ? `<span class="cnum"><input type="number" data-c="${word}" value="${v}" min="0" max="${word === "v" && (c.k === "meHp" || c.k === "foeHp") ? 100 : 300}">${unit || ""}</span>` : `<b>${fmtPlain(v)}${unit || ""}</b>`;
+    }
+    const list = condChoices(i, key, c, word);
+    const now = word === "not" ? (c.not ? "1" : "") : c[word];
+    if (!edit) return `<b>${esc((list.find((x) => x[0] === now) || ["", "…"])[1])}</b>`;
+    const known = list.some((x) => x[0] === now);
+    return `<select data-c="${word}">${known ? "" : `<option value="${esc(now)}" selected>—</option>`}${list.map(([v, text]) => `<option value="${esc(v)}" ${v === now ? "selected" : ""}>${esc(text)}</option>`).join("")}</select>${unit || ""}`;
+  });
+}
+
+/** Will this condition never hold, because nobody uses what it waits for? */
+function condIdle(i, c, ready) {
+  if (c.k !== "foeUses" && c.k !== "foeCd" && c.k !== "meUsed") return false;
+  const items = ready[c.k === "meUsed" ? i : 1 - i].items;
+  return !items.some((x) => c.a === "any" || (c.a === "control" ? x.hard : x.key === c.a));
+}
+
+/** One ability or active card of the plan: what it does, and the chain of conditions that leads to its use. */
+function useHtml(i, p, idx, ready) {
+  const t = X();
+  const side = DS.sides[i];
+  const kit = kitOfKey(side, p.key);
+  if (!kit) return "";
+  const isCard = p.key[0] === "c";
+  const name = isCard ? nm(CARD[p.key.slice(2)].name) : nm(kit.name);
+  const copies = isCard ? (side.cards.find(([k]) => k === p.key.slice(2)) || [0, 1])[1] : side.sl;
+  // an ability with the masteries picked; a card by its copies
+  const pr = isCard ? prepareKit(kit, copies, side.level, null, name, true, null, true) : Object.assign({}, ready[i].skills[+p.key.slice(1)]);
+  readyForUse(pr, p);
+  const chips = kitChips(pr);
+  const col = isCard ? KIND_COLOR.active : SLOT_HEX[+p.key.slice(1) + 1] || SLOT_HEX[3];
+  const meta = [isCard ? t.card : null, pr.cooldown != null ? put(t.cooldown, { x: fmtNum(pr.cooldown, 1) }) : chips.length ? t.once : null, pr.cast > 0 && chips.length ? put(t.cast, { x: fmtNum(pr.cast, 2) }) : null].filter(Boolean).join(" · ");
+  let html = `<div class="scard${p.on && chips.length ? "" : " off"}" style="--c:${col}" data-i="${idx}"><div class="shead">
+      <span class="ord"><button data-act="up" ${idx ? "" : "disabled"} title="${t.earlier}" aria-label="${t.earlier}">▲</button><button data-act="down" ${idx + 1 < side.plan.length ? "" : "disabled"} title="${t.later}" aria-label="${t.later}">▼</button></span>
+      <div class="pbody"><div class="pname"><b>${esc(name)}</b>${meta ? ` <span class="m">· ${esc(meta)}</span>` : ""}${kit.weak ? ` <span class="weak" title="${t.weak}">~</span>` : ""}</div>
+      <div class="kchips">${chips.length ? chipsHtml(chips) : `<span class="m">${t.nothing}</span>`}</div></div>
+      ${chips.length ? `<label class="switch" title="${t.useIt}"><input type="checkbox" data-act="on" ${p.on ? "checked" : ""} aria-label="${t.useIt}: ${esc(name)}"><i></i></label>` : ""}</div>`;
+  if (!p.on || !chips.length) return html + "</div>";
+  // the chain: WHEN (a and b) or (c) → USE
+  html += `<div class="flow"><span class="node">${t.when}</span><div class="ways">`;
+  if (!p.when.length) html += `<div class="way"><span class="cblk ready">${t.ready}</span><button class="cadd" data-act="cond" data-g="-1">${t.addCond}</button></div>`;
+  else {
+    p.when.forEach((g, gi) => {
+      if (gi) html += `<div class="orline"><span>${t.or}</span></div>`;
+      html += `<div class="way">`;
+      g.forEach((c, ci) => {
+        if (ci) html += `<span class="link">${t.and}</span>`;
+        const idle = condIdle(i, c, ready);
+        html += `<span class="cblk ${CONDS[c.k].cat}${idle ? " idle" : ""}" data-g="${gi}" data-n="${ci}"><span class="ctext">${condHtml(i, p.key, c, true)}</span><button class="x" data-act="uncond" title="${t.removeCond}" aria-label="${t.removeCond}">×</button>${idle ? `<em>${c.k === "meUsed" ? t.neverMe : t.never}</em>` : ""}</span>`;
+      });
+      html += `<button class="cadd" data-act="cond" data-g="${gi}">${t.addAnd}</button></div>`;
+    });
+    html += `<div class="way"><button class="cadd" data-act="cond" data-g="-1">${t.addOr}</button></div>`;
+  }
+  html += `</div><span class="node go">${t.then}</span></div>`;
+  if (pr.feet) {
+    html += `<div class="sopt"><label>${t.throwAt} <select data-act="aim"><option value="me" ${pr.feet.me ? "selected" : ""}>${t.throwMe}</option><option value="foe" ${pr.feet.me ? "" : "selected"}>${t.throwFoe}</option></select></label>`;
+    if (pr.feet.me && p.when.some((g) => g.some((c) => c.k === "foeUses"))) html += `<span class="m">${put(t.guardHint, { s: fmtNum(pr.feet.immune, 2) })}</span>`;
+    html += "</div>";
+  }
+  if (pr.zoned) {
+    const all = Math.max(...pr.acts.filter((a) => (a.do === "dot" && a.zone && !a.homing) || (a.do === "status" && !a.me)).map((a) => a.dur));
+    html += `<div class="sopt"><label>${t.stay} <input type="number" data-act="stay" min="0" max="${fmtPlain(all)}" step="0.5" value="${fmtPlain(Math.min(pr.stay ?? all, all))}"> ${put(t.stayOf, { n: fmtNum(all, 1) })}</label><span class="m">${t.stayHint}</span></div>`;
+  }
+  return html + "</div>";
 }
 
 function fighterHtml(i) {
@@ -1082,31 +1811,12 @@ function fighterHtml(i) {
   const side = DS.sides[i];
   const hero = HERO[side.hero];
   const hk = K.heroes[side.hero];
+  const ready = DS.sides.map((s) => prepare(specOf(s), LIVE(), []));
   let html = `<div class="fhead" style="--c:${SIDE_HEX[i]}"><button class="face" data-act="hero" aria-label="${esc(t.pickHero)}">${tile(hero)}</button><div class="ht"><span class="ftag">${t.fighter[i]}</span><b class="dt">${esc(nm(hero.name))}</b><span class="m">${esc(nm(hero.role))}</span></div><span class="sp"></span><button class="small" data-act="hero">${t.change}</button></div>`;
   html += slider("level", t.level, 1, D.maxLevel, side.level) + slider("sl", t.skill, 1, 5, side.sl) + slider("hp", t.hp0, 1, 100, side.hp, "%");
+  html += `<h3>${t.aim}</h3>${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`;
   html += `<div class="cardsh">${t.cards}</div><div class="cards"></div>`;
-  html += `<h3>${t.primary}</h3><p class="pline">${primaryLine(side)}</p>`;
-  // abilities and active cards, in the order of use
-  html += `<h3>${t.plan}</h3><p class="hint">${t.planHint}</p><div class="plan">`;
-  side.plan.forEach((p, idx) => {
-    const kit = kitOfKey(side, p.key);
-    if (!kit) return;
-    const isCard = p.key[0] === "c";
-    const name = isCard ? nm(CARD[p.key.slice(2)].name) : nm(kit.name);
-    const copies = isCard ? (side.cards.find(([k]) => k === p.key.slice(2)) || [0, 1])[1] : side.sl;
-    const pr = prepareKit(kit, copies, side.level, isCard ? null : hero, name, true, null);
-    const chips = kitChips(pr);
-    const col = isCard ? KIND_COLOR.active : SLOT_HEX[+p.key.slice(1) + 1] || SLOT_HEX[3];
-    const meta = [isCard ? t.card : null, pr.cooldown != null ? put(t.cooldown, { x: fmtNum(pr.cooldown, 1) }) : chips.length ? t.once : null, pr.cast > 0 && chips.length ? put(t.cast, { x: fmtNum(pr.cast, 2) }) : null].filter(Boolean).join(" · ");
-    html += `<div class="prow${p.on ? "" : " off"}" style="--c:${col}" data-i="${idx}">
-      <span class="ord"><button data-act="up" ${idx ? "" : "disabled"} title="${t.earlier}" aria-label="${t.earlier}">▲</button><button data-act="down" ${idx + 1 < side.plan.length ? "" : "disabled"} title="${t.later}" aria-label="${t.later}">▼</button></span>
-      <input type="checkbox" data-act="on" ${p.on ? "checked" : ""} title="${t.useIt}" aria-label="${t.useIt}: ${esc(name)}">
-      <div class="pbody"><div class="pname"><b>${esc(name)}</b>${meta ? ` <span class="m">· ${esc(meta)}</span>` : ""}${kit.weak ? ` <span class="weak" title="${t.weak}">~</span>` : ""}</div>
-      <div class="kchips">${chips.length ? chipsHtml(chips) : `<span class="m">${t.nothing}</span>`}</div></div>
-      <div class="ptrig"><select data-act="trig" aria-label="${esc(name)}"><option value="0" ${p.low == null ? "selected" : ""}>${t.whenReady}</option><option value="1" ${p.low != null ? "selected" : ""}>${t.below}…</option></select>${p.low != null ? `<span class="pct"><input type="number" data-act="low" min="1" max="99" value="${Math.round(p.low * 100)}">%</span>` : ""}</div>
-    </div>`;
-  });
-  html += "</div>";
+  html += `<h3>${t.primary}</h3>${primaryHtml(side, ready[i])}`;
   // masteries
   html += `<h3>${t.masteries}</h3>`;
   (hero.masteries || []).forEach((pair, tier) => {
@@ -1118,7 +1828,47 @@ function fighterHtml(i) {
     });
     html += "</div></div>";
   });
-  return html;
+  // the strategy: abilities and active cards, with their conditions
+  html += `<div class="stitle"><h3>${t.plan}</h3><button class="small" data-act="resetPlan">${t.resetPlan}</button></div><p class="hint">${t.planHint}</p><div class="plan">`;
+  side.plan.forEach((p, idx) => (html += useHtml(i, p, idx, ready)));
+  return html + "</div>";
+}
+
+/** The window that adds a condition to an ability: to the group g, or a new one (-1). */
+function pickCond(i, idx, g) {
+  const t = X();
+  const p = DS.sides[i].plan[idx];
+  const kit = kitOfKey(DS.sides[i], p.key);
+  const name = p.key[0] === "c" ? nm(CARD[p.key.slice(2)].name) : nm(kit.name);
+  const make = (k, o) => Object.assign({ k }, CONDS[k], { cat: undefined }, o);
+  const mine = namedUses(i, p.key);
+  const theirs = namedUses(1 - i);
+  const list = [
+    ...[["foeUses", { a: "control" }], ["foeUses", { a: "any" }], ...theirs.map(([a]) => ["foeUses", { a }]), ["foeHas", { st: "cantAct" }], ["foeHas", { st: "still" }], ["foeHas", { st: "slow" }], ["foeHas", { st: "invincible", not: true }], ["foeHp", {}], ...theirs.slice(-1).map(([a]) => ["foeCd", { a }])],
+    ...[["meHp", {}], ...mine.map(([a]) => ["meUsed", { a }]), ["meHas", { st: "slow" }], ["meHas", { st: "poison" }], ["meHas", { st: "haste" }]],
+    ...[["time", {}], ["dist", {}]],
+  ].map(([k, o]) => make(k, o));
+  openDialog((dlg, done) => {
+    let html = `<div class="phead"><span class="dt">${esc(put(t.condTitle, { l: name }))}</span><span class="sp"></span><button class="small xbtn" id="pclose" aria-label="${t.close}">✕</button></div><div class="plist"><p class="hint">${t.condHint}</p>`;
+    for (const cat of ["foe", "me", "fight"]) {
+      html += `<h3>${t.cats[cat]}</h3><div class="cgrid">`;
+      list.forEach((c, n) => (html += CONDS[c.k].cat === cat ? `<button class="cwhen ${cat}" data-n="${n}"><span>${condHtml(i, p.key, c, false)}</span></button>` : ""));
+      html += "</div>";
+    }
+    dlg.innerHTML = html + "</div>";
+    done();
+    $("pclose").onclick = () => dlg.close();
+    dlg.querySelectorAll(".cwhen").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const c = JSON.parse(JSON.stringify(list[+b.dataset.n]));
+          if (g < 0) p.when.push([c]);
+          else p.when[g].push(c);
+          dlg.close();
+          refresh();
+        })
+    );
+  });
 }
 
 function cardBox(box, i) {
@@ -1235,8 +1985,8 @@ function pickHero(i) {
         (b.onclick = () => {
           const old = DS.sides[i];
           if (b.dataset.key !== old.hero) {
-            // another character: its own abilities and masteries; level, cards and their plan stay
-            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: old.level, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c") });
+            // another character: its own abilities and masteries; level, cards, their plan and the aim stay
+            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: old.level, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: old.acc });
           }
           dlg.close();
           refresh();
@@ -1253,42 +2003,79 @@ function drawFighter(i) {
   el.querySelectorAll('[data-act="hero"]').forEach((b) => (b.onclick = () => pickHero(i)));
   el.querySelectorAll('input[type="range"]').forEach((r) => {
     r.oninput = () => {
-      side[r.dataset.k] = +r.value;
+      const [k, sub] = r.dataset.k.split(".");
+      if (sub) side[k][sub] = +r.value;
+      else side[k] = +r.value;
       r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min)) * 100 + "%");
-      r.nextElementSibling.textContent = r.value + (r.dataset.k === "hp" ? "%" : "");
+      if (k === "mix") el.querySelectorAll("[data-mix]").forEach((o) => (o.textContent = (o.dataset.mix === "1" ? +r.value : 100 - r.value) + "%"));
+      else r.nextElementSibling.textContent = r.value + (k === "hp" || k === "acc" ? "%" : "");
       saveDuel();
       run();
     };
     // the numbers on the cards of this panel follow the levels: redraw it when the slider is let go
     r.onchange = () => drawFighter(i);
   });
-  el.querySelectorAll(".prow").forEach((rowEl) => {
+  el.querySelectorAll(".scard").forEach((rowEl) => {
     const idx = +rowEl.dataset.i;
     const p = side.plan[idx];
+    const at = (act, what, fn) => rowEl.querySelectorAll(`[data-act="${act}"]`).forEach((x) => (x[what] = (e) => fn(x, e)));
     const move = (d) => {
       const j = idx + d;
       if (j < 0 || j >= side.plan.length) return;
       [side.plan[idx], side.plan[j]] = [side.plan[j], side.plan[idx]];
       refresh();
     };
-    rowEl.querySelector('[data-act="up"]').onclick = () => move(-1);
-    rowEl.querySelector('[data-act="down"]').onclick = () => move(1);
-    rowEl.querySelector('[data-act="on"]').onchange = (e) => {
-      p.on = e.target.checked;
+    at("up", "onclick", () => move(-1));
+    at("down", "onclick", () => move(1));
+    at("on", "onchange", (x) => {
+      p.on = x.checked;
       refresh();
-    };
-    rowEl.querySelector('[data-act="trig"]').onchange = (e) => {
-      const kit = kitOfKey(side, p.key);
-      p.low = e.target.value === "1" ? (kit && kit.low) || 0.5 : null;
+    });
+    at("cond", "onclick", (x) => pickCond(i, idx, +x.dataset.g));
+    at("uncond", "onclick", (x) => {
+      const b = x.closest(".cblk");
+      p.when[+b.dataset.g].splice(+b.dataset.n, 1);
+      p.when = p.when.filter((g) => g.length);
       refresh();
-    };
-    const low = rowEl.querySelector('[data-act="low"]');
-    if (low)
-      low.onchange = () => {
-        p.low = clamp(+low.value || 50, 1, 99) / 100;
-        refresh();
-      };
+    });
+    at("aim", "onchange", (x) => {
+      p.aim = x.value;
+      refresh();
+    });
+    at("stay", "onchange", (x) => {
+      p.stay = x.value === "" ? undefined : clamp(+x.value || 0, 0, +x.max);
+      refresh();
+    });
+    rowEl.querySelectorAll("[data-c]").forEach(
+      (x) =>
+        (x.onchange = () => {
+          const b = x.closest(".cblk");
+          const c = p.when[+b.dataset.g][+b.dataset.n];
+          const k = x.dataset.c;
+          c[k] = k === "not" ? x.value === "1" : k === "s" || k === "v" ? clamp(+x.value || 0, +x.min, +x.max) : x.value;
+          refresh();
+        })
+    );
   });
+  el.querySelectorAll('[data-act="reach"]').forEach(
+    (x) =>
+      (x.onchange = () => {
+        side.reach[x.dataset.f] = x.value.trim() === "" ? null : clamp(+x.value || 0, 0, 60);
+        refresh();
+      })
+  );
+  el.querySelectorAll('[data-act="proc"]').forEach(
+    (x) =>
+      (x.onchange = () => {
+        side.proc = x.checked;
+        refresh();
+      })
+  );
+  el.querySelector('[data-act="resetPlan"]').onclick = () => {
+    side.plan = [];
+    syncPlan(side);
+    refresh();
+  };
   el.querySelectorAll('[data-act="mast"]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -1300,10 +2087,26 @@ function drawFighter(i) {
   );
 }
 
+/** What states do to the chance to hit, and the time to react: this page's own numbers, all open to change. */
+function rulesHtml() {
+  const t = X();
+  const f = (k, label, unit, max, step) => `<label class="rule"><span>${label}</span><span class="cnum"><input type="number" data-rule="${k}" min="0" max="${max}" step="${step}" value="${DS.rules[k]}"> ${unit}</span></label>`;
+  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${t.rulesHint}</p><div class="rgrid">${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}</div></details>`;
+}
+
 function drawSettings() {
   const t = X();
   const el = $("fight");
-  el.innerHTML = `<h2>${t.fight}</h2><div class="fset">${slider("dist", t.distance, 0, 60, DS.dist, " m")}${slider("maxTime", t.limit, 20, 300, DS.maxTime, " s")}<label class="check"><input type="checkbox" id="abil" ${DS.abil ? "checked" : ""}><span>${t.useAbil}</span></label><button class="small" id="swap">${t.swap}</button></div>`;
+  el.innerHTML = `<h2>${t.fight}</h2><div class="fset">${slider("dist", t.distance, 0, 60, DS.dist, " m")}${slider("maxTime", t.limit, 20, 300, DS.maxTime, " s")}<label class="check"><input type="checkbox" id="abil" ${DS.abil ? "checked" : ""}><span>${t.useAbil}</span></label><button class="small" id="swap">${t.swap}</button></div>` + rulesHtml();
+  el.querySelectorAll("[data-rule]").forEach(
+    (x) =>
+      (x.onchange = () => {
+        DS.rules[x.dataset.rule] = clamp(isFinite(+x.value) && x.value !== "" ? +x.value : RULES[x.dataset.rule], +x.min, +x.max);
+        x.value = DS.rules[x.dataset.rule];
+        saveDuel();
+        run();
+      })
+  );
   el.querySelectorAll('input[type="range"]').forEach((r) => {
     r.oninput = () => {
       DS[r.dataset.k] = +r.value;
@@ -1312,6 +2115,8 @@ function drawSettings() {
       saveDuel();
       run();
     };
+    // what reaches the rival depends on the distance
+    r.onchange = () => r.dataset.k === "dist" && refresh();
   });
   $("abil").onchange = (e) => {
     DS.abil = e.target.checked;
@@ -1331,9 +2136,54 @@ function refresh() {
   run();
 }
 
+let FIGHTS = null;
+let SEED = 1;
+const COUNT = 300;
+let waiting = 0;
+
+/** Runs the fights again: at once, or when the browser next draws while a slider is being dragged. */
 function run() {
-  REP = simulate(DS.sides.map(specOf), { dist: DS.dist, maxTime: DS.maxTime, abilities: DS.abil, web: true });
+  if (waiting) return;
+  waiting = requestAnimationFrame(() => {
+    waiting = 0;
+    FIGHTS = manyFights(DS.sides.map(specOf), { dist: DS.dist, maxTime: DS.maxTime, abilities: DS.abil }, DS.rules, COUNT);
+    drawScore();
+    showFight(FIGHTS.typical);
+  });
+}
+/** The odds, always in sight while the fighters are being set up. */
+function drawScore() {
+  const f = FIGHTS;
+  const names = sideNames();
+  const pc = (k) => fmtNum((f.wins[k] / f.count) * 100, 0) + "%";
+  const bar = [[f.wins[0], SIDE_HEX[0]], [f.none, "#4a5376"], [f.wins[1], SIDE_HEX[1]]].map(([n, c]) => (n ? `<i style="flex:${n};--c:${c}"></i>` : "")).join("");
+  $("score").innerHTML = `${tile(HERO[DS.sides[0].hero])}<b style="color:${SIDE_HEX[0]}">${pc(0)}</b><span class="sbar">${bar}</span><b style="color:${SIDE_HEX[1]}">${pc(1)}</b>${tile(HERO[DS.sides[1].hero])}`;
+  $("score").setAttribute("aria-label", `${names[0]} ${pc(0)}, ${names[1]} ${pc(1)}`);
+}
+function showFight(seed) {
+  SEED = seed;
+  REP = FIGHTS.show(seed);
   drawResult();
+}
+
+/** Who usually wins, over all the fights: shares of [A, B, nobody], the sentence, its colour and the usual times. */
+function oddsOf(names) {
+  const t = X();
+  const f = FIGHTS;
+  const pc = [f.wins[0], f.wins[1], f.none].map((x) => (x / f.count) * 100);
+  const show = (v) => (v > 0 && v < 1 ? "<1" : v > 99 && v < 100 ? ">99" : fmtNum(v, 0));
+  const top = pc[2] > pc[0] && pc[2] > pc[1] ? 2 : pc[0] >= pc[1] ? 0 : 1;
+  const open = top === 2 || Math.abs(pc[0] - pc[1]) < 6;
+  const text = top === 2 ? put(t.mostDraw, { p: show(pc[2]) }) : open ? put(t.even, { a: show(pc[0]), b: show(pc[1]) }) : put(t.winsOf, { name: names[top], p: show(pc[top]) });
+  const times = [0, 1].filter((i) => f.times[i]).map((i) => put(f.wins[i] < 10 ? t.winFew : t.winTime, { name: names[i], t: fmtNum(f.times[i][1], 1), a: fmtNum(f.times[i][0], 1), b: fmtNum(f.times[i][2], 1) }));
+  return { pc, show, top, open, text, times, color: open ? "#f3c55f" : SIDE_HEX[top] };
+}
+function oddsHtml(names) {
+  if (FIGHTS.count < 2) return "";
+  const { pc, show, top, open, text, times, color } = oddsOf(names);
+  let html = `<p class="banner" style="--c:${color}">${open ? "" : tile(HERO[DS.sides[top].hero])}<b>${esc(text)}</b></p><div class="odds" role="img" aria-label="${esc(names[0])} ${show(pc[0])}%, ${esc(names[1])} ${show(pc[1])}%">`;
+  [0, 2, 1].forEach((k) => (html += pc[k] > 0 ? `<span style="flex:${pc[k]};--c:${k === 2 ? "#4a5376" : SIDE_HEX[k]}">${pc[k] >= 8 ? show(pc[k]) + "%" : ""}</span>` : ""));
+  return html + `</div><p class="hint">${[put(X().fights, { n: FIGHTS.count }), ...times].map(esc).join(" · ")}</p>`;
 }
 
 const niceStep = (span, parts) => {
@@ -1413,17 +2263,22 @@ function drawResult() {
   const r = REP;
   const names = sideNames();
   const banner = r.winner != null ? put(t.wins, { name: names[r.winner], t: fmtNum(r.time, 1) }) : put(r.both ? t.both : t.draw, { t: fmtNum(r.time, r.both ? 1 : 0) });
-  let html = `<h2>${t.result}</h2><p class="banner" style="--c:${r.winner != null ? SIDE_HEX[r.winner] : "var(--gold)"}">${r.winner != null ? tile(HERO[DS.sides[r.winner].hero]) : ""}<b>${esc(banner)}</b></p><div class="kpis">`;
+  const odds = oddsHtml(names);
+  let html = `<h2>${t.result}</h2>${odds}`;
+  if (odds) html += `<div class="shown"><h3>${SEED === FIGHTS.typical ? t.shown : put(t.shownOther, { n: SEED })}</h3><span>${esc(banner)}</span><span class="sp"></span>${SEED === FIGHTS.typical ? "" : `<button class="small" id="typical">${t.backTypical}</button>`}<button class="small" id="another">${t.another}</button></div><div class="kpis">`;
+  else html += `<p class="banner" style="--c:${r.winner != null ? SIDE_HEX[r.winner] : "var(--gold)"}">${r.winner != null ? tile(HERO[DS.sides[r.winner].hero]) : ""}<b>${esc(banner)}</b></p><p class="hint">${t.sure}</p><div class="kpis">`;
   for (let i = 0; i < 2; i++) {
     const left = r.series[i].length ? r.series[i][r.series[i].length - 1][1] : 0;
     const healed = r.sources[i].reduce((a, s) => a + s.heal, 0);
     html += `<div class="kside" style="--c:${SIDE_HEX[i]}"><div class="kname">${tile(HERO[DS.sides[i].hero])}<b>${esc(names[i])}</b></div>
-      <div class="kpi"><span>${t.dealt}</span><b style="color:var(--c)">${fmtInt(r.dealt[i])}</b><small>${put(t.primHits, { n: r.hits[i] })}</small></div>
+      <div class="kpi"><span>${t.dealt}</span><b style="color:var(--c)">${fmtInt(r.dealt[i])}</b><small>${put(t.primHits, { n: r.hits[i] })}${r.missed[i] ? " · " + put(t.landed, { p: fmtNum((r.hits[i] / (r.hits[i] + r.missed[i])) * 100, 0) }) : ""}</small></div>
       <div class="kpi"><span>${t.healed}</span><b style="color:#50dc8c">${fmtInt(healed)}</b></div>
       <div class="kpi"><span>${t.left}</span><b style="color:${left > 0.5 ? "#50dc8c" : "#f05078"}">${fmtInt(left)}</b><small>${put(t.of, { n: fmtInt(r.maxPool[i]) })}</small></div></div>`;
   }
   html += `</div><div class="chart" id="chart"></div><p class="hint">${put(t.chartNote, { low: fmtNum(R.lowHp * 100, 0) })}</p><div class="lanes">${lanesHtml(r, 0, names)}${lanesHtml(r, 1, names)}</div>`;
   $("result").innerHTML = html;
+  if ($("another")) $("another").onclick = () => showFight((SEED % FIGHTS.count) + 1);
+  if ($("typical")) $("typical").onclick = () => showFight(FIGHTS.typical);
   const box = $("chart");
   CHART = chartSvg(r, box.clientWidth);
   box.innerHTML = CHART.svg;
@@ -1432,8 +2287,8 @@ function drawResult() {
   // damage and healing by source
   let src = "";
   for (let i = 0; i < 2; i++) {
-    src += `<section class="panel"><h2 style="color:${SIDE_HEX[i]}">${esc(put(t.bySource, { name: names[i] }))}</h2><table class="srct"><thead><tr><th>${t.source}</th><th>${t.uses}</th><th>${t.damage}</th><th>${t.healCol}</th></tr></thead><tbody>`;
-    for (const s of r.sources[i]) src += `<tr><td>${esc(s.label)}</td><td>${s.uses}</td><td class="${s.damage > 0 ? "dmg" : "zero"}">${fmtInt(s.damage)}</td><td class="${s.heal > 0 ? "heal" : "zero"}">${fmtInt(s.heal)}</td></tr>`;
+    src += `<section class="panel"><h2 style="color:${SIDE_HEX[i]}">${esc(put(t.bySource, { name: names[i] }))}</h2><table class="srct"><thead><tr><th>${t.source}</th><th>${t.uses}</th>${r.rolled ? `<th>${t.hitCol}</th>` : ""}<th>${t.damage}</th><th>${t.healCol}</th></tr></thead><tbody>`;
+    for (const s of r.sources[i]) src += `<tr><td>${esc(s.label)}</td><td>${s.uses}</td>${r.rolled ? `<td>${s.uses ? fmtNum((1 - (s.miss || 0) / s.uses) * 100, 0) + "%" : "—"}</td>` : ""}<td class="${s.damage > 0 ? "dmg" : "zero"}">${fmtInt(s.damage)}</td><td class="${s.heal > 0 ? "heal" : "zero"}">${fmtInt(s.heal)}</td></tr>`;
     src += `</tbody></table><p class="hint">${put(t.primEvery, { x: fmtNum(r.interval[i], 2) })}</p></section>`;
   }
   $("bysrc").innerHTML = src;
@@ -1452,7 +2307,7 @@ function drawLog() {
     html += `<div class="lrow${e.kind === "death" ? " death" : ""}"><span class="lt">${e.t.toLocaleString(S.lang === "pt" ? "pt-BR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s</span><span class="lw" style="color:${e.kind === "death" ? "var(--gold)" : SIDE_HEX[e.side]}">${esc(names[e.side])}</span><span>${esc(e.text)}</span></div>`;
   }
   html += "</div>";
-  const notes = [t.nAlways].concat(r.notes);
+  const notes = [t.nAlways, t.nGuess].concat(r.notes);
   html += `<details class="help limits"><summary>${put(t.limits, { n: notes.length })}</summary>${notes.map((n) => `<p>• ${esc(n)}</p>`).join("")}</details>`;
   const el = $("logp");
   el.innerHTML = html;

@@ -13,12 +13,15 @@
   <nav class="seg nav"><a href="index.html" data-d="navMatrix">Matriz</a><a href="duel.html" class="on" aria-current="page" data-d="navDuel">Duelo</a></nav>
   <div class="tools">
     <a class="edited" id="edited" href="index.html" hidden></a>
+    <button class="btn" data-share="saved"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z"/></svg><span data-sh="saved"></span></button>
+    <button class="btn" data-share="image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 4.6 8 2l3 2.6M3 8.5v5h10v-5"/></svg><span data-sh="share"></span></button>
     <div class="lang seg"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
   </div>
 </header>
 
 <main class="duel">
   <p class="lead" data-d="lead"></p>
+  <a class="score" id="score" href="#result"></a>
   <div class="fighters">
     <section class="panel fighter" id="fa" style="--c:#62d6f8"></section>
     <section class="panel fighter" id="fb" style="--c:#f05078"></section>
@@ -36,5 +39,6 @@
 <script src="duel-data.js"></script>
 <script src="app.js"></script>
 <script src="duel.js"></script>
+<script src="share.js"></script>
 </body>
 </html>
