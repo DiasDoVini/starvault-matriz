@@ -33,15 +33,37 @@ Dois personagens lutando no relógio, com os mesmos números da matriz (inclusiv
 - **Medalhão da tartaruga** jogado nos próprios pés: espera a habilidade do rival e protege a Caleo na hora certa.
 - **Áreas no chão**: segundos que o rival fica dentro (2 s por padrão); atordoado ou imobilizado, ele não sai.
 - Curas com recarga (Smith, Zara), escudo, modos de tiro, roubo de vida e a explosão de Oblivion.
+- **Escolher uma luta**: a lista das 300 lutas simuladas, com filtro por quem vence e ordem (mais apertadas, mais rápidas, mais longas); tocar numa abre o gráfico e o registro dela.
+- **Simulação automática com cartas**: kits recomendados para cada personagem (a lista do próprio jogo, a melhor na simulação, ataque, defesa, cartas ativas e as cartas de agora), comprados com os mesmos créditos, uns contra os outros ou contra todos os personagens. Tocar numa célula leva os kits para o duelo. "Melhor na simulação" foi procurada carta a carta em lutas no nível 15, a 8 m, contra rivais com a lista do jogo.
 - Resultado: gráfico de vida + escudo, barras dos estados, dano, cura e acertos por fonte e o registro da luta.
 
 As chances de acerto, o tempo de reação, os 3 m do corpo a corpo e a parte dos projéteis da espingarda que acerta são escolhas desta página, não números do jogo; todos podem ser mudados, menos o último. A distância é a mesma durante toda a luta.
+
+## Heróis (`heroes.html`)
+
+A ficha de cada personagem, do nível 1 ao 33.
+
+- Facção, função, tipo de dano e as notas de velocidade, armadura, dano e dificuldade.
+- **Cartas equipadas**: 5 lugares para passivas e 3 para ativas, mais os artefatos, com cópias e custo; ou uma lista pronta (a do jogo, a melhor na simulação). Vida, escudo, velocidade, dano, cura e defesa aparecem com o valor novo, o de antes e a diferença.
+- **Situações** das cartas (vida baixa, ativas ligadas, perto de torre, rival acima, distância): o interruptor só aparece quando uma carta equipada depende dela.
+- **Maestrias** dos níveis 5, 10 e 15.
+- Ataque primário, passivas e habilidades: o que fazem, como usar e a tabela dos 5 níveis; dano, cura e recarga ganham uma segunda linha quando as cartas ou maestrias mudam o valor.
+- Vida, escudo e dano por nível em gráfico e em tabela, sem e com as cartas.
+- `heroes.html#kali` abre direto num personagem.
+
+## Cartas (`cards.html`)
+
+Todas as cartas por tipo, com busca, filtro e ordem por nome ou preço. Cada uma mostra o preço, o texto e o efeito por número de cópias, e pode ser equipada no personagem aberto na página Heróis.
+
+As duas páginas usam sempre os valores originais (o que foi editado na matriz não entra). Os símbolos das cartas foram desenhados para esta página.
 
 ## Salvar e compartilhar
 
 - **Salvos** (nas duas páginas): guarde com um nome a matriz ou o duelo da tela, com os valores base alterados, e depois abra, atualize, renomeie ou apague. Fica só no navegador de quem salvou.
 - **Compartilhar**: gera uma imagem da matriz ou do duelo, para copiar e colar num chat ou baixar; no celular, também para enviar a outro aplicativo. A imagem é feita no próprio navegador e não é enviada a lugar nenhum.
 
+- **Copiar link** (no duelo): um endereço que abre o mesmo duelo. Os dados vão depois do `#`, então não chegam a servidor nenhum.
+
 Itens não entram. Os valores são aproximados. Retratos: arte pública dos personagens.
 
-É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a matriz) ou `duel.html` (o duelo), ou publique a pasta no GitHub Pages.
+É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a matriz), `duel.html` (o duelo), `heroes.html` (os heróis) ou `cards.html` (as cartas), ou publique a pasta no GitHub Pages.

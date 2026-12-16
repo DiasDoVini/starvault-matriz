@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c13">
+<title>StarVault — Cartas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><b>STARVAULT</b><span data-w="cardsBrand">CARTAS</span></div>
+  <nav class="seg nav"><a href="index.html" data-t="navMatrix">Matriz</a><a href="duel.html" data-t="navDuel">Duelo</a><a href="heroes.html" data-t="navHeroes">Heróis</a><a href="cards.html" class="on" aria-current="page" data-t="navCards">Cartas</a></nav>
+  <div class="tools"><div class="lang seg"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div></div>
+</header>
+
+<main class="wiki">
+  <p class="lead" data-w="cardsLead"></p>
+  <section class="panel cbar2">
+    <input id="q" type="search">
+    <div class="kfil" id="kinds"></div>
+    <label class="csort"><span data-w="sort"></span> <select id="sort"></select></label>
+  </section>
+  <div class="ccols">
+    <div id="grid"></div>
+    <aside class="panel cdet" id="det"></aside>
+  </div>
+</main>
+
+<dialog id="picker"></dialog>
+<div id="tip" class="tip"></div>
+<footer data-w="footer"></footer>
+<script src="data.js"></script>
+<script src="wiki-data.js"></script>
+<script src="builds.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script src="wiki.js"></script>
+<script src="cards.js"></script>
+</body>
+</html>

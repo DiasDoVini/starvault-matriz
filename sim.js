@@ -1,0 +1,1937 @@
+// StarVault — Duelo: dois personagens lutando no relógio, sem dependências.
+// Usa os números da matriz (data.js + app.js: vida, escudo, ataques, cartas, valores alterados pelo usuário) e o que
+// cada habilidade, maestria e carta ativa faz no tempo (duel-data.js). Cada golpe passa pela mesma conta da matriz.
+"use strict";
+
+const K = window.SV_KITS;
+const EPS = 1e-6;
+const HERO = Object.fromEntries(D.heroes.map((h) => [h.key, h]));
+const SIDE_HEX = ["#62d6f8", "#f05078"];
+const STATE_HEX = {
+  stun: "#f3c55f",
+  freeze: "#8cdcff",
+  disarm: "#ff8c3c",
+  mute: "#be6eff",
+  root: "#c08a5a",
+  slow: "#7f93bd",
+  haste: "#50dc8c",
+  invincible: "#ffffff",
+  controlImmune: "#3cd2be",
+  invisible: "#98a1bf",
+  noHeal: "#d0506a",
+  deathProof: "#96ffaa",
+  weak: "#c98a8a",
+  blind: "#e8e0a0",
+};
+
+const DTEXT = {
+  pt: {
+    brand: "DUELO",
+    title: "StarVault — Duelo",
+    lead: "Dois personagens lutando no relógio. Diga o quanto cada um acerta, como usa o ataque primário e quando usa cada habilidade; a página simula centenas de lutas e mostra quem costuma vencer.",
+    navMatrix: "Matriz",
+    navDuel: "Duelo",
+    navHeroes: "Heróis",
+    navCards: "Cartas",
+    fighter: ["Lutador A", "Lutador B"],
+    change: "trocar",
+    pickHero: "Escolha o personagem",
+    close: "fechar",
+    search: "buscar carta…",
+    level: "Nível",
+    skill: "Nível das habilidades",
+    hp0: "Vida + escudo no início",
+    cards: "Cartas",
+    addCard: "+ carta",
+    noCards: "sem cartas",
+    primary: "Ataque primário",
+    every: "um golpe a cada {x} s",
+    least: "no mínimo {x} s entre golpes (o ritmo real segue o gesto)",
+    burst: "{n} prontos, um a cada {g} s; depois, um a cada {x} s",
+    energy: "energia para ~{s} s de tiro seguido; depois atira no ritmo em que ela volta",
+    plan: "Estratégia",
+    planHint: "Cada card é uma habilidade: ela sai quando a recarga deixa e as condições valem. Se duas puderem sair juntas, vai a que está mais acima.",
+    resetPlan: "estratégia padrão",
+    aim: "Chance de acertar",
+    aimHint: "O estado do alvo muda essa chance: lento, parado, veloz… (veja “Regras de acerto” em Luta).",
+    aimP: "Ataque primário",
+    aimA: "Habilidades",
+    mixHint: "Quanto do tempo atacando vai para cada forma",
+    reach: "usar até",
+    reachAny: "∞",
+    outOfReach: "não alcança a {d} m",
+    noForm: "Nenhuma forma do ataque primário alcança a {d} m: este lutador não ataca.",
+    pellets: "a {d} m, ~{p}% dos projéteis acertam (estimativa)",
+    proc: "Disparar sempre que o atordoamento estiver pronto (a cada {s} s), mesmo com 0% do tempo",
+    procNeeds: "Com a maestria “{m}” (nível 15), atordoa a cada {s} s",
+    when: "quando",
+    then: "usar",
+    and: "e",
+    or: "ou",
+    ready: "assim que estiver pronta",
+    addCond: "+ condição",
+    addAnd: "+ e",
+    addOr: "+ ou",
+    removeCond: "tirar condição",
+    condTitle: "Usar {l} quando…",
+    condHint: "Escolha uma; os valores podem ser mudados depois, no próprio card.",
+    cats: { foe: "Sobre o rival", me: "Sobre este lutador", fight: "Sobre a luta" },
+    never: "o rival não usa nada assim nesta luta",
+    neverMe: "este lutador não usa isso nesta luta",
+    stay: "O rival fica na área por",
+    stayOf: "s, de {n} s",
+    stayHint: "Atordoado ou imobilizado, ele não sai: esse tempo não é descontado.",
+    throwAt: "Jogar",
+    throwMe: "aos próprios pés (proteger)",
+    throwFoe: "no rival (deixar lento)",
+    guardHint: "Espera a hora certa: protege por {s} s quando a habilidade do rival chega.",
+    cond: {
+      foeUses: "rival usou {a} há até {s} s",
+      foeCd: "{a} do rival em recarga",
+      foeHas: "rival {not} {st}",
+      foeHp: "vida do rival {op} {v} %",
+      meHp: "minha vida {op} {v} %",
+      meHas: "eu {not} {st}",
+      meUsed: "usei {a} há até {s} s",
+      time: "luta {op} {v} s",
+      dist: "distância {op} {v} m",
+    },
+    ops: { hp: ["abaixo de", "acima de"], time: ["antes de", "depois de"], dist: ["até", "a partir de"] },
+    isFoe: ["está", "não está"],
+    isMe: ["estou", "não estou"],
+    any: "qualquer habilidade",
+    control: "algo que atordoa, silencia ou prende",
+    sts: { cantAct: "atordoado ou congelado", still: "sem poder sair do lugar", slow: "lento", mute: "silenciado", root: "imobilizado", haste: "veloz", poison: "envenenado", weak: "com ataque reduzido", blind: "cego", invincible: "invencível", controlImmune: "imune a controle", invisible: "invisível" },
+    rulesT: "Regras de acerto e reação",
+    rulesHint: "Números escolhidos para esta simulação, não do jogo. Mude como achar mais real.",
+    rSlow: "Alvo lento: acerto +",
+    rStill: "Alvo atordoado, congelado ou imobilizado: acerto mínimo",
+    rHaste: "Alvo veloz: acerto −",
+    rBlind: "Atacante cego: acerto −",
+    rReact: "Tempo de reação a uma habilidade do rival",
+    ptsU: "pontos",
+    earlier: "usar antes",
+    later: "usar depois",
+    useIt: "usar no duelo",
+    card: "carta",
+    cooldown: "recarga {x} s",
+    cast: "leva {x} s para sair",
+    once: "sem recarga: usada uma vez",
+    weak: "valores estimados",
+    nothing: "sem efeito num duelo",
+    whenReady: "assim que pronta",
+    below: "com vida abaixo de",
+    masteries: "Maestrias (uma de cada par)",
+    mastLevel: "Nível {n}",
+    opensAt: "abre quando o personagem chega ao nível {n}",
+    pickOne: "escolha uma das duas (clique de novo para tirar)",
+    fight: "Luta",
+    distance: "Distância",
+    limit: "Tempo máximo",
+    useAbil: "usar habilidades e cartas ativas",
+    swap: "⇄ trocar lados",
+    result: "Resultado",
+    wins: "{name} vence em {t} s",
+    winsOf: "{name} vence {p}% das lutas",
+    even: "Luta equilibrada: {a}% × {b}%",
+    mostDraw: "Em {p}% das lutas ninguém cai",
+    fights: "{n} lutas simuladas",
+    winTime: "{name}: vitória típica em {t} s (de {a} a {b} s)",
+    winFew: "{name}: vitória típica em {t} s",
+    sure: "Nada foi deixado ao acaso nesta configuração: toda luta é igual.",
+    shown: "Uma luta típica",
+    shownOther: "Outra luta (nº {n})",
+    fl: "Escolher uma luta",
+    flAll: "todas",
+    flNone: "ninguém cai",
+    flBy: { seed: "em ordem", close: "mais apertadas", fast: "mais rápidas", slow: "mais longas" },
+    flSort: "Mostrar primeiro",
+    flWins: "{name} vence",
+    flBoth: "os dois caem",
+    flDraw: "ninguém cai",
+    flLeft: "sobrou {p}%",
+    flEmpty: "Nenhuma das {n} lutas terminou assim.",
+    flN: "{n} de {t}",
+    au: "Simulação automática com cartas",
+    auHint: "Testa kits de cartas recomendados para cada personagem, comprados com os mesmos créditos. Nível, maestrias, acerto e estratégia continuam os que você escolheu acima.",
+    auCredits: "Créditos",
+    auVs: { one: "contra {name}", all: "contra todos" },
+    auRun: "Simular os kits",
+    auRunning: "Simulando… {p}%",
+    auStale: "Os ajustes mudaram: simule de novo.",
+    auKits: { mine: "Cartas de agora", game: "Lista do jogo", sim: "Melhor na simulação", attack: "Ataque", defense: "Defesa", active: "Cartas ativas" },
+    auWhat: { mine: "as cartas que estão equipadas agora", game: "a ordem de compra automática que o jogo usa para o personagem", sim: "a ordem que deu mais vantagem em lutas simuladas contra todos, no nível 15", attack: "dano primeiro", defense: "proteção, com a carta contra o tipo de dano do rival", active: "cartas de ativar primeiro" },
+    auBest: "Para {name}, o melhor kit é {kit}: vence {p}% das lutas, na média dos kits do rival.",
+    auBestAll: "Para {name}, o melhor kit é {kit}: vence {p}% das lutas, na média dos {n} rivais.",
+    auCell: "Chance de vitória de {name} (linhas). Toque numa célula para levar os dois kits para o duelo.",
+    auMean: "média",
+    auFoot: "{n} lutas por célula, com margem de uns {m} pontos. No modo contra todos, cada rival usa a lista do jogo e a estratégia comum dele.",
+    auCost: "{n} créditos",
+    auDid: "Kits levados para o duelo",
+    auNone: "nenhuma carta",
+    another: "ver outra luta",
+    backTypical: "voltar à típica",
+    landed: "{p}% acertaram",
+    draw: "Ninguém caiu em {t} s",
+    both: "Os dois caíram em {t} s",
+    dealt: "dano causado",
+    primHits: "{n} golpes do primário",
+    healed: "curou / escudo",
+    left: "sobrou",
+    of: "de {n}",
+    chartNote: "Linhas verticais = uso de habilidade ou carta (cor do lutador). Linha tracejada = {low}% (Last Stand / Berserk).",
+    seconds: "segundos",
+    pool: "vida + escudo",
+    lanes: "{name} — estados e efeitos",
+    none: "nada",
+    bySource: "{name} — por fonte",
+    source: "Fonte",
+    uses: "Usos",
+    damage: "Dano",
+    healCol: "Cura/escudo",
+    primEvery: "primário a cada {x} s",
+    log: "Registro da luta",
+    filters: ["habilidades", "estados", "curas", "golpes"],
+    limits: "Limites desta simulação ({n})",
+    edited: "{n} valores alterados na Matriz valem aqui",
+    footer: "Ferramenta de fã, não oficial. A luta real depende de mira, movimento e alcance; aqui tudo isso vira uma chance de acertar. Itens não entram.",
+    states: {
+      stun: "Atordoado",
+      freeze: "Congelado",
+      disarm: "Desarmado",
+      mute: "Silenciado",
+      root: "Imobilizado",
+      slow: "Lento",
+      haste: "Veloz",
+      invincible: "Invencível",
+      controlImmune: "Imune a controle",
+      invisible: "Invisível",
+      noHeal: "Sem cura",
+      deathProof: "À prova de morte",
+      weak: "Ataque reduzido",
+      blind: "Cego",
+    },
+    // what a kit does, in short
+    cDmg: "dano {v}",
+    cDmgN: "dano {v}×{n}",
+    cDps: "{v}/s",
+    cHeal: "cura {v}",
+    cHot: "cura {v}/s",
+    cShield: "escudo +{v}",
+    cMode: "modo de tiro",
+    cLocked: "não atira",
+    cModeFast: "primário a cada {x} s",
+    cCleanse: "limpa controle",
+    cFor: " por {x} s",
+    onRival: " (no rival)",
+    onNext: "no próximo golpe",
+    aTaken: "dano recebido",
+    aTakenT: "dano {t} recebido",
+    aAttack: "ataque",
+    aAttackT: "ataque {t}",
+    aHp: "vida",
+    aShield: "escudo",
+    aHeal: "cura feita",
+    aHealTaken: "cura recebida",
+    aVamp: "roubo de vida",
+    // what a mastery changes
+    mFaster: "ataque primário {p}% mais rápido",
+    mSlower: "ataque primário {p}% mais lento",
+    mPrimary: "dano do primário ×{v}",
+    mCooldown: "recarga {v} s",
+    mCooldownX: "recarga ×{v}",
+    mCast: "tempo de uso {v} s",
+    mDamage: "dano ×{v}",
+    mSwap: "troca o dano",
+    mDuration: "duração {v} s",
+    mDurationX: "duração ×{v}",
+    mRange: "alcance {v} m",
+    mNoRange: "sem limite de alcance",
+    mGains: "ganha",
+    mPassive: "sempre",
+    // the fight log
+    eInvincible: "recebe {l}: invencível, 0",
+    eHit: "recebe {l}: −{d} (resta {r})",
+    eDeathProof: "à prova de morte: o golpe não mata",
+    eHeal: "{l}: +{d}",
+    eImmune: "{l}: imune a controle, {s} ignorado",
+    eInterrupted: "{l} interrompida",
+    eState: "{s} por {d} s ({l})",
+    eWaits: "{l}: espera o próximo golpe",
+    eShield: "{l}: +{d} de escudo",
+    eCleanse: "{l}: estados de controle removidos",
+    eUses: "usa {l}",
+    eFell: "{l} caiu",
+    eMissed: "{l}: errou",
+    eLeaves: "sai da área: {l}",
+    eTooLate: "{l}: sem tempo de reagir a {x}",
+    eBusy: "{l}: não dá para reagir a {x}, ainda usando outra habilidade",
+    bDot: "{l} (dano/s)",
+    bHot: "{l} (cura/s)",
+    nOnce: "{l}: sem recarga nos dados; usada uma vez",
+    hitCol: "Acertos",
+    nMissing: "{l}: um efeito sem número nos dados; ignorado",
+    nAlways: "Mira, esquiva e cobertura entram só pela chance de acertar; a distância é a mesma durante toda a luta.",
+    nGuess: "São estimativas desta página, não números do jogo: as chances de acerto, o tempo de reação, os 3 m do corpo a corpo e a parte dos projéteis da espingarda que acerta a cada distância.",
+    cShare: "cura {v}% da vida + escudo/s",
+    cWeak: "ataque do rival {v}",
+    cRadius: "raio {v} m",
+  },
+  en: {
+    brand: "DUEL",
+    title: "StarVault — Duel",
+    lead: "Two characters fighting on a clock. Say how often each one hits, how it uses its primary attack and when it uses each ability; the page simulates hundreds of fights and shows who usually wins.",
+    navMatrix: "Matrix",
+    navDuel: "Duel",
+    navHeroes: "Heroes",
+    navCards: "Cards",
+    fighter: ["Duelist A", "Duelist B"],
+    change: "change",
+    pickHero: "Pick the character",
+    close: "close",
+    search: "search a card…",
+    level: "Level",
+    skill: "Ability level",
+    hp0: "Health + shield at the start",
+    cards: "Cards",
+    addCard: "+ card",
+    noCards: "no cards",
+    primary: "Primary attack",
+    every: "one hit every {x} s",
+    least: "at least {x} s between hits (the real pace follows the gesture)",
+    burst: "{n} ready, one every {g} s; then one every {x} s",
+    energy: "energy for ~{s} s of non-stop fire; then it fires as fast as the energy comes back",
+    plan: "Strategy",
+    planHint: "Each card is an ability: it goes out when its cooldown allows and its conditions hold. If two could go out together, the higher one does.",
+    resetPlan: "default strategy",
+    aim: "Chance to hit",
+    aimHint: "The target's state changes this chance: slowed, still, hasted… (see “Hit rules” under Fight).",
+    aimP: "Primary attack",
+    aimA: "Abilities",
+    mixHint: "How much of the attacking time goes to each form",
+    reach: "use up to",
+    reachAny: "∞",
+    outOfReach: "does not reach {d} m",
+    noForm: "No form of the primary attack reaches {d} m: this fighter does not attack.",
+    pellets: "at {d} m, ~{p}% of the pellets hit (estimate)",
+    proc: "Fire it whenever its stun is ready (every {s} s), even at 0% of the time",
+    procNeeds: "With the “{m}” mastery (level 15), it stuns every {s} s",
+    when: "when",
+    then: "use",
+    and: "and",
+    or: "or",
+    ready: "as soon as it is ready",
+    addCond: "+ condition",
+    addAnd: "+ and",
+    addOr: "+ or",
+    removeCond: "remove condition",
+    condTitle: "Use {l} when…",
+    condHint: "Pick one; its values can be changed later, on the card itself.",
+    cats: { foe: "About the rival", me: "About this fighter", fight: "About the fight" },
+    never: "the rival uses nothing like that in this fight",
+    neverMe: "this fighter does not use that in this fight",
+    stay: "The rival stays in the area for",
+    stayOf: "s, of {n} s",
+    stayHint: "Stunned or rooted, it cannot leave: that time is not counted.",
+    throwAt: "Throw it",
+    throwMe: "at one's own feet (protect)",
+    throwFoe: "at the rival (slow down)",
+    guardHint: "It waits for the right moment: protects for {s} s when the rival's ability arrives.",
+    cond: {
+      foeUses: "rival used {a} within {s} s",
+      foeCd: "rival's {a} on cooldown",
+      foeHas: "rival {not} {st}",
+      foeHp: "rival's health {op} {v} %",
+      meHp: "my health {op} {v} %",
+      meHas: "I {not} {st}",
+      meUsed: "I used {a} within {s} s",
+      time: "fight {op} {v} s",
+      dist: "distance {op} {v} m",
+    },
+    ops: { hp: ["below", "above"], time: ["before", "after"], dist: ["up to", "from"] },
+    isFoe: ["is", "is not"],
+    isMe: ["am", "am not"],
+    any: "any ability",
+    control: "something that stuns, mutes or holds",
+    sts: { cantAct: "stunned or frozen", still: "unable to move", slow: "slowed", mute: "muted", root: "rooted", haste: "hasted", poison: "poisoned", weak: "with a reduced attack", blind: "blinded", invincible: "invincible", controlImmune: "immune to control", invisible: "invisible" },
+    rulesT: "Hit and reaction rules",
+    rulesHint: "Numbers chosen for this simulation, not the game's. Change them to what feels right.",
+    rSlow: "Slowed target: chance +",
+    rStill: "Stunned, frozen or rooted target: least chance",
+    rHaste: "Hasted target: chance −",
+    rBlind: "Blinded attacker: chance −",
+    rReact: "Time to react to a rival's ability",
+    ptsU: "points",
+    earlier: "use earlier",
+    later: "use later",
+    useIt: "use in the duel",
+    card: "card",
+    cooldown: "cooldown {x} s",
+    cast: "takes {x} s to go out",
+    once: "no cooldown: used once",
+    weak: "estimated values",
+    nothing: "no effect in a duel",
+    whenReady: "when ready",
+    below: "with health below",
+    masteries: "Masteries (one of each pair)",
+    mastLevel: "Level {n}",
+    opensAt: "opens when the character reaches level {n}",
+    pickOne: "pick one of the two (click again to clear)",
+    fight: "Fight",
+    distance: "Distance",
+    limit: "Time limit",
+    useAbil: "use abilities and active cards",
+    swap: "⇄ swap sides",
+    result: "Result",
+    wins: "{name} wins in {t} s",
+    winsOf: "{name} wins {p}% of the fights",
+    even: "Even fight: {a}% × {b}%",
+    mostDraw: "In {p}% of the fights nobody falls",
+    fights: "{n} fights simulated",
+    winTime: "{name}: typical win in {t} s (from {a} to {b} s)",
+    winFew: "{name}: typical win in {t} s",
+    sure: "Nothing was left to chance with these settings: every fight is the same.",
+    shown: "A typical fight",
+    shownOther: "Another fight (no. {n})",
+    fl: "Pick a fight",
+    flAll: "all",
+    flNone: "nobody falls",
+    flBy: { seed: "in order", close: "closest", fast: "fastest", slow: "longest" },
+    flSort: "Show first",
+    flWins: "{name} wins",
+    flBoth: "both fall",
+    flDraw: "nobody falls",
+    flLeft: "{p}% left",
+    flEmpty: "None of the {n} fights ended that way.",
+    flN: "{n} of {t}",
+    au: "Automatic simulation with cards",
+    auHint: "Tries card kits recommended for each character, all bought with the same credits. Level, masteries, aim and strategy stay as you set them above.",
+    auCredits: "Credits",
+    auVs: { one: "vs {name}", all: "vs everyone" },
+    auRun: "Simulate the kits",
+    auRunning: "Simulating… {p}%",
+    auStale: "The settings changed: simulate again.",
+    auKits: { mine: "Current cards", game: "Game's list", sim: "Best in simulation", attack: "Attack", defense: "Defense", active: "Active cards" },
+    auWhat: { mine: "the cards equipped now", game: "the automatic purchase order the game uses for the character", sim: "the order that gained the most in simulated fights against everyone, at level 15", attack: "damage first", defense: "protection, with the card against the rival's damage type", active: "activated cards first" },
+    auBest: "For {name}, the best kit is {kit}: it wins {p}% of the fights, averaged over the rival's kits.",
+    auBestAll: "For {name}, the best kit is {kit}: it wins {p}% of the fights, averaged over the {n} rivals.",
+    auCell: "Chance that {name} (rows) wins. Tap a cell to bring both kits to the duel.",
+    auMean: "average",
+    auFoot: "{n} fights per cell, give or take about {m} points. Against everyone, each rival uses the game's list and its usual strategy.",
+    auCost: "{n} credits",
+    auDid: "Kits brought to the duel",
+    auNone: "no cards",
+    another: "see another fight",
+    backTypical: "back to the typical one",
+    landed: "{p}% landed",
+    draw: "Nobody fell in {t} s",
+    both: "Both fell in {t} s",
+    dealt: "damage dealt",
+    primHits: "{n} primary hits",
+    healed: "healed / shield",
+    left: "left",
+    of: "of {n}",
+    chartNote: "Vertical lines = an ability or card used (fighter's colour). Dashed line = {low}% (Last Stand / Berserk).",
+    seconds: "seconds",
+    pool: "health + shield",
+    lanes: "{name} — states and effects",
+    none: "nothing",
+    bySource: "{name} — by source",
+    source: "Source",
+    uses: "Uses",
+    damage: "Damage",
+    healCol: "Heal/shield",
+    primEvery: "primary every {x} s",
+    log: "Fight log",
+    filters: ["abilities", "states", "heals", "hits"],
+    limits: "Limits of this simulation ({n})",
+    edited: "{n} values changed in the Matrix count here",
+    footer: "Fan-made, unofficial tool. A real fight depends on aim, movement and range; here all of that becomes a chance to hit. Items are not included.",
+    states: {
+      stun: "Stunned",
+      freeze: "Frozen",
+      disarm: "Disarmed",
+      mute: "Muted",
+      root: "Rooted",
+      slow: "Slowed",
+      haste: "Hasted",
+      invincible: "Invincible",
+      controlImmune: "Control immune",
+      invisible: "Invisible",
+      noHeal: "No healing",
+      deathProof: "Death-proof",
+      weak: "Attack reduced",
+      blind: "Blinded",
+    },
+    cDmg: "damage {v}",
+    cDmgN: "damage {v}×{n}",
+    cDps: "{v}/s",
+    cHeal: "heal {v}",
+    cHot: "heal {v}/s",
+    cShield: "shield +{v}",
+    cMode: "fire mode",
+    cLocked: "can't shoot",
+    cModeFast: "primary every {x} s",
+    cCleanse: "cleanse",
+    cFor: " for {x} s",
+    onRival: " (on rival)",
+    onNext: "on the next hit",
+    aTaken: "damage taken",
+    aTakenT: "{t} damage taken",
+    aAttack: "attack",
+    aAttackT: "{t} attack",
+    aHp: "health",
+    aShield: "shield",
+    aHeal: "healing done",
+    aHealTaken: "healing received",
+    aVamp: "life steal",
+    mFaster: "primary attack {p}% faster",
+    mSlower: "primary attack {p}% slower",
+    mPrimary: "primary damage ×{v}",
+    mCooldown: "cooldown {v} s",
+    mCooldownX: "cooldown ×{v}",
+    mCast: "use time {v} s",
+    mDamage: "damage ×{v}",
+    mSwap: "swaps the damage",
+    mDuration: "duration {v} s",
+    mDurationX: "duration ×{v}",
+    mRange: "range {v} m",
+    mNoRange: "no range limit",
+    mGains: "gains",
+    mPassive: "always",
+    eInvincible: "takes {l}: invincible, 0",
+    eHit: "takes {l}: −{d} ({r} left)",
+    eDeathProof: "death-proof: the hit does not kill",
+    eHeal: "{l}: +{d}",
+    eImmune: "{l}: control immune, {s} ignored",
+    eInterrupted: "{l} interrupted",
+    eState: "{s} for {d} s ({l})",
+    eWaits: "{l}: waits for the next hit",
+    eShield: "{l}: +{d} shield",
+    eCleanse: "{l}: control states removed",
+    eUses: "uses {l}",
+    eFell: "{l} fell",
+    eMissed: "{l}: missed",
+    eLeaves: "leaves the area: {l}",
+    eTooLate: "{l}: no time to react to {x}",
+    eBusy: "{l}: cannot react to {x}, still using another ability",
+    bDot: "{l} (dmg/s)",
+    bHot: "{l} (heal/s)",
+    nOnce: "{l}: no cooldown in the data; used once",
+    hitCol: "Landed",
+    nMissing: "{l}: an effect with no number in the data; skipped",
+    nAlways: "Aim, dodging and cover only count through the chance to hit; the distance is the same for the whole fight.",
+    nGuess: "These are estimates of this page, not the game's numbers: the chances to hit, the reaction time, the 3 m of melee attacks and the share of the shotgun's pellets that hits at each distance.",
+    cShare: "heal {v}% of health + shield/s",
+    cWeak: "rival's attack {v}",
+    cRadius: "radius {v} m",
+  },
+};
+const X = () => DTEXT[S.lang];
+const put = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
+
+// ------------------------------------------------------------------ the fighters
+
+/** The matrix keeps its own picks of masteries; here each fighter has its own, so the values are read plain
+ *  (the user's changed base values still count). */
+function plainValues() {
+  const keep = S.mast;
+  S.mast = {};
+  applyEdits();
+  S.mast = keep;
+}
+plainValues();
+
+const mainRow = (hero) => hero.rows.find((r) => r.slot === 0 && r.main) || hero.rows.find((r) => r.slot === 0) || hero.rows[0];
+const kitOfKey = (side, key) => (key[0] === "s" ? (K.heroes[side.hero] || { skills: [] }).skills[+key.slice(1)] : K.cards[key.slice(2)]);
+
+/** The abilities of the hero and the equipped active cards, in the order they are used. Keeps the order and the
+ *  choices already made, adds what is missing (with its usual trigger) and drops cards no longer equipped. */
+function syncPlan(side) {
+  const hk = K.heroes[side.hero] || { skills: [] };
+  const wanted = hk.skills.map((k, i) => ["s" + i, k]).filter(([, k]) => !(k.more && k.more.variant));
+  for (const [k] of side.cards) if (K.cards[k]) wanted.push(["c:" + k, K.cards[k]]);
+  side.plan = (side.plan || []).filter((p) => wanted.some(([key]) => key === p.key));
+  for (const [key, kit] of wanted) {
+    if (!side.plan.some((p) => p.key === key)) side.plan.push(defaultUse(key, kit));
+  }
+  for (const p of side.plan) {
+    // a plan saved by the page's first version: "with health below" was its only condition
+    if (!Array.isArray(p.when)) p.when = p.low != null ? [[{ k: "meHp", op: "<", v: Math.round(p.low * 100) }]] : [];
+    delete p.low;
+    p.when = p.when.map((g) => (Array.isArray(g) ? g.filter((c) => c && CONDS[c.k]) : [])).filter((g) => g.length);
+  }
+  if (!side.acc) side.acc = { p: ACC.p, a: ACC.a };
+  side.acc.p = clamp(+side.acc.p || 0, 0, 100);
+  side.acc.a = clamp(+side.acc.a || 0, 0, 100);
+  if (side.mix == null) side.mix = side.hero === "marte" ? 50 : 0;
+  if (!side.reach || typeof side.reach !== "object") side.reach = {};
+  if (side.proc == null) side.proc = true;
+  return side;
+}
+
+/** Chance to hit a fighter starts with, in % (a choice of this page, not a number of the game). */
+const ACC = { p: 70, a: 80 };
+/** What being slow, still, fast or blinded does to the chance, in points, and how long a fighter takes to react. */
+const RULES = { slow: 20, still: 95, haste: 10, blind: 50, react: 0.2 };
+/** Metres a melee form of the primary attack reaches (an estimate: the data has no number). */
+const MELEE = { "apex-9": [null, 3], caleo: [null, 3], marte: [3, null] };
+/** Conditions of use: what each one starts with. */
+const CONDS = {
+  foeUses: { cat: "foe", a: "any", s: 3 },
+  foeCd: { cat: "foe", a: "s2" },
+  foeHas: { cat: "foe", st: "cantAct", not: false },
+  foeHp: { cat: "foe", op: "<", v: 40 },
+  meHp: { cat: "me", op: "<", v: 50 },
+  meHas: { cat: "me", st: "slow", not: false },
+  meUsed: { cat: "me", a: "s2", s: 4 },
+  time: { cat: "fight", op: ">", v: 5 },
+  dist: { cat: "fight", op: "<", v: 10 },
+};
+
+/** How an ability or card is used until told otherwise. */
+function defaultUse(key, kit) {
+  const p = { key, on: kit.use !== "never", when: [] };
+  if (kit.use === "low") p.when = [[{ k: "meHp", op: "<", v: Math.round((kit.low ?? 0.5) * 100) }]];
+  // thrown at one's own feet against an ability that would stop the fighter
+  if (kit.more && kit.more.feet) Object.assign(p, { aim: "me", when: [[{ k: "foeUses", a: "control", s: 3 }]] });
+  return p;
+}
+
+function newSide(hero) {
+  return syncPlan({ hero, level: 10, sl: 3, hp: 100, cards: [], mast: [null, null, null], plan: [] });
+}
+
+// ------------------------------------------------------------------ the fight on a clock
+
+/** A kit number at an ability level (card copies for a card) and a hero level. */
+function kn(x, sl, hl) {
+  if (x == null) return null;
+  if (typeof x === "number") return x;
+  if (x.s) return x.s[clamp(sl, 1, 5) - 1] ?? null;
+  if (x.h) return x.h[clamp(hl, 1, D.maxLevel) - 1] ?? null;
+  return null;
+}
+const valBase = (v, sl, hl) => (v.skill ? v.base[clamp(sl, 1, 5) - 1] : v.base[clamp(hl, 1, D.maxLevel) - 1]);
+const actAims = (a) => (a.do === "damage" || a.do === "dot" ? true : a.do === "mode" ? false : !a.me);
+const purgeable = (s) => s === "stun" || s === "mute" || s === "slow" || s === "root";
+
+/** One thing a kit does, with its numbers at these levels (null = no number in the data). An amount that is
+ *  one of the matrix's damage values is read from there, so changed base values count; `own` = also follow
+ *  the hits, gaps and durations changed there. */
+function resolve(a, sl, hl, hero, own) {
+  const n = (x) => kn(x, sl, hl);
+  const v = hero && a.val != null ? hero.values[a.val] : null;
+  const ed = (f) => !!v && own && heroEdits(hero.key)[`values.${a.val}.${f}`] !== undefined;
+  const amount = () => (v ? valBase(v, sl, hl) * (a.mult ?? 1) : n(a.amount));
+  switch (a.do) {
+    case "damage": {
+      const amt = amount();
+      if (amt == null) return null;
+      let hits = Math.max(1, Math.round(n(a.hits) ?? 1));
+      let every = Math.max(n(a.every) ?? 0, 0);
+      if (ed("hits") && lv(v.hits, sl) != null) hits = Math.max(1, Math.round(lv(v.hits, sl)));
+      if (ed("hitEvery")) every = Math.max(lv(v.hitEvery, sl) || 0, 0);
+      return { do: "damage", amount: amt, type: a.type, hits, every, delay: Math.max(n(a.delay) ?? 0, 0) };
+    }
+    case "dot": {
+      const dps = amount();
+      let dur = n(a.dur);
+      if (ed("duration") && v.duration && v.duration[sl - 1] != null) dur = v.duration[sl - 1];
+      if (dps == null || dur == null) return null;
+      return { do: "dot", dps, dur, type: a.type, tick: Math.max(a.tick ?? 1, 0.05), delay: Math.max(n(a.delay) ?? 0, 0), zone: !!a.zone, homing: !!a.homing, poison: !!a.poison };
+    }
+    case "heal":
+    case "shield": {
+      const amt = n(a.amount);
+      return amt == null ? null : { do: a.do, amount: amt, me: a.me };
+    }
+    case "hot": {
+      const hps = n(a.amount),
+        dur = n(a.dur);
+      return hps == null || dur == null ? null : { do: "hot", hps, dur, me: a.me };
+    }
+    case "effect":
+      return { do: "effect", fx: a.fx, dur: n(a.dur), me: a.me, level: a.level === "hero" ? hl : typeof a.level === "number" ? a.level : sl };
+    case "status": {
+      const dur = n(a.dur);
+      return dur == null ? null : { do: "status", st: a.st, dur, me: a.me };
+    }
+    case "mode":
+      return { do: "mode", dur: n(a.dur) ?? Infinity, interval: n(a.interval), damage: v ? valBase(v, sl, hl) * (a.mult ?? 1) : n(a.amount), mult: n(a.by) ?? 1, type: a.type };
+    case "cleanse":
+      return { do: "cleanse", me: a.me };
+  }
+  return null;
+}
+
+/** An ability or an active card ready to be used: its numbers at these levels. */
+function prepareKit(kit, sl, hl, hero, label, own, notes, live) {
+  const acts = [];
+  const more = (live && kit.more) || null;
+  for (const a of kit.acts) {
+    let x = resolve(a, sl, hl, hero, own);
+    // a heal that is a share of one's own health + shield
+    if (!x && more && more.healShare && a.do === "hot") x = { do: "hot", share: lv(more.healShare, sl), hps: 0, dur: kn(a.dur, sl, hl), me: a.me };
+    if (x) acts.push(x);
+    else if (notes) notes.push(put(X().nMissing, { l: label }));
+  }
+  let cd = kn(kit.cd, sl, hl);
+  if (own && hero) {
+    const e = heroEdits(hero.key);
+    // the ability's cooldown as changed in the matrix's base values
+    if (kit.cdv != null && e[`values.${kit.cdv}.cooldown`] !== undefined && hero.values[kit.cdv].cooldown[sl - 1] != null) cd = hero.values[kit.cdv].cooldown[sl - 1];
+    // a weapon mode's shots and pace as changed there
+    if (kit.mv != null && (e[`values.${kit.mv}.hits`] !== undefined || e[`values.${kit.mv}.hitEvery`] !== undefined)) {
+      const mv = hero.values[kit.mv];
+      for (const a of acts) {
+        if (a.do !== "mode") continue;
+        const gap = lv(mv.hitEvery, sl);
+        if (gap > 0) a.interval = gap;
+        if (lv(mv.hits, sl) != null && a.interval > 0) a.dur = lv(mv.hits, sl) * a.interval;
+      }
+    }
+  }
+  if (more) {
+    if (more.weaken) acts.push({ do: "status", st: "weak", dur: more.weakenFor, val: lv(more.weaken, sl), me: false });
+    if (more.blind) acts.push({ do: "status", st: "blind", dur: Math.max(...acts.map((a) => a.dur || 0)), me: false });
+    for (const a of acts) {
+      if (a.do === "dot" && "zone" in more) a.zone = true;
+      if (more.poison && (a.do === "dot" || a.do === "effect")) a.poison = true;
+    }
+  }
+  return {
+    more,
+    sl,
+    label,
+    cooldown: cd != null && cd > 0 ? cd : null,
+    cast: Math.max(kn(kit.cast, sl, hl) ?? 0.5, 0),
+    range: kn(kit.range, sl, hl),
+    mobility: !!kit.mobility,
+    low: null,
+    acts,
+    aims: acts.some(actAims) && !kit.nextHit,
+    nextHit: !!kit.nextHit,
+  };
+}
+
+function scaleDamage(a, m) {
+  if (a.do === "damage") a.amount *= m;
+  else if (a.do === "dot") a.dps *= m;
+  else if (a.do === "mode") {
+    if (a.damage != null) a.damage *= m;
+    else a.mult *= m;
+  }
+}
+function changeDuration(a, add, mult) {
+  if (a.do === "dot" || a.do === "hot" || a.do === "status" || a.do === "mode" || (a.do === "effect" && a.dur != null)) a.dur = Math.max(a.dur * mult + add, 0);
+}
+
+/** A side ready to fight: its primary attack's pace, the masteries applied, and the plan's abilities and cards.
+ *  cfg.web = the matrix's own rules for the primary attack (a stock of shots, a weapon that runs on energy). */
+function prepare(side, cfg, notes) {
+  const hero = HERO[side.hero];
+  const hk = K.heroes[side.hero] || { interval: [], skills: [], masteries: [] };
+  const sl = clamp(side.sl, 1, 5),
+    hl = side.level;
+  const row = mainRow(hero);
+  const own = !!cfg.web;
+  let interval = Math.max((own ? row.every[sl - 1] : null) ?? hk.interval[sl - 1] ?? 1, 0.05);
+  let primaryMult = 1;
+  const permanent = [];
+  const live = !!cfg.live;
+  const skills = hk.skills.map((kit) => prepareKit(kit, sl, hl, hero, nm(kit.name), own, live && kit.more && kit.more.variant ? null : notes, live));
+  side.mast.forEach((pick, pair) => {
+    if (pick == null || side.level < 5 * (pair + 1)) return;
+    const changes = hk.masteries[pair] && hk.masteries[pair][pick];
+    for (const c of changes || []) {
+      if (c.c === "interval") interval *= Math.max(c.v, 0.05);
+      else if (c.c === "primary") primaryMult *= c.v;
+      else if (c.c === "effect") permanent.push([c.fx, 1]);
+      else if (c.c === "add") {
+        const p = skills[c.slot];
+        const a = p && resolve(c.act, sl, hl, hero, own);
+        if (a) {
+          p.aims = p.aims || actAims(a);
+          p.acts.push(a);
+        }
+      } else if (c.c === "skill") {
+        const p = skills[c.slot];
+        if (!p) continue;
+        if (c.v == null) {
+          if (c.field === "range_add") p.range = null;
+          continue;
+        }
+        if (c.field === "cooldown_add") p.cooldown = p.cooldown == null ? null : Math.max(p.cooldown + c.v, 0);
+        else if (c.field === "cooldown_mult") p.cooldown = p.cooldown == null ? null : p.cooldown * c.v;
+        else if (c.field === "cast_time_add") p.cast = Math.max(p.cast + c.v, 0);
+        else if (c.field === "damage_mult") p.acts.forEach((a) => scaleDamage(a, c.v));
+        else if (c.field === "duration_add") p.acts.forEach((a) => changeDuration(a, c.v, 1));
+        else if (c.field === "duration_mult") p.acts.forEach((a) => changeDuration(a, 0, c.v));
+        else if (c.field === "range_add") p.range = p.range == null ? null : p.range + c.v;
+      }
+    }
+  });
+  // a mastery that multiplies an ability's damage by 0 swaps it for another
+  for (const p of skills) p.acts = p.acts.filter((a) => !(a.do === "damage" && a.amount <= 0) && !(a.do === "dot" && a.dps <= 0));
+  const items = [];
+  if (cfg.abilities) {
+    for (const p of side.plan) {
+      if (!p.on) continue;
+      let pr = null;
+      if (p.key[0] === "s") {
+        const s = skills[+p.key.slice(1)];
+        if (s) pr = Object.assign({}, s, { acts: s.acts.slice() });
+      } else {
+        const key = p.key.slice(2);
+        const kit = K.cards[key];
+        const copies = (side.cards.find(([k]) => k === key) || [key, 1])[1];
+        if (kit && CARD[key]) pr = prepareKit(kit, copies, hl, null, nm(CARD[key].name), false, notes, live);
+      }
+      if (!pr) continue;
+      // (the reference fight knows one condition: "with health below")
+      const below = (p.when || []).length === 1 && p.when[0].length === 1 && p.when[0][0].k === "meHp" ? p.when[0][0].v / 100 : null;
+      pr.low = live ? null : (p.low ?? below);
+      pr.key = p.key;
+      if (live) readyForUse(pr, p);
+      if (pr.cooldown == null && pr.acts.length) notes.push(put(X().nOnce, { l: pr.label }));
+      if (pr.acts.length) items.push(pr);
+    }
+  }
+  // the primary attack: one hit every `fire` seconds; with a stock of shots or an energy bar, each shot spends
+  // `energy[0] × fire` of a bar that fills by `energy[1]` a second
+  let fire = interval,
+    energy = null;
+  if (own && row.stock > 1) {
+    fire = Math.max(row.stockEvery || 0, 0.01);
+    energy = [1 / (row.stock * fire), 1 / (row.stock * Math.max(interval, 0.01))];
+  } else if (own && row.energy) energy = row.energy.slice();
+  const out = { items, skills, interval, fire, energy, primaryMult, permanent, value: hero.values[row.value], hero };
+  if (live) out.forms = primaryForms(side, out, cfg.dist);
+  return out;
+}
+
+/** States that stop a fighter or its abilities: what "an ability of control" means in a condition. */
+const HARD = ["stun", "freeze", "mute", "root", "disarm"];
+
+/** What the plan says about one ability: when, where it is thrown, how long the rival stays in its area. */
+function readyForUse(pr, p) {
+  const m = pr.more || {};
+  pr.when = p.when || [];
+  pr.feet = m.feet ? { immune: lv(m.feet.immune, pr.sl), radius: lv(m.feet.radius, pr.sl), me: p.aim !== "foe" } : null;
+  pr.zoned = pr.acts.some((a) => a.do === "dot" && a.zone && !a.homing) || !!m.zoneStates;
+  // an area that only holds and mutes is taken in full unless told otherwise
+  pr.stay = pr.zoned ? (p.stay !== undefined ? p.stay : m.zoneStates ? null : 2) : null;
+  pr.sure = "zone" in m;
+  pr.hard = pr.acts.some((a) => !a.me && ((a.do === "status" && HARD.includes(a.st)) || (a.do === "effect" && K.effects[a.fx].states.some((x) => HARD.includes(x)))));
+  // seconds of protection it gives its user: used against something, it waits for the right moment
+  pr.guard = pr.feet && pr.feet.me ? pr.feet.immune : Math.max(0, ...pr.acts.filter((a) => a.me && a.do === "status" && ["invincible", "controlImmune", "freeze"].includes(a.st)).map((a) => a.dur));
+  if (pr.feet && pr.feet.me) pr.aims = false;
+  return pr;
+}
+
+/** Share of the shotgun's rays that meet a fighter (about 1 m² seen from the front) at d metres: the rays open in a
+ *  cone of 20° to each side; at least one of its 20 rays. */
+const pelletShare = (d) => clamp(1 / (Math.PI * Math.pow(Math.max(d, 0.1) * Math.tan(Math.PI / 9), 2)), 0.05, 1);
+
+/** The ways a hero has of making its primary attack, with pace, damage, reach and share of the time. */
+function primaryForms(side, p, dist) {
+  const hero = p.hero,
+    sl = clamp(side.sl, 1, 5),
+    hl = side.level;
+  const main = mainRow(hero);
+  const changes = [];
+  side.mast.forEach((pick, pair) => {
+    const m = pick != null && side.level >= 5 * (pair + 1) && hero.masteries[pair] && hero.masteries[pair][pick];
+    if (m) changes.push(...m.fx.filter((f) => f.k === "mul"));
+  });
+  const forms = [];
+  const rows = hero.rows.filter((r) => r.slot === 0).sort((a, b) => (b === main) - (a === main));
+  for (const row of rows) {
+    const v = hero.values[row.value];
+    if (row === main) {
+      forms.push({ name: row.name, base: valBase(v, sl, hl) * p.primaryMult, type: v.type, bow: !!v.bow, every: p.interval, fire: p.fire, energy: p.energy, procs: [] });
+      continue;
+    }
+    const at = `rows.${hero.rows.indexOf(row)}.every`;
+    const every = Math.max(changes.filter((f) => f.path === at).reduce((x, f) => x * f.v, row.every[sl - 1] ?? 1), 0.05);
+    forms.push({ name: row.name, base: valBase(v, sl, hl), type: v.type, bow: false, every, fire: every, energy: row.energy ? row.energy.slice() : null, procs: [] });
+  }
+  (K.heroes[side.hero] || { skills: [] }).skills.forEach((kit, i) => {
+    if (!kit.more || !kit.more.variant) return;
+    const sk = p.skills[i];
+    const mode = sk.acts.find((a) => a.do === "mode");
+    if (!mode || mode.damage == null) return;
+    const share = kit.more.range ? pelletShare(dist) : 1;
+    const every = mode.interval ?? p.interval;
+    forms.push({ name: kit.name, base: mode.damage * share, share, type: mode.type || p.value.type, bow: false, every, fire: every, energy: null, procs: sk.acts.filter((a) => a.do === "status"), procEvery: kit.more.procEvery || 0, range: kit.more.range ? lv(kit.more.range, sl) : null });
+  });
+  const mix = clamp(side.mix ?? 0, 0, 100);
+  forms.forEach((f, k) => {
+    f.k = k;
+    f.weight = forms.length < 2 ? 100 : k === 0 ? 100 - mix : k === 1 ? mix : 0;
+    f.usual = (MELEE[side.hero] || [])[k] ?? f.range ?? null;
+    const own = (side.reach || {})[k];
+    f.reach = own === undefined ? f.usual : own;
+    f.inReach = f.reach == null || dist <= f.reach;
+    f.first = side.proc !== false && f.procs.length > 0;
+  });
+  return forms;
+}
+
+/** Oblivion's blast when its holder falls: full up to 7.5 m, down to 0.3× at 15 m, nothing beyond. */
+function oblivionMult(d) {
+  const o = K.oblivion;
+  if (d > o.reach) return 0;
+  if (d <= o.full) return 1;
+  return clamp(o.least + (1 - o.least) * (1 - (d - o.full) / (o.reach - o.full)), 0, 1);
+}
+
+const SPOKEN = { put, fmtInt: (v) => fmtInt(v), fmtNum: (v, d) => fmtNum(v, d) };
+const SILENT = { put: () => "", fmtInt: () => "", fmtNum: () => "" };
+
+/** Numbers in [0, 1) that are always the same for a seed. */
+function dice(seed) {
+  let a = Math.imul(seed, 0x9e3779b1) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The duel: sides = [{hero, level, sl, hp (0–1), cards, mast, plan}, …], cfg = {dist, maxTime, abilities, web}.
+ *  cfg.live = the rules of the page's fight: {rules, seed, quiet, shared}. Attacks may miss, states change the chance
+ *  to hit, abilities follow conditions, areas can be left. Without it every attack lands (the reference). */
+function simulate(sides, cfg) {
+  const live = cfg.live || null;
+  const quiet = !!live && !!live.quiet;
+  const rules = live ? live.rules : null;
+  const { put, fmtInt, fmtNum } = quiet ? SILENT : SPOKEN;
+  const t_ = X();
+  const shared = live && live.shared;
+  const notes = shared && shared.notes ? shared.notes.slice() : [];
+  const prep = shared && shared.prep ? shared.prep : [prepare(sides[0], cfg, notes), prepare(sides[1], cfg, notes)];
+  if (shared && !shared.prep) {
+    shared.prep = prep;
+    shared.notes = notes.slice();
+    shared.cache = [new Map(), new Map()];
+  }
+  const rand = live ? dice(live.seed || 1) : null;
+  // who goes first when both do something at the same instant: one fight each, so that neither side gains from it
+  const order = live && (live.seed || 1) % 2 === 0 ? [1, 0] : [0, 1];
+  const names = sides.map((s) => nm(HERO[s.hero].name));
+  const rep = { winner: null, time: 0, series: [[], []], maxPool: [0, 0], bands: [], events: [], sources: [[], []], dealt: [0, 0], healed: [0, 0], hits: [0, 0], missed: [0, 0], rolled: false, interval: [0, 0], both: false, notes };
+  // the cards the fight does not play itself (the active ones only count when the plan uses them)
+  const passive = sides.map((s) => s.cards.filter(([k]) => CARD[k] && CARD[k].kind !== "active"));
+  const fs = [null, null];
+  const cache = shared ? shared.cache : [new Map(), new Map()];
+  /** A side's numbers at second t: hero, cards, what its share of health switches on, and the effects on it. */
+  const statsAt = (i, t) => {
+    const f = fs[i],
+      side = sides[i];
+    const share = f ? f.share() : clamp(side.hp, 0, 1);
+    const on = f ? prep[i].permanent.concat(f.effects.filter((e) => e[2] > t + EPS)) : prep[i].permanent;
+    const key = (share < R.lowHp ? "1" : "0") + on.map((e) => e[0] + ":" + e[1]).join(",");
+    let st = cache[i].get(key);
+    if (st) return st;
+    st = stats(prep[i].hero, side.level, passive[i], share, { oppLevel: sides[1 - i].level, t, actives: true, tower: false, sl: side.sl });
+    for (const [fx, level] of on) {
+      const e = K.effects[fx];
+      for (const m of e.mods) st.mods.push({ a: m.a, op: m.op, v: Array.isArray(m.v) ? m.v[clamp(m.by === "holder" ? side.level : level, 1, m.v.length) - 1] : m.v });
+      e.tags.forEach((x) => st.tags.add(x));
+    }
+    st.maxh = st.get("hp");
+    st.maxs = st.get("shield");
+    cache[i].set(key, st);
+    return st;
+  };
+  const attr = (st, a, base) => aggregate(base, st.mods.filter((m) => m.a === a));
+  for (let i = 0; i < 2; i++) {
+    const st = statsAt(i, 0);
+    const maxpool = Math.max(st.maxh + st.maxs, 1);
+    const [h, s] = pools(st, clamp(sides[i].hp, 0.01, 1));
+    rep.maxPool[i] = maxpool;
+    rep.series[i].push([0, h + s]);
+    rep.interval[i] = prep[i].interval;
+    const forms = prep[i].forms || [];
+    const used = (f) => f.weight > 0 || f.first;
+    rep.sources[i].push({ label: forms.filter(used).length > 1 ? nm(forms[0].name) : t_.primary, uses: 0, damage: 0, heal: 0 });
+    const formSrc = forms.map((f, k) => (k > 0 && used(f) ? rep.sources[i].push({ label: nm(f.name), uses: 0, damage: 0, heal: 0 }) - 1 : 0));
+    const itemSrc = prep[i].items.map((it) => rep.sources[i].push({ label: it.label, uses: 0, damage: 0, heal: 0 }) - 1);
+    fs[i] = {
+      h,
+      s,
+      maxH: st.maxh,
+      maxS: st.maxs,
+      maxpool,
+      shieldFirst: st.shieldFirst,
+      ready: prep[i].items.map(() => 0),
+      casting: null,
+      busyUntil: 0,
+      statuses: [],
+      effects: [],
+      dots: [],
+      hots: [],
+      pending: [],
+      mode: null,
+      armed: [],
+      nextPrimary: 0,
+      lastPrimary: null,
+      itemSrc,
+      energy: 1,
+      energyT: 0,
+      formSrc,
+      spent: forms.map(() => 0),
+      bar: forms.map(() => [1, 0]),
+      procAt: 0,
+      log: [],
+      wake: [],
+      flying: [],
+      chan: null,
+      share() {
+        return clamp((this.h + this.s) / this.maxpool, 0, 1);
+      },
+    };
+  }
+  const has = (i, st, t) => fs[i].statuses.some((x) => x[0] === st && x[1] > t + EPS);
+  const controlled = (i, t) => has(i, "stun", t) || has(i, "freeze", t);
+  const event = (t, side, kind, text, use) => {
+    if (!quiet && rep.events.length < 4000) rep.events.push({ t, side, kind, text, use });
+  };
+  const point = (i, t) => quiet || rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+  const still = (i, t) => controlled(i, t) || has(i, "root", t);
+
+  /** Does an attack of side i land now? what = "p" (primary) or "a" (abilities). The rival's states and a blinded
+   *  attacker change the chance set for the fighter. */
+  function lands(i, what, t) {
+    const j = 1 - i;
+    let p = sides[i].acc[what];
+    if (p > 0) {
+      if (still(j, t)) p = Math.max(p, rules.still);
+      else {
+        if (has(j, "slow", t)) p += rules.slow;
+        if (has(j, "haste", t)) p -= rules.haste;
+        p = Math.min(p, 100);
+      }
+      if (has(i, "blind", t)) p -= rules.blind;
+    }
+    if (p >= 100) return true;
+    rep.rolled = true;
+    return rand() * 100 < p;
+  }
+
+  /** A stun stops what its target was doing: an ability about to go out, or one that only goes on while its user holds
+   *  it (a channel). A mute stops some of them too. */
+  function breakOff(t, who, st) {
+    const f = fs[who];
+    const c = f.casting;
+    if (c && (st !== "mute" || (prep[who].items[c[0]].more || {}).muteStops)) {
+      f.casting = null;
+      f.busyUntil = t;
+      if (f.use) Object.assign(f.use, { to: t, off: true });
+      const u = f.log[f.log.length - 1];
+      if (u) u.off = true;
+      event(t, who, "cast", put(t_.eInterrupted, { l: prep[who].items[c[0]].label }));
+    }
+    const h = f.chan;
+    if (h && h.until > t + EPS && (st !== "mute" || h.muteStops)) {
+      f.chan = null;
+      if (h.use) Object.assign(h.use, { to: t, off: true });
+      fs[1 - who].dots = fs[1 - who].dots.filter((d) => !d.held);
+      f.statuses = f.statuses.filter((x) => !x[3]);
+      if (f.mode && f.mode.held) f.mode = null;
+      h.bands.forEach((b) => (b.to = Math.min(b.to, t)));
+      event(t, who, "cast", put(t_.eInterrupted, { l: h.label }));
+    }
+  }
+  const modeOf = (i, t) => (fs[i].mode && fs[i].mode.until > t + EPS ? fs[i].mode : null);
+
+  function addStatus(t, who, st, dur, label, val, held) {
+    if (purgeable(st) && has(who, "controlImmune", t)) return void event(t, who, "state", put(t_.eImmune, { l: label, s: t_.states[st] }));
+    const until = t + dur;
+    fs[who].statuses.push([st, until, val, held]);
+    if (live) {
+      if (st === "stun" || st === "freeze" || st === "mute") breakOff(t, who, st);
+    } else if (st === "stun" || st === "freeze") {
+      // a stun interrupts a cast in progress (its cooldown is already spent)
+      const c = fs[who].casting;
+      if (c) {
+        fs[who].casting = null;
+        fs[who].busyUntil = t;
+        event(t, who, "cast", put(t_.eInterrupted, { l: prep[who].items[c[0]].label }));
+      }
+    }
+    rep.bands.push({ side: who, label: t_.states[st], st, from: t, to: until });
+    event(t, who, "state", put(t_.eState, { s: t_.states[st], d: fmtNum(dur, 1), l: label }));
+  }
+
+  /** One hit from side a on the other: an ability's amount, or the primary attack when null. True when the target falls. */
+  function hit(t, a, amount, type, src, form) {
+    const b = 1 - a;
+    const label = rep.sources[a][src].label;
+    if (has(b, "invincible", t)) {
+      event(t, b, "hit", put(t_.eInvincible, { l: label }));
+      return false;
+    }
+    const ast = statsAt(a, t),
+      bst = statsAt(b, t);
+    const value = prep[a].value;
+    const primary = amount == null;
+    const mode = modeOf(a, t);
+    let base = amount,
+      ty = type || value.type,
+      bow = false;
+    if (form) {
+      base = form.base;
+      ty = form.type;
+      bow = form.bow;
+    } else if (primary) {
+      base = valBase(value, sides[a].sl, sides[a].level);
+      ty = value.type;
+      bow = !!value.bow;
+      if (mode) {
+        if (mode.damage != null) {
+          base = mode.damage;
+          bow = false;
+        }
+        if (mode.type) ty = mode.type;
+      }
+    }
+    // Artheya's bow: Power Draw from the time since the previous arrow (the first one gets the full bonus)
+    let pull = 1;
+    if (primary && bow) {
+      pull = tension(fs[a].lastPrimary == null ? Infinity : t - fs[a].lastPrimary);
+      fs[a].lastPrimary = t;
+    }
+    let v = aggregate(
+      base,
+      bst.mods.filter((m) => m.a === "taken." + ty)
+    );
+    v *= ast.get("attack." + ty);
+    if (ast.tags.has("berserk") && fs[a].share() < R.berserkBelow) v *= R.berserk;
+    if (ast.tags.has("near") && cfg.dist <= R.rangeM) v *= R.range;
+    if (ast.tags.has("far") && cfg.dist > R.rangeM) v *= R.range;
+    if (bst.tags.has("invincible")) v = 0;
+    if (primary) v *= (form ? 1 : prep[a].primaryMult) * (mode ? mode.mult : 1) * pull;
+    if (live) for (const x of fs[a].statuses) if (x[0] === "weak" && x[1] > t + EPS) v *= x[2];
+    const fb = fs[b];
+    const [sl, hl] = hitOnce(v, fb.h, fb.s, bst.shieldFirst);
+    fb.h -= hl;
+    fb.s -= sl;
+    const dealt = sl + hl;
+    rep.dealt[a] += dealt;
+    rep.sources[a][src].damage += dealt;
+    if (primary) {
+      rep.hits[a]++;
+      // life steal gives shield back to the attacker
+      if (ast.tags.has("vampirism")) {
+        const back = dealt * (attr(ast, "vamp", 0) + attr(bst, "vamp.taken", 0));
+        if (back > 0) {
+          fs[a].s = Math.min(fs[a].s + back, fs[a].maxS);
+          point(a, t);
+        }
+      }
+    }
+    point(b, t);
+    event(t, b, "hit", put(t_.eHit, { l: label, d: fmtInt(dealt), r: fmtInt(Math.max(fb.h + fb.s, 0)) }));
+    if (has(b, "deathProof", t)) {
+      if (!alive(fb.shieldFirst, fb.h, fb.s)) {
+        fb.h = Math.max(fb.h, 1);
+        fb.s = Math.max(fb.maxS * 0.19, fb.s);
+        point(b, t);
+        event(t, b, "state", t_.eDeathProof);
+      }
+      if (fb.share() < 0.05 && !has(b, "invincible", t)) addStatus(t, b, "invincible", 3, t_.states.deathProof);
+    }
+    if (!alive(fb.shieldFirst, fb.h, fb.s)) return true;
+    if (dealt > 0 && fs[a].armed.length) {
+      const armed = fs[a].armed;
+      fs[a].armed = [];
+      for (const [idx, s2] of armed) if (applyActs(t, a, prep[a].items[idx], s2, actAims)) return true;
+    }
+    return false;
+  }
+
+  function heal(t, healer, to, base, src) {
+    if (has(to, "noHeal", t) || base <= 0) return;
+    const hst = statsAt(healer, t),
+      tst = statsAt(to, t);
+    const total = Math.max(attr(tst, "heal.taken", base), 0) * attr(hst, "heal", 1);
+    const f = fs[to];
+    const toH = Math.min(Math.max(f.maxH - f.h, 0), total);
+    const toS = Math.min(Math.max(f.maxS - f.s, 0), total - toH);
+    f.h += toH;
+    f.s += toS;
+    if (toH + toS > 0) {
+      rep.healed[to] += toH + toS;
+      rep.sources[healer][src].heal += toH + toS;
+      point(to, t);
+      event(t, to, "heal", put(t_.eHeal, { l: rep.sources[healer][src].label, d: fmtInt(toH + toS) }));
+    }
+  }
+
+  /** Applies the actions of `item` (used by side i) that `pick` selects. True when the enemy falls. */
+  function applyActs(t, i, item, src, pick, missed) {
+    const j = 1 - i;
+    const held = !!(live && item.more && item.more.channel);
+    const bandsFrom = rep.bands.length;
+    if (held) fs[i].chan = { until: t + Math.max(...item.acts.filter((a) => a.do === "dot").map((a) => a.dur)), label: item.label, muteStops: !!item.more.muteStops, bands: [], use: fs[i].use };
+    if (held && fs[i].use) fs[i].use.to = fs[i].chan.until;
+    for (const a of item.acts) {
+      if (!pick(a)) continue;
+      const to = a.me ? i : j;
+      // a use that missed still does what it does to its user, and leaves its area on the ground
+      if (missed && onUse(a)) continue;
+      if (a.do === "damage") {
+        // several hits in a row: each one may land or not
+        const each = !!live && a.hits > 1 && !item.nextHit;
+        const first = a.delay > EPS ? 0 : 1;
+        for (let k = first; k < a.hits; k++) fs[i].pending.push([t + a.delay + a.every * k, a.amount, a.type, src, each]);
+        if (first === 1 && (!each || lands(i, "a", t)) && hit(t, i, a.amount, a.type, src)) return true;
+      } else if (a.do === "dot") {
+        const start = t + a.delay;
+        const band = { side: j, label: put(t_.bDot, { l: item.label }), st: null, from: start, to: start + a.dur };
+        const stay = live && a.zone && !a.homing ? (item.stay ?? null) : null;
+        if (stay != null && stay <= EPS) continue;
+        fs[j].dots.push({ dps: a.dps, type: a.type, until: start + a.dur, next: start + a.tick, tick: a.tick, src, stay, held, poison: a.poison, band, label: item.label });
+        rep.bands.push(band);
+      } else if (a.do === "heal") heal(t, i, to, a.amount, src);
+      else if (a.do === "hot") {
+        fs[to].hots.push({ hps: a.share ? a.share * (fs[to].maxH + fs[to].maxS) : a.hps, until: t + a.dur, next: t + 1, src, healer: i });
+        rep.bands.push({ side: to, label: put(t_.bHot, { l: item.label }), st: null, from: t, to: t + a.dur });
+      } else if (a.do === "shield") {
+        const f = fs[to];
+        const add = Math.min(Math.max(f.maxS - f.s, 0), a.amount);
+        f.s += add;
+        rep.sources[i][src].heal += add;
+        point(to, t);
+        event(t, to, "heal", put(t_.eShield, { l: item.label, d: fmtInt(add) }));
+      } else if (a.do === "effect") {
+        const until = t + (a.dur ?? Infinity);
+        fs[to].effects = fs[to].effects.filter((e) => e[0] !== a.fx);
+        fs[to].effects.push([a.fx, a.level, until, !!a.poison]);
+        // the states the effect brings; a band for the effect only when it is not already drawn as a state
+        let asState = a.dur != null && item.acts.some((x) => x.do === "status" && Math.abs(x.dur - a.dur) < 1e-6);
+        for (const st of K.effects[a.fx].states) {
+          asState = true;
+          if (item.acts.some((x) => x.do === "status" && x.st === st)) continue;
+          addStatus(t, to, st, a.dur ?? cfg.maxTime, item.label);
+        }
+        if (a.dur != null && !asState) rep.bands.push({ side: to, label: item.label, st: null, from: t, to: until });
+      } else if (a.do === "status") {
+        const dur = live && !a.me && item.more && item.more.zoneStates && item.stay != null ? Math.min(a.dur, item.stay) : a.dur;
+        if (dur > EPS) addStatus(t, to, a.st, dur, item.label, a.val, held && a.me);
+      } else if (a.do === "mode") {
+        fs[i].mode = { until: t + a.dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held };
+        rep.bands.push({ side: i, label: item.label, st: null, from: t, to: t + a.dur });
+        if (a.interval != null) fs[i].nextPrimary = Math.min(fs[i].nextPrimary, t + a.interval);
+      } else if (a.do === "cleanse") cleanse(t, to, item.label);
+    }
+    if (held && fs[i].chan) fs[i].chan.bands = rep.bands.slice(bandsFrom).filter((b) => b.side === i || !b.st);
+    return false;
+  }
+
+  /** The part of an ability that its one roll decides (areas and volleys have their own ways). */
+  const onUse = (a) => actAims(a) && !(a.do === "dot" && a.zone) && !(a.do === "damage" && a.hits > 1);
+
+  function cleanse(t, to, label) {
+    const f = fs[to];
+    f.statuses = f.statuses.filter((s) => !purgeable(s[0]));
+    if (live) {
+      f.dots.forEach((d) => d.poison && (d.band.to = Math.min(d.band.to, t)));
+      f.dots = f.dots.filter((d) => !d.poison);
+      f.effects = f.effects.filter((e) => !e[3]);
+    }
+    event(t, to, "state", put(t_.eCleanse, { l: label }));
+  }
+
+  /** The use of item idx of side i lands. True when the enemy falls. */
+  function land(t, i, idx, arrived) {
+    const item = prep[i].items[idx];
+    const src = fs[i].itemSrc[idx];
+    if (live) {
+      // a wave on the ground takes its time to get to the rival
+      if (!arrived && item.more && item.more.wave) {
+        fs[i].flying.push([t + cfg.dist / lv(item.more.wave, item.sl), idx]);
+        return false;
+      }
+      if (item.feet) {
+        // everyone in the blast: its user gets rid of the control states and is immune for a moment, the rival slows down
+        const near = cfg.dist <= item.feet.radius;
+        if (item.feet.me || near) {
+          cleanse(t, i, item.label);
+          addStatus(t, i, "controlImmune", item.feet.immune, item.label);
+        }
+        if (item.feet.me && !near) return false;
+      }
+      if (!item.nextHit) {
+        const missed = !item.sure && !(item.feet && item.feet.me) && item.acts.some(onUse) && !lands(i, "a", t);
+        if (missed) {
+          event(t, i, "cast", put(t_.eMissed, { l: item.label }));
+          rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
+        }
+        return applyActs(t, i, item, src, () => true, missed);
+      }
+    }
+    if (item.nextHit) {
+      const fell = applyActs(t, i, item, src, (a) => !actAims(a));
+      fs[i].armed.push([idx, src]);
+      event(t, i, "info", put(t_.eWaits, { l: item.label }));
+      return fell;
+    }
+    return applyActs(t, i, item, src, () => true);
+  }
+
+  /** Is fighter i in a state (or a group of them) now? */
+  function inState(i, st, t) {
+    if (st === "cantAct") return controlled(i, t);
+    if (st === "still") return still(i, t);
+    if (st === "poison") return fs[i].dots.some((d) => d.poison && d.until > t + EPS);
+    return has(i, st, t);
+  }
+
+  /** Is the use u (an ability of side j) one of those a condition talks about? */
+  const isUse = (j, u, a) => a === "any" || (a === "control" ? prep[j].items[u.idx].hard : prep[j].items[u.idx].key === a);
+  /** When a protection goes out so that it is on when the use u lands. */
+  const guardAt = (it, u) => Math.max(u.at + rules.react, u.land - it.cast - Math.min(it.guard / 2, 0.2));
+
+  function holds(t, i, it, c) {
+    const j = 1 - i;
+    switch (c.k) {
+      case "foeUses":
+        for (const u of fs[j].log) {
+          if (!isUse(j, u, c.a)) continue;
+          if (it.guard > 0 && !u.off) {
+            if (t < guardAt(it, u) - EPS) continue;
+            if (t + it.cast <= u.land + EPS) return true;
+          }
+          // the moment is gone: a protection of an instant is kept for the next time
+          if (it.feet && it.feet.me) continue;
+          if (t >= u.at + rules.react - EPS && t <= u.at + c.s + EPS) return true;
+        }
+        return false;
+      case "foeCd": {
+        const n = prep[j].items.findIndex((x) => x.key === c.a);
+        return n >= 0 && fs[j].ready[n] > t + EPS;
+      }
+      case "foeHas":
+        return inState(j, c.st, t) !== !!c.not;
+      case "meHas":
+        return inState(i, c.st, t) !== !!c.not;
+      case "meUsed":
+        return fs[i].log.some((u) => isUse(i, u, c.a) && prep[i].items[u.idx] !== it && t <= u.at + c.s + EPS);
+      case "meHp":
+      case "foeHp": {
+        const p = fs[c.k === "meHp" ? i : j].share() * 100;
+        return c.op === "<" ? p < c.v : p > c.v;
+      }
+      case "time":
+        return c.op === "<" ? t < c.v - EPS : t >= c.v - EPS;
+      case "dist":
+        return c.op === "<" ? cfg.dist <= c.v : cfg.dist >= c.v;
+    }
+    return true;
+  }
+
+  /** Side j starts to use its ability idx: the rival may have something waiting for it. */
+  function noteUse(t, j, idx) {
+    const i = 1 - j;
+    const it = prep[j].items[idx];
+    const u = { idx, at: t, land: t + it.cast + (it.more && it.more.wave ? cfg.dist / lv(it.more.wave, it.sl) : 0), off: false };
+    fs[j].log.push(u);
+    prep[i].items.forEach((x, n) => {
+      if (!x.when.some((g) => g.some((c) => c.k === "foeUses" && isUse(j, u, c.a)))) return;
+      fs[i].wake.push(t + rules.react);
+      if (x.guard > 0) fs[i].wake.push(guardAt(x, u));
+      if (x.feet && x.feet.me && fs[i].ready[n] <= t + EPS) {
+        if (guardAt(x, u) + x.cast > u.land + EPS) event(t, i, "info", put(t_.eTooLate, { l: x.label, x: it.label }));
+        else if (fs[i].busyUntil + x.cast > u.land + EPS) event(t, i, "info", put(t_.eBusy, { l: x.label, x: it.label }));
+      }
+    });
+  }
+
+  /** The form of the primary attack fighter i uses now: the one furthest behind its share of the time, among those
+   *  that reach the rival and have shots ready. Returns the form, or the second to look again. */
+  function pickForm(t, i) {
+    const f = fs[i];
+    const forms = prep[i].forms;
+    const special = forms.find((x) => x.first && x.inReach);
+    if (special && f.procAt <= t + EPS && !controlled(1 - i, t) && !has(1 - i, "controlImmune", t) && !has(1 - i, "invincible", t)) return special;
+    let again = special ? Math.max(f.procAt, t + 0.25) : Infinity;
+    const order = forms.filter((x) => x.weight > 0 && x.inReach).sort((a, b) => f.spent[a.k] / a.weight - f.spent[b.k] / b.weight);
+    for (const x of order) {
+      if (!x.energy) return x;
+      const [cost, regen] = x.energy;
+      const bar = f.bar[x.k];
+      bar[0] = Math.min(1, bar[0] + regen * (t - bar[1]));
+      bar[1] = t;
+      const need = cost * x.fire;
+      if (bar[0] + 1e-9 >= need) return x;
+      again = Math.min(again, t + Math.max((need - bar[0]) / Math.max(regen, 1e-6), 0.01));
+    }
+    return again;
+  }
+
+  /** One primary attack of side i, in one of its forms or with a weapon mode on. True when the enemy falls. */
+  function shoot(t, i, form, src) {
+    if (!lands(i, "p", t)) {
+      rep.missed[i]++;
+      const s = rep.sources[i][src];
+      s.miss = (s.miss || 0) + 1;
+      event(t, i, "hit", put(t_.eMissed, { l: s.label }));
+      return false;
+    }
+    if (hit(t, i, null, null, src, form)) return true;
+    if (form && form.procs.length && fs[i].procAt <= t + EPS) {
+      fs[i].procAt = t + form.procEvery;
+      for (const a of form.procs) addStatus(t, 1 - i, a.st, a.dur, rep.sources[i][src].label, a.val);
+    }
+    return false;
+  }
+
+  function castable(t, i, idx) {
+    const f = fs[i],
+      it = prep[i].items[idx];
+    if (f.ready[idx] > t + EPS || f.casting || f.busyUntil > t + EPS) return false;
+    if (controlled(i, t) || has(i, "mute", t)) return false;
+    if (it.low != null && f.share() >= it.low) return false;
+    if (live && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
+    if (it.aims && has(1 - i, "invisible", t)) return false;
+    // an ability in course that locks the weapon (artillery, Static Storm): no other weapon mode until it ends
+    if (f.mode && f.mode.until > t + EPS && f.mode.mult <= 0 && it.acts.some((a) => a.do === "mode")) return false;
+    if (has(i, "root", t) && (it.mobility || (it.range != null && it.range < cfg.dist))) return false;
+    return true;
+  }
+
+  function finish(winner, t) {
+    rep.winner = winner;
+    rep.time = t;
+    for (const b of rep.bands) b.to = Math.min(b.to, t);
+    if (winner != null) event(t, 1 - winner, "death", put(t_.eFell, { l: names[1 - winner] }));
+    for (let i = 0; i < 2; i++) rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+    rep.notes = [...new Set(rep.notes)].sort();
+    return rep;
+  }
+
+  /** Side `killer` brought the other down at t: a death card may still take the killer along. */
+  function end(killer, t) {
+    const dead = 1 - killer;
+    const card = K.oblivion.card;
+    const mult = oblivionMult(cfg.dist);
+    if (sides[dead].cards.some(([k, q]) => k === card && q > 0) && CARD[card] && mult > 0) {
+      const src = rep.sources[dead].push({ label: nm(CARD[card].name), uses: 1, damage: 0, heal: 0 }) - 1;
+      if (hit(t, dead, K.oblivion.damage * mult, null, src)) {
+        rep.both = true;
+        event(t, dead, "death", put(t_.eFell, { l: names[dead] }));
+        return finish(null, t);
+      }
+    }
+    return finish(killer, t);
+  }
+
+  // conditions on the fight's clock
+  if (live) prep.forEach((p, i) => p.items.forEach((it) => it.when.forEach((g) => g.forEach((c) => c.k === "time" && c.op === ">" && fs[i].wake.push(c.v)))));
+
+  let t = 0;
+  for (let guard = 0; guard < 400000 && t <= cfg.maxTime + EPS; guard++) {
+    // 1. uses landing, later hits, damage and healing over time, things running out
+    for (const i of order) {
+      const f = fs[i];
+      if (f.casting && f.casting[1] <= t + EPS) {
+        const idx = f.casting[0];
+        f.casting = null;
+        if (land(t, i, idx)) return end(i, t);
+      }
+      if (live && f.flying.length) {
+        const here = f.flying.filter((x) => x[0] <= t + EPS);
+        f.flying = f.flying.filter((x) => x[0] > t + EPS);
+        for (const [, idx] of here) if (land(t, i, idx, true)) return end(i, t);
+      }
+      const due = f.pending.filter((p) => p[0] <= t + EPS);
+      f.pending = f.pending.filter((p) => p[0] > t + EPS);
+      for (const [, amount, type, src, each] of due) if ((!each || lands(i, "a", t)) && hit(t, i, amount, type, src)) return end(i, t);
+      // damage over time standing on side i, dealt by the other side
+      const ticks = [];
+      for (const d of f.dots) {
+        while (d.next <= t + EPS && d.next <= d.until + EPS) {
+          let secs = d.tick;
+          // an area on the ground: the rival walks out after some seconds, unless something holds it there
+          if (d.stay != null && !still(i, d.next - d.tick)) {
+            secs = Math.min(d.tick, d.stay);
+            d.stay -= secs;
+            if (d.stay <= EPS) {
+              const out = d.next - d.tick + secs;
+              if (d.until > out + EPS) event(t, i, "state", put(t_.eLeaves, { l: d.label }));
+              d.until = Math.min(d.until, d.next);
+              d.band.to = Math.min(d.band.to, out);
+            }
+          }
+          ticks.push([d.dps * secs, d.type, d.src]);
+          d.next += d.tick;
+        }
+      }
+      f.dots = f.dots.filter((d) => d.next <= d.until + EPS);
+      for (const [amount, type, src] of ticks) if (hit(t, 1 - i, amount, type, src)) return end(1 - i, t);
+      const heals = [];
+      for (const h of f.hots) {
+        while (h.next <= t + EPS && h.next <= h.until + EPS) {
+          heals.push([h.hps, h.src, h.healer]);
+          h.next += 1;
+        }
+      }
+      f.hots = f.hots.filter((h) => h.next <= h.until + EPS);
+      for (const [amount, src, healer] of heals) heal(t, healer, i, amount, src);
+      f.statuses = f.statuses.filter((s) => s[1] > t + EPS);
+      f.effects = f.effects.filter((e) => e[2] > t + EPS);
+      if (f.mode && f.mode.until <= t + EPS) f.mode = null;
+    }
+    // 2. what each side does now: the first ability of its plan that can go out, then the primary attack
+    for (const i of order) {
+      const f = fs[i];
+      for (let idx = 0; idx < prep[i].items.length; idx++) {
+        if (!castable(t, i, idx)) continue;
+        const it = prep[i].items[idx];
+        f.ready[idx] = it.cooldown != null ? t + it.cooldown : Infinity;
+        f.busyUntil = t + it.cast;
+        f.casting = [idx, t + it.cast];
+        rep.sources[i][f.itemSrc[idx]].uses++;
+        // how long this use keeps the fighter busy: a stun may cut it, a held ability goes on after going out
+        f.use = { key: it.key, label: it.label, to: t + it.cast, off: false };
+        event(t, i, "cast", put(t_.eUses, { l: it.label }), f.use);
+        if (live) noteUse(t, i, idx);
+        // aiming at the enemy breaks one's own invisibility
+        if (it.aims) f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+        if (it.cast <= EPS) {
+          f.casting = null;
+          if (land(t, i, idx)) return end(i, t);
+        }
+        break;
+      }
+      const mode = modeOf(i, t);
+      const channel = !!mode && mode.mult <= 0;
+      const canFire = !channel && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && !has(1 - i, "invisible", t);
+      if (!canFire) continue;
+      const own = !(mode && mode.interval != null);
+      if (live && own && !(mode && mode.damage != null)) {
+        const x = pickForm(t, i);
+        if (typeof x === "number") {
+          f.nextPrimary = x;
+          continue;
+        }
+        if (x.energy) f.bar[x.k][0] -= x.energy[0] * x.fire;
+        f.spent[x.k] += x.fire;
+        f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+        f.nextPrimary = t + x.fire;
+        rep.sources[i][f.formSrc[x.k]].uses++;
+        if (shoot(t, i, x, f.formSrc[x.k])) return end(i, t);
+        continue;
+      }
+      if (prep[i].energy && own) {
+        const [cost, regen] = prep[i].energy;
+        f.energy = Math.min(1, f.energy + regen * (t - f.energyT));
+        f.energyT = t;
+        const need = cost * prep[i].fire;
+        if (f.energy + 1e-9 < need) {
+          f.nextPrimary = t + Math.max((need - f.energy) / Math.max(regen, 1e-6), 0.01);
+          continue;
+        }
+        f.energy -= need;
+      }
+      f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+      f.nextPrimary = t + (own ? prep[i].fire : Math.max(mode.interval, 0.03));
+      rep.sources[i][0].uses++;
+      if (live ? shoot(t, i, null, 0) : hit(t, i, null, null, 0)) return end(i, t);
+    }
+    // 3. the next moment something can happen
+    let next = Infinity;
+    for (const f of fs) {
+      const c = [f.nextPrimary, f.busyUntil, ...f.ready, ...f.pending.map((p) => p[0]), ...f.dots.map((d) => d.next), ...f.hots.map((h) => h.next), ...f.statuses.map((s) => s[1]), ...f.effects.map((e) => e[2])];
+      if (f.casting) c.push(f.casting[1]);
+      if (f.mode) c.push(f.mode.until);
+      if (live) {
+        for (const x of f.flying) c.push(x[0]);
+        if (f.wake.length) {
+          f.wake = f.wake.filter((x) => x > t + EPS);
+          c.push(...f.wake);
+        }
+      }
+      for (const x of c) if (x > t + EPS && x < next) next = x;
+    }
+    if (!isFinite(next)) break;
+    t = next;
+  }
+  return finish(null, Math.min(t, cfg.maxTime));
+}
+
+/** Many fights with the same settings: how often each side wins, how long it takes, and a typical one in full.
+ *  With nothing left to chance a single fight says it all (or two, when it matters who is faster by a hair).
+ *  list = every fight: {seed, winner, time, left: [share of health + shield each one ends with]}; who fell has
+ *  nothing left, even with a shield that doesn't cover the body (Mars). */
+function manyFights(sides, cfg, rules, count) {
+  const shared = {};
+  const run = (seed, quiet) => simulate(sides, Object.assign({}, cfg, { web: true, live: { rules, seed, quiet, shared } }));
+  const brief = (seed) => {
+    const r = run(seed, true);
+    return { seed, winner: r.winner, time: r.time, left: [0, 1].map((i) => (r.both || r.winner === 1 - i ? 0 : r.series[i][r.series[i].length - 1][1] / r.maxPool[i])), rolled: r.rolled };
+  };
+  let list = [brief(1), brief(2)];
+  if (list[0].rolled || list[1].rolled) for (let seed = 3; seed <= count; seed++) list.push(brief(seed));
+  else if (list[0].winner === list[1].winner && Math.abs(list[0].time - list[1].time) < EPS) list = [list[0]];
+  const wins = [0, 1].map((i) => list.filter((r) => r.winner === i).length);
+  const none = list.length - wins[0] - wins[1];
+  // the typical fight: the most common outcome, at its middle length
+  const top = wins[0] >= wins[1] && wins[0] >= none ? 0 : wins[1] >= none ? 1 : null;
+  const lengths = (w) => list.filter((r) => r.winner === w).sort((a, b) => a.time - b.time);
+  const part = (rs, q) => rs[Math.floor((rs.length - 1) * q)];
+  const times = [0, 1].map((i) => (wins[i] ? [0.1, 0.5, 0.9].map((q) => part(lengths(i), q).time) : null));
+  return { count: list.length, wins, none, times, list, typical: part(lengths(top), 0.5).seed, show: (seed) => run(seed, false) };
+}
+
+/** The fights of a list that interest: who = "all", 0, 1 or "none" (nobody fell); by = "seed", "fast", "slow" or
+ *  "close" (the winner ended with the least). */
+function pickFights(list, who, by) {
+  const out = list.filter((r) => who === "all" || (who === "none" ? r.winner == null : r.winner === who));
+  const edge = (r) => (r.winner == null ? Math.abs(r.left[0] - r.left[1]) : r.left[r.winner]);
+  const sorts = { seed: (a, b) => a.seed - b.seed, fast: (a, b) => a.time - b.time, slow: (a, b) => b.time - a.time, close: (a, b) => edge(a) - edge(b) };
+  return out.sort((a, b) => (sorts[by] || sorts.seed)(a, b) || a.seed - b.seed);
+}
+
+// ------------------------------------------------------------------ kits of cards
+
+/** Cards a fight between two has no use for: creeps, towers, credits, the way back to base, jumps… The blast of
+ *  Oblivion and the level difference of Underdog count in a fight but are no advice for one. */
+const NOT_FOR_DUEL = ["siege-protocol", "guardian-matrix", "necromancy", "farm-booster", "phoenix-stone", "shield-patch", "homeward-rune", "oblivion", "wisdom-glyph", "fortune-rune", "pathfinder-s-eye", "crystal-magnet", "jump-boost", "underdog"];
+
+const WARD = { energy: "energy-ward", explosive: "blast-guard", arcane: "arcane-veil" };
+const times = (k, n) => Array(n).fill(k);
+
+/** The order of purchase of each kit for a hero against a rival: [key, cards]. "game" is the hero's own list in the
+ *  game's automatic shop; "sim" is the order that did best in fights against everyone; the others follow one idea. */
+function kitOrders(hero, rival, dist) {
+  const own = ((window.SV_BUILDS || {}).heroes || {})[hero] || {};
+  // each of the two range cards works on its side of 10 m only
+  const near = dist <= R.rangeM;
+  const range = near ? "near-attack-inc" : "dist-attack-inc";
+  const fit = (list) => list.map((k) => (k === "near-attack-inc" || k === "dist-attack-inc" ? range : k));
+  const type = HERO[rival].values[mainRow(HERO[rival]).value].type;
+  const out = [];
+  if (own.game) out.push(["game", own.game]);
+  if (own.sim) out.push(["sim", fit(own.sim)]);
+  out.push(["attack", [range, ...times("fury-glyph", 5), "vampirism", "overcharge", "berserk"]]);
+  out.push(["defense", [...times("omni-ward", 5), ...times(WARD[type] || "omni-ward", 5), "shield-extender", "last-stand", "null-field"]]);
+  out.push(["active", ["null-field", "overcharge", "pinpoint-shock", range, ...times("fury-glyph", 5)]]);
+  return out;
+}
+
+/** The kits a fighter tries: bought with the same credits, without repeated ones, plus the cards it has now. */
+function kitsFor(side, rival, dist, credits) {
+  const list = kitOrders(side.hero, rival, dist).map(([key, order]) => ({ key, cards: buyCards(order, credits) }));
+  if (side.cards.length) list.unshift({ key: "mine", cards: side.cards.map((c) => c.slice()) });
+  const seen = new Set();
+  return list
+    .filter((k) => {
+      const id = JSON.stringify(k.cards.slice().sort());
+      return k.cards.length && !seen.has(id) && seen.add(id);
+    })
+    .map((k) => Object.assign(k, { price: priceOf(k.cards) }));
+}
+
+/** A fighter with another kit: all the rest as it is; the cards it already had keep their place in the strategy. */
+const withCards = (side, cards) => syncPlan(Object.assign(JSON.parse(JSON.stringify(side)), { cards: cards.map((c) => c.slice()) }));
+
+/** The rival with the kit of a column. Another hero in its place has the same level and aim, and its usual strategy. */
+const kitRival = (side, c) => (c.hero === side.hero ? withCards(side, c.cards) : syncPlan({ hero: c.hero, level: side.level, sl: side.sl, hp: side.hp, acc: Object.assign({}, side.acc), cards: c.cards.map((x) => x.slice()), mast: [null, null, null], plan: [] }));
+
+/** Fights of every kit of side 0 against every kit of side 1 (or, with `all`, against every hero carrying the game's
+ *  own list). opts.extra = other kits of side 0 to try: [{key, label, cards}]. Yields how much is done (0–1) as it goes; returns {rows, cols, win: [[{a, b, none}]], count}, in % . */
+function* kitFights(sides, cfg, rules, opts) {
+  const rows = (opts.extra || []).map((k) => Object.assign(k, { price: priceOf(k.cards) })).concat(kitsFor(sides[0], sides[1].hero, cfg.dist, opts.credits));
+  const cols = opts.all
+    ? D.heroes.filter((h) => h.key !== sides[0].hero).map((h) => {
+        const kit = kitsFor(Object.assign({}, sides[1], { hero: h.key, cards: [] }), sides[0].hero, cfg.dist, opts.credits)[0];
+        return Object.assign(kit, { hero: h.key });
+      })
+    : kitsFor(sides[1], sides[0].hero, cfg.dist, opts.credits).map((k) => Object.assign(k, { hero: sides[1].hero }));
+  const win = [];
+  let done = 0;
+  for (const r of rows) {
+    const line = [];
+    for (const c of cols) {
+      const f = manyFights([specOf(withCards(sides[0], r.cards)), specOf(kitRival(sides[1], c))], cfg, rules, opts.count);
+      line.push({ a: (f.wins[0] / f.count) * 100, b: (f.wins[1] / f.count) * 100, none: (f.none / f.count) * 100 });
+      yield ++done / (rows.length * cols.length);
+    }
+    win.push(line);
+  }
+  const mean = (l, k) => l.reduce((a, x) => a + x[k], 0) / l.length;
+  rows.forEach((r, i) => (r.mean = mean(win[i], "a")));
+  cols.forEach((c, j) => (c.mean = mean(win.map((l) => l[j]), "b")));
+  return { hero: sides[0].hero, rows, cols, win, count: opts.count, all: !!opts.all, credits: opts.credits, sides: JSON.stringify(sides) };
+}
+
+// ------------------------------------------------------------------ the duel on screen
+
+const DUEL_DEFAULTS = { dist: 8, maxTime: 120, abil: true, filter: [true, true, true, false], rules: RULES, credits: 14000, v: 2 };
+
+let DS = null;
+
+/** A duel that comes from outside (a link, an agent), made safe: only heroes, cards, masteries and conditions that
+ *  exist, and numbers within their limits. null when there is no duel in it. */
+function cleanDuel(raw) {
+  const own = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+  const num = (v, a, b, d) => (typeof v === "number" && isFinite(v) ? clamp(v, a, b) : d);
+  const whole = (v, a, b, d) => Math.round(num(v, a, b, d));
+  const list = (v, most) => (Array.isArray(v) ? v.slice(0, most) : []);
+  const isUse = (a) => typeof a === "string" && (/^s\d$/.test(a) || (a.startsWith("c:") && own(K.cards, a.slice(2))));
+  const condition = (c) => {
+    if (!c || !own(CONDS, c.k)) return null;
+    const usual = CONDS[c.k];
+    const out = { k: c.k };
+    if ("a" in usual) {
+      if (!isUse(c.a) && !(c.k === "foeUses" && (c.a === "any" || c.a === "control"))) return null;
+      out.a = c.a;
+    }
+    if ("st" in usual) {
+      if (!own(DTEXT.en.sts, c.st)) return null;
+      out.st = c.st;
+      out.not = c.not === true;
+    }
+    if ("op" in usual) out.op = c.op === "<" || c.op === ">" ? c.op : usual.op;
+    if ("s" in usual) out.s = num(c.s, 0, 300, usual.s);
+    if ("v" in usual) out.v = num(c.v, 0, c.k === "meHp" || c.k === "foeHp" ? 100 : 300, usual.v);
+    return out;
+  };
+  if (!raw || !Array.isArray(raw.sides) || raw.sides.length !== 2 || !raw.sides.every((s) => s && own(HERO, s.hero))) return null;
+  const sides = raw.sides.map((s) => {
+    const cards = [];
+    for (const c of list(s.cards, 60)) if (Array.isArray(c) && own(CARD, c[0]) && !cards.some((x) => x[0] === c[0])) cards.push([c[0], whole(c[1], 1, CARD[c[0]].maxQ, 1)]);
+    const plan = [];
+    for (const p of list(s.plan, 40)) {
+      if (!p || !isUse(p.key) || plan.some((x) => x.key === p.key)) continue;
+      const one = { key: p.key, on: p.on !== false, when: list(p.when, 12).map((g) => list(g, 12).map(condition).filter(Boolean)).filter((g) => g.length) };
+      if (p.aim === "me" || p.aim === "foe") one.aim = p.aim;
+      if (typeof p.stay === "number") one.stay = num(p.stay, 0, 60, 2);
+      plan.push(one);
+    }
+    const acc = s.acc || {};
+    const reach = {};
+    for (const k of ["0", "1", "2", "3"]) if (s.reach && own(s.reach, k)) reach[k] = s.reach[k] === null ? null : num(s.reach[k], 0, 60, null);
+    const side = { hero: s.hero, level: whole(s.level, 1, D.maxLevel, 10), sl: whole(s.sl, 1, 5, 3), hp: num(s.hp, 1, 100, 100), cards, mast: [0, 1, 2].map((k) => (s.mast && (s.mast[k] === 0 || s.mast[k] === 1) ? s.mast[k] : null)), plan, acc: { p: num(acc.p, 0, 100, ACC.p), a: num(acc.a, 0, 100, ACC.a) }, reach, proc: s.proc !== false };
+    if (typeof s.mix === "number") side.mix = num(s.mix, 0, 100, 0);
+    return syncPlan(side);
+  });
+  const rules = {};
+  for (const k of Object.keys(RULES)) rules[k] = num(raw.rules && raw.rules[k], 0, k === "react" ? 3 : 100, RULES[k]);
+  const out = { sides, dist: num(raw.dist, 0, 60, DUEL_DEFAULTS.dist), maxTime: num(raw.maxTime, 20, 300, DUEL_DEFAULTS.maxTime), abil: raw.abil !== false, rules, v: 2 };
+  const seed = whole(raw.seed, 0, COUNT, 0);
+  if (seed) out.seed = seed;
+  return out;
+}
+
+/** The same duel without what is already the usual choice, to fit in a link. cleanDuel puts it back. */
+function packDuel(d) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const sides = d.sides.map((s) => {
+    const usual = syncPlan({ hero: s.hero, cards: s.cards, plan: [] });
+    const out = { hero: s.hero, level: s.level, sl: s.sl };
+    if (s.hp !== 100) out.hp = s.hp;
+    if (s.cards.length) out.cards = s.cards;
+    if (s.mast.some((x) => x != null)) out.mast = s.mast;
+    for (const k of ["plan", "acc", "mix", "reach", "proc"]) if (!same(s[k], usual[k])) out[k] = s[k];
+    return out;
+  });
+  const out = { sides, dist: d.dist };
+  if (d.maxTime !== DUEL_DEFAULTS.maxTime) out.maxTime = d.maxTime;
+  if (!d.abil) out.abil = false;
+  if (!same(d.rules, RULES)) out.rules = d.rules;
+  if (d.seed) out.seed = d.seed;
+  return out;
+}
+
+const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan, acc: s.acc, mix: s.mix, reach: s.reach, proc: s.proc });
+
+let REP = null;
+
+const LIVE = () => ({ dist: DS.dist, abilities: true, web: true, live: { rules: DS.rules } });
+
+let FIGHTS = null;
+
+let SEED = 1;
+
+const COUNT = 300;
+
+const sideNames = () => DS.sides.map((s, i) => nm(HERO[s.hero].name) + (DS.sides[0].hero === DS.sides[1].hero ? ` (${"AB"[i]})` : ""));
+// ------------------------------------------------------------------ a duel in words
+
+const pct = (f) => {
+  const p = (f - 1) * 100;
+  return (p >= 0 ? "+" : "−") + fmtNum(Math.abs(p), 1) + "%";
+};
+
+const signed = (v, d = 2) => (v >= 0 ? "+" : "−") + fmtNum(Math.abs(v), d);
+
+/** What an effect changes on whoever has it, at a level: ["damage taken −20%", …]. */
+function fxLines(fxi, level) {
+  const t = X();
+  const e = K.effects[fxi];
+  const groups = new Map();
+  for (const m of e.mods) {
+    const v = Array.isArray(m.v) ? m.v[clamp(level, 1, m.v.length) - 1] : m.v;
+    if (m.op === "add" ? Math.abs(v) < 1e-9 : m.op !== "set" && (Math.abs(v - 1) < 1e-9 || v === 0)) continue;
+    const [kind, type] = m.a.startsWith("taken.") || m.a.startsWith("attack.") ? m.a.split(".") : [m.a, null];
+    const how = m.op === "add" ? (kind.startsWith("vamp") ? pct(1 + v) : signed(v, 0)) : m.op === "mul" ? pct(v) : m.op === "div" ? pct(1 / v) : "= " + fmtNum(v, 2);
+    const key = kind + "|" + how;
+    if (!groups.has(key)) groups.set(key, { kind, how, types: [] });
+    if (type) groups.get(key).types.push(type);
+  }
+  const names = { hp: t.aHp, shield: t.aShield, heal: t.aHeal, "heal.taken": t.aHealTaken, vamp: t.aVamp, "vamp.taken": t.aVamp };
+  const out = [];
+  for (const g of groups.values()) {
+    if (g.kind === "taken" || g.kind === "attack") {
+      const all = g.types.length >= Object.keys(D.types).length;
+      const [plain, typed] = g.kind === "taken" ? [t.aTaken, t.aTakenT] : [t.aAttack, t.aAttackT];
+      if (all) out.push(`${plain} ${g.how}`);
+      else for (const ty of g.types) out.push(`${put(typed, { t: nm(D.types[ty].name).toLowerCase() })} ${g.how}`);
+    } else out.push(`${names[g.kind] || g.kind} ${g.how}`);
+  }
+  return out;
+}
+
+/** Short chips that say what a prepared kit does: [text, colour]. */
+function kitChips(p) {
+  const t = X();
+  const secs = (d) => (d == null || !isFinite(d) ? "" : ` ${fmtNum(d, 1)} s`);
+  const lasts = (d) => (d == null || !isFinite(d) ? "" : put(t.cFor, { x: fmtNum(d, 1) }));
+  const out = [];
+  for (const a of p.acts) {
+    const who = a.me === false && a.do !== "damage" && a.do !== "dot" ? t.onRival : "";
+    if (a.do === "damage") out.push([a.hits > 1 ? put(t.cDmgN, { v: fmtInt(a.amount), n: a.hits }) : put(t.cDmg, { v: fmtInt(a.amount) }), "#f05078"]);
+    else if (a.do === "dot") out.push([put(t.cDps, { v: fmtInt(a.dps) }) + lasts(a.dur), "#f05078"]);
+    else if (a.do === "heal") out.push([put(t.cHeal, { v: fmtInt(a.amount) }) + who, "#50dc8c"]);
+    else if (a.do === "hot" && a.share) out.push([put(t.cShare, { v: fmtNum(a.share * 100, 1) }) + lasts(a.dur), "#50dc8c"]);
+    else if (a.do === "status" && a.st === "weak") out.push([put(t.cWeak, { v: pct(a.val) }) + secs(a.dur), STATE_HEX.weak]);
+    else if (a.do === "hot") out.push([put(t.cHot, { v: fmtInt(a.hps) }) + lasts(a.dur) + who, "#50dc8c"]);
+    else if (a.do === "shield") out.push([put(t.cShield, { v: fmtInt(a.amount) }) + who, "#50aaff"]);
+    else if (a.do === "status") out.push([t.states[a.st] + secs(a.dur), STATE_HEX[a.st]]);
+    else if (a.do === "cleanse") out.push([t.cCleanse, STATE_HEX.controlImmune]);
+    else if (a.do === "mode" && a.mult <= 0) out.push([t.cLocked + lasts(a.dur), "#98a1bf"]);
+    else if (a.do === "mode") out.push([(a.interval != null ? put(t.cModeFast, { x: fmtNum(a.interval, 2) }) : t.cMode) + (a.mult !== 1 && a.damage == null ? ` ×${fmtNum(a.mult, 2)}` : "") + lasts(a.dur), "#f3c55f"]);
+    else if (a.do === "effect") {
+      const e = K.effects[a.fx];
+      // a state the kit also gives by itself is shown once
+      for (const st of e.states) if (!p.acts.some((x) => x.do === "status" && x.st === st)) out.push([t.states[st] + secs(a.dur) + who, STATE_HEX[st]]);
+      for (const line of fxLines(a.fx, a.level)) out.push([line + secs(a.dur) + (a.me ? "" : t.onRival), "#a99cff"]);
+    }
+  }
+  if (p.more && p.more.feet) out.push([t.cCleanse, STATE_HEX.controlImmune], [t.states.controlImmune + secs(lv(p.more.feet.immune, p.sl)), STATE_HEX.controlImmune], [put(t.cRadius, { v: fmtNum(lv(p.more.feet.radius, p.sl), 1) }), "#98a1bf"]);
+  if (p.nextHit && out.length) out.push([t.onNext, "#98a1bf"]);
+  return out;
+}
+
+/** What a mastery changes in the duel, in words. */
+function masteryLines(side, tier, opt) {
+  const t = X();
+  const hk = K.heroes[side.hero];
+  const hero = HERO[side.hero];
+  const out = [];
+  const skill = (i) => (hk.skills[i] ? nm(hk.skills[i].name) : "#" + (i + 1));
+  for (const c of (hk.masteries[tier] || [])[opt] || []) {
+    if (c.c === "interval") out.push(put(c.v <= 1 ? t.mFaster : t.mSlower, { p: fmtNum(Math.abs(1 / c.v - 1) * 100, 0) }));
+    else if (c.c === "primary") out.push(put(t.mPrimary, { v: fmtNum(c.v, 2) }));
+    else if (c.c === "effect") {
+      const lines = fxLines(c.fx, 1);
+      if (lines.length) out.push(`${t.mPassive}: ${lines.join(", ")}`);
+    } else if (c.c === "add") {
+      const a = resolve(c.act, side.sl, side.level, hero, true);
+      const chips = a ? kitChips({ acts: [a] }) : [];
+      if (chips.length) out.push(`${skill(c.slot)}: ${t.mGains} ${chips.map((x) => x[0]).join(", ")}`);
+    } else if (c.c === "skill") {
+      const f = c.field;
+      let text = null;
+      if (f === "range_add") text = c.v == null ? t.mNoRange : put(t.mRange, { v: signed(c.v, 1) });
+      else if (c.v == null) text = null;
+      else if (f === "cooldown_add") text = put(t.mCooldown, { v: signed(c.v, 2) });
+      else if (f === "cooldown_mult") text = put(t.mCooldownX, { v: fmtNum(c.v, 2) });
+      else if (f === "cast_time_add") text = put(t.mCast, { v: signed(c.v, 2) });
+      else if (f === "damage_mult") text = c.v === 0 ? t.mSwap : put(t.mDamage, { v: fmtNum(c.v, 2) });
+      else if (f === "duration_add") text = put(t.mDuration, { v: signed(c.v, 2) });
+      else if (f === "duration_mult") text = put(t.mDurationX, { v: fmtNum(c.v, 2) });
+      if (text) out.push(`${skill(c.slot)}: ${text}`);
+    }
+  }
+  return out;
+}
+
+const fmtPlain = (v) => String(Math.round(v * 100) / 100);
+
+/** The abilities of a side a condition can name: [key, name]. */
+function namedUses(i, except) {
+  const side = DS.sides[i];
+  return side.plan
+    .filter((p) => p.key !== except)
+    .map((p) => [p, kitOfKey(side, p.key)])
+    .filter(([, kit]) => kit && kit.acts.length)
+    .map(([p, kit]) => [p.key, p.key[0] === "c" ? nm(CARD[p.key.slice(2)].name) : nm(kit.name)]);
+}
+
+/** The choices a word of a condition has: [value, text]. */
+function condChoices(i, key, c, word) {
+  const t = X();
+  if (word === "a") {
+    if (c.k === "meUsed") return namedUses(i, key);
+    const list = namedUses(1 - i);
+    return c.k === "foeUses" ? [["any", t.any], ["control", t.control], ...list] : list;
+  }
+  if (word === "st") return Object.entries(t.sts);
+  if (word === "not") return (c.k === "foeHas" ? t.isFoe : t.isMe).map((x, k) => [k ? "1" : "", x]);
+  const [below, above] = t.ops[c.k === "meHp" || c.k === "foeHp" ? "hp" : c.k];
+  return [["<", below], [">", above]];
+}
+
+/** A condition as a sentence; with `edit`, its words are the controls that change it. */
+function condHtml(i, key, c, edit) {
+  const t = X();
+  return esc(t.cond[c.k]).replace(/\{(\w+)\}( %| s| m)?/g, (_, word, unit) => {
+    if (word === "s" || word === "v") {
+      const v = c[word];
+      return edit ? `<span class="cnum"><input type="number" data-c="${word}" value="${v}" min="0" max="${word === "v" && (c.k === "meHp" || c.k === "foeHp") ? 100 : 300}">${unit || ""}</span>` : `<b>${fmtPlain(v)}${unit || ""}</b>`;
+    }
+    const list = condChoices(i, key, c, word);
+    const now = word === "not" ? (c.not ? "1" : "") : c[word];
+    if (!edit) return `<b>${esc((list.find((x) => x[0] === now) || ["", "…"])[1])}</b>`;
+    const known = list.some((x) => x[0] === now);
+    return `<select data-c="${word}">${known ? "" : `<option value="${esc(now)}" selected>—</option>`}${list.map(([v, text]) => `<option value="${esc(v)}" ${v === now ? "selected" : ""}>${esc(text)}</option>`).join("")}</select>${unit || ""}`;
+  });
+}
+
+/** Who usually wins, over all the fights: shares of [A, B, nobody], the sentence, its colour and the usual times. */
+function oddsOf(names) {
+  const t = X();
+  const f = FIGHTS;
+  const pc = [f.wins[0], f.wins[1], f.none].map((x) => (x / f.count) * 100);
+  const show = (v) => (v > 0 && v < 1 ? "<1" : v > 99 && v < 100 ? ">99" : fmtNum(v, 0));
+  const top = pc[2] > pc[0] && pc[2] > pc[1] ? 2 : pc[0] >= pc[1] ? 0 : 1;
+  const open = top === 2 || Math.abs(pc[0] - pc[1]) < 6;
+  const text = top === 2 ? put(t.mostDraw, { p: show(pc[2]) }) : open ? put(t.even, { a: show(pc[0]), b: show(pc[1]) }) : put(t.winsOf, { name: names[top], p: show(pc[top]) });
+  const times = [0, 1].filter((i) => f.times[i]).map((i) => put(f.wins[i] < 10 ? t.winFew : t.winTime, { name: names[i], t: fmtNum(f.times[i][1], 1), a: fmtNum(f.times[i][0], 1), b: fmtNum(f.times[i][2], 1) }));
+  return { pc, show, top, open, text, times, color: open ? "#f3c55f" : SIDE_HEX[top] };
+}
+
+const niceStep = (span, parts) => {
+  const raw = span / parts;
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * pow) return m * pow;
+  return 10 * pow;
+};
+
+/** The value of a stepped series at second t. */
+function seriesAt(ser, t) {
+  let v = ser.length ? ser[0][1] : 0;
+  for (const p of ser) {
+    if (p[0] > t + 1e-9) break;
+    v = p[1];
+  }
+  return v;
+}
