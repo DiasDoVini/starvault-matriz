@@ -213,6 +213,7 @@ Object.assign(TEXT.pt, {
   mAfter: "dura {s} s depois de usar {x}; a matriz conta como ligada",
   mFoe: "vale no alvo atingido por {x} ({s} s); a matriz conta como ligada",
   mastery: "maestria",
+  likePrimary: "Cada golpe tem o dano do ataque primário; enquanto dura, toma o lugar dele.",
 });
 Object.assign(TEXT.en, {
   settings: "Settings",
@@ -287,6 +288,7 @@ Object.assign(TEXT.en, {
   mAfter: "lasts {s} s after using {x}; the matrix counts it as on",
   mFoe: "applies to the target hit by {x} ({s} s); the matrix counts it as on",
   mastery: "mastery",
+  likePrimary: "Each hit deals the primary attack's damage; while it lasts, it takes its place.",
 });
 
 // ------------------------------------------------------------------ state
@@ -406,6 +408,10 @@ function applyEdits() {
         else if (tierOpen(tier, S.la)) fx.push(f);
       }
     fx.filter((f) => f.path.startsWith("values.")).forEach((f) => applyFx(h, f));
+    // a weapon mode fires the primary attack's own damage (whatever was edited or picked for it)
+    h.values.forEach((v) => {
+      if (v.like != null) v.base = h.values[v.like].base.map((x) => x * (v.mult ?? 1));
+    });
     h.rows.forEach((row, j) => {
       const tied = row.slot > 0 && linked(o, j);
       row.every = eh[`rows.${j}.every`] || (tied ? h.values[row.value].cooldown : o.rows[j].every);
@@ -529,7 +535,7 @@ function useOf(v, sl) {
   const hits = lv(v.hits, sl);
   if (hits != null) {
     n = Math.max(1, Math.round(hits));
-    dt = Math.max(v.hitEvery || 0, 0);
+    dt = Math.max(lv(v.hitEvery, sl) || 0, 0);
   } else if (v.perSecond && v.duration && v.duration[sl - 1] != null) {
     n = Math.max(Math.ceil(v.duration[sl - 1]), 1);
     dt = 1;
@@ -628,7 +634,7 @@ function sources(att, row, P) {
   const ability = (i, every) => {
     const v = att.values[i];
     const use = useOf(v, P.sl);
-    return use ? { value: i, every, use, primary: false } : { value: i, every: Math.max(v.hitEvery || 0, 0.05), primary: false, keeps: true };
+    return use ? { value: i, every, use, primary: false, mode: !!v.mode } : { value: i, every: Math.max(lv(v.hitEvery, P.sl) || 0, 0.05), primary: false, keeps: true };
   };
   if (row.slot > 0) return [ability(row.value, Infinity)];
   const every = row.every[P.sl - 1];
@@ -667,6 +673,7 @@ function timeCell(att, row, tgt, P) {
   const energy = src.map(() => 1);
   const lastT = src.map(() => 0);
   const bowLast = src.map(() => -1);
+  const fired = src.map(() => -1);
   const cache = new Map();
   const ticks = [];
   for (let guard = 0; guard < 200000; guard++) {
@@ -703,8 +710,17 @@ function timeCell(att, row, tgt, P) {
       next[i] = t + so.every;
       if (so.use) {
         const [n, dt, f] = so.use;
-        for (let k = 0; k < n; k++) ticks.push([t + k * dt, i, 0]);
-        for (let k = 1; k <= f; k++) ticks.push([t + (n - 1) * dt + k, i, 1]);
+        let at = t;
+        if (so.mode) {
+          // a weapon mode: its shots take the place of the primary attack's while it lasts
+          const p = src.findIndex((x) => x.primary);
+          if (p >= 0) {
+            if (fired[p] === t) at = t + dt;
+            next[p] = Math.max(next[p], at + n * dt);
+          }
+        }
+        for (let k = 0; k < n; k++) ticks.push([at + k * dt, i, 0]);
+        for (let k = 1; k <= f; k++) ticks.push([at + (n - 1) * dt + k, i, 1]);
         rep.uses[i]++;
         continue;
       }
@@ -724,7 +740,10 @@ function timeCell(att, row, tgt, P) {
     const [sl, hl] = hitOnce(v, h, s, st0.shieldFirst);
     h -= hl;
     s -= sl;
-    if (!isTick) rep.uses[i]++;
+    if (!isTick) {
+      rep.uses[i]++;
+      fired[i] = t;
+    }
     rep.damage[i] += sl + hl;
     if (!alive(st0.shieldFirst, h, s)) {
       rep.time = t;
@@ -1161,7 +1180,7 @@ function cellTip(i, j) {
     html += `<span class="g">${c.hits} ${what} ${t.toKill}</span>`;
     if (c.counted)
       html += `<br><span class="m">${t.usesNote.replace("{n}", Math.ceil(c.hits / c.cap)).replace("{cap}", c.cap).replace("{what}", value.perSecond ? t.secs : t.hits)}</span>`;
-    else if (row.slot > 0 && !isFinite(c.cap)) html += `<br><span class="m">${t.keepsOn.replace("{s}", fmtNum(value.hitEvery || 0, 2))}</span>`;
+    else if (row.slot > 0 && !isFinite(c.cap)) html += `<br><span class="m">${t.keepsOn.replace("{s}", fmtNum(lv(value.hitEvery, S.sl) || 0, 2))}</span>`;
   }
   if (S.view === "delta" && c.base) html += `<br><span class="m">${t.withoutCards}: ${c.base.hits == null ? t.noKill : c.base.hits + " " + t.hits}</span>`;
   for (const [n, v] of c.phases) html += `<br><span class="m">${t.phases} ${n}: ${fmtInt(v)}</span>`;
@@ -1335,6 +1354,7 @@ function openValues(start, solo) {
     const ov = ORIG.heroes[n].values[vi];
     const path = `values.${vi}.base`;
     const label = ov.perSecond ? t.dmgSec : t.dmgHit;
+    if (ov.like != null) return `<p class="hint">${t.likePrimary}</p>`;
     return ov.base.length === 5 ? fiveField(label, path, ev(n, path), ov.base) : lineField(label, path, ev(n, path), ov.base, 7.5);
   };
   // several hits per use: how many and how far apart
@@ -1345,7 +1365,11 @@ function openValues(start, solo) {
       const path = `values.${vi}.hits`;
       h += Array.isArray(ov.hits) ? fiveField(t.hitsPerUse, path, five(ev(n, path)), ov.hits) : oneField(t.hitsPerUse, path, ev(n, path), ov.hits);
     }
-    if (ov.hitEvery != null) h += oneField(ov.sustained ? t.interval : t.hitEveryS, `values.${vi}.hitEvery`, ev(n, `values.${vi}.hitEvery`), ov.hitEvery);
+    if (ov.hitEvery != null) {
+      const path = `values.${vi}.hitEvery`;
+      const label = ov.sustained ? t.interval : t.hitEveryS;
+      h += Array.isArray(ov.hitEvery) ? fiveField(label, path, five(ev(n, path)), ov.hitEvery) : oneField(label, path, ev(n, path), ov.hitEvery);
+    }
     return h;
   };
   const durField = (n, vi, ult) => {

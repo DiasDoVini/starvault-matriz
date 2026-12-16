@@ -13,6 +13,7 @@ leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
 - Habilidades que valem mais de um golpe por uso (a ultimate da Kali) ou que causam dano por alguns segundos (as ultimates de RSD e Nitro) têm o máximo de golpes e a duração editáveis; a marca ×2 no canto da célula avisa quando um uso só não basta.
 - **Tempo das habilidades**: a linha de uma habilidade mostra quanto UM uso dela leva para derrubar, sem contar a recarga; quando um uso não basta, a célula mostra quantos usos são precisos (×3). A linha do primário pode usar junto as habilidades de dano, e dá para escolher quais no retrato de cada personagem.
 - **Rajada da Caleo**: 5 adagas prontas, jogadas uma atrás da outra; depois cada adaga leva 0,7 s para voltar (valores editáveis).
+- **Tiro rápido do HBV**: linha própria, com o dano do ataque primário numa cadência bem maior (6 a 10 tiros por segundo, conforme o nível da habilidade) enquanto dura; tiros por uso, intervalo e recarga editáveis.
 - **Linhas e colunas à escolha**: um seletor para quem ataca (linhas) e outro para quem defende (colunas); duplo clique deixa só aquele personagem.
 - **Maestrias** dos níveis 5, 10 e 15: escolha no retrato do personagem e veja o efeito na matriz (vida e escudo, resistência, dano, cadência, golpes a mais). Cada uma só vale a partir do seu nível.
 - **Cores** da escala à escolha.
