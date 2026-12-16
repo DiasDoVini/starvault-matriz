@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c13">
+<title>StarVault — Duelo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><b>STARVAULT</b><span data-d="brand">DUELO</span></div>
+  <nav class="seg nav"><a href="index.html" data-d="navMatrix">Matriz</a><a href="duel.html" class="on" aria-current="page" data-d="navDuel">Duelo</a></nav>
+  <div class="tools">
+    <a class="edited" id="edited" href="index.html" hidden></a>
+    <div class="lang seg"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+  </div>
+</header>
+
+<main class="duel">
+  <p class="lead" data-d="lead"></p>
+  <div class="fighters">
+    <section class="panel fighter" id="fa" style="--c:#62d6f8"></section>
+    <section class="panel fighter" id="fb" style="--c:#f05078"></section>
+  </div>
+  <section class="panel" id="fight"></section>
+  <section class="panel" id="result"></section>
+  <div class="fighters" id="bysrc"></div>
+  <section class="panel" id="logp"></section>
+</main>
+
+<dialog id="picker"></dialog>
+<div id="tip" class="tip"></div>
+<footer data-d="footer"></footer>
+<script src="data.js"></script>
+<script src="duel-data.js"></script>
+<script src="app.js"></script>
+<script src="duel.js"></script>
+</body>
+</html>

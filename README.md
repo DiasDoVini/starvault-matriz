@@ -20,6 +20,20 @@ leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
 - **Cores** da escala à escolha.
 - Português e inglês.
 
+## Duelo (`duel.html`)
+
+Dois personagens lutando no relógio, com os mesmos números da matriz (inclusive os valores base que você mudou nela).
+
+- Cada lado: personagem, nível, nível das habilidades, vida + escudo no início, cartas (com cópias) e **maestrias**.
+- **Ordem de uso** das habilidades e das cartas ativas, com liga/desliga e gatilho ("assim que pronta" ou "com vida abaixo de X%").
+- Estados que mudam a luta: atordoar, congelar, silenciar, desarmar, imobilizar, invencível, invisível, imune a controle, sem cura, à prova de morte.
+- Dano e cura por segundo, escudo, modos de tiro, roubo de vida, o próximo golpe carregado (Choque Preciso) e a explosão de Oblivion quando o dono cai.
+- O ataque primário segue a matriz: energia da arma do Smith, as 5 adagas da Caleo, o arco da Artheya.
+- Resultado: quem vence e em quanto tempo, gráfico de vida + escudo, barras dos estados, dano e cura por fonte e o registro da luta.
+- Distância, tempo máximo e a opção de lutar só com o ataque primário.
+
+Os dois sempre se acertam: mira, esquiva, cobertura e alcance do ataque primário não entram.
+
 Itens não entram. Os valores são aproximados. Retratos: arte pública dos personagens.
 
-É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` ou publique a pasta no GitHub Pages.
+É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a matriz) ou `duel.html` (o duelo), ou publique a pasta no GitHub Pages.

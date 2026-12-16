@@ -15,6 +15,8 @@ const KIND_ORDER = ["attack", "defense", "active", "utility", "special", "surviv
 const TEXT = {
   pt: {
     brand: "MATRIZ",
+    navMatrix: "Matriz",
+    navDuel: "Duelo",
     title: "StarVault — Matriz",
     lead: "Quantos golpes ou quanto tempo cada ataque leva para derrubar cada personagem (linha ataca coluna), com as cartas de cada lado.",
     attackers: "Quem ataca (linhas)",
@@ -77,6 +79,8 @@ const TEXT = {
   },
   en: {
     brand: "MATRIX",
+    navMatrix: "Matrix",
+    navDuel: "Duel",
     title: "StarVault — Matrix",
     lead: "How many hits or how long each attack needs to bring down each hero (row attacks column), with each side's cards.",
     attackers: "Attackers (rows)",
@@ -1916,7 +1920,8 @@ function openValues(start, solo) {
 
 // for the check script (node): the numbers without the page
 if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, withConfig, snapshot, D, R };
-else {
+// the matrix page; the duel page (duel.html) loads this file for the numbers and draws itself (duel.js)
+else if (typeof document !== "undefined" && $("mx")) {
   document.querySelectorAll(".lang button").forEach(
     (b) =>
       (b.onclick = () => {
