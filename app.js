@@ -214,6 +214,37 @@ Object.assign(TEXT.pt, {
   mFoe: "vale no alvo atingido por {x} ({s} s); a matriz conta como ligada",
   mastery: "maestria",
   likePrimary: "Cada golpe tem o dano do ataque primário; enquanto dura, toma o lugar dele.",
+  cmpStart: "Comparar: fixar os ajustes de agora como base",
+  cmpWhat: "depois mude nível, cartas ou maestrias e veja a diferença",
+  cmpKeep: "+ guardar os de agora",
+  cmpSwap: "trocar agora ↔ base",
+  cmpExit: "sair da comparação",
+  cmpLoad: "voltar a estes ajustes",
+  cmpDrop: "tirar",
+  cmpUse: "clique para usar como base",
+  base: "base",
+  now: "agora",
+  cmpSameAs: "igual a {x}",
+  cmpEqual: "sem diferença",
+  cmpDiff: "diferença",
+  cmpMatrix: "Comparando: cada célula mostra o valor de agora e, embaixo, a diferença para a base ({x}). Deixe um só personagem nas linhas (duplo clique no seletor) para ver uma linha por configuração; um só nas colunas, uma coluna por configuração.",
+  cmpRows: "Comparando: uma linha por configuração; a última mostra a diferença da base ({x}) para {y}.",
+  cmpCols: "Comparando: uma coluna por configuração; a última mostra a diferença da base ({x}) para {y}.",
+  dAtt: "ataca nv",
+  dTgt: "defende nv",
+  dSkill: "habilidades nv",
+  dHp: "escudo do alvo",
+  dAhp: "escudo de quem ataca",
+  dAc: "cartas de quem ataca",
+  dTc: "cartas de quem defende",
+  dAAct: "ativas de quem ataca",
+  dTAct: "ativas de quem defende",
+  dTower: "torre aliada",
+  dMast: "maestrias",
+  dEdits: "valores base",
+  dAbil: "habilidades do primário",
+  on: "ligado",
+  off: "desligado",
 });
 Object.assign(TEXT.en, {
   settings: "Settings",
@@ -289,6 +320,37 @@ Object.assign(TEXT.en, {
   mFoe: "applies to the target hit by {x} ({s} s); the matrix counts it as on",
   mastery: "mastery",
   likePrimary: "Each hit deals the primary attack's damage; while it lasts, it takes its place.",
+  cmpStart: "Compare: pin the current settings as the base",
+  cmpWhat: "then change level, cards or masteries and see the difference",
+  cmpKeep: "+ keep the current ones",
+  cmpSwap: "swap now ↔ base",
+  cmpExit: "leave the comparison",
+  cmpLoad: "go back to these settings",
+  cmpDrop: "remove",
+  cmpUse: "click to use as the base",
+  base: "base",
+  now: "now",
+  cmpSameAs: "same as {x}",
+  cmpEqual: "no difference",
+  cmpDiff: "difference",
+  cmpMatrix: "Comparing: each cell shows the current value and, below it, the difference from the base ({x}). Leave a single hero in the rows (double click in the picker) to see one row per configuration; a single one in the columns, one column per configuration.",
+  cmpRows: "Comparing: one row per configuration; the last one shows the difference from the base ({x}) to {y}.",
+  cmpCols: "Comparing: one column per configuration; the last one shows the difference from the base ({x}) to {y}.",
+  dAtt: "attacks at lv",
+  dTgt: "defends at lv",
+  dSkill: "abilities lv",
+  dHp: "target's shield",
+  dAhp: "attacker's shield",
+  dAc: "attacker's cards",
+  dTc: "target's cards",
+  dAAct: "attacker's actives",
+  dTAct: "target's actives",
+  dTower: "allied tower",
+  dMast: "masteries",
+  dEdits: "base values",
+  dAbil: "abilities of the primary",
+  on: "on",
+  off: "off",
 });
 
 // ------------------------------------------------------------------ state
@@ -308,6 +370,7 @@ const DEFAULTS = {
   hideCols: [], // heroes left out of the columns (targets)
   mast: {}, // chosen masteries: { heroKey: [option of the level-5 pair, level 10, level 15] } (null = none)
   abilOff: {}, // damage abilities the primary row leaves out in Time: { heroKey: [value index] }
+  cmp: null, // comparison: { list: [kept settings A, B, …], ref: which one is the base }
   ac: [], // attacker cards: [key, copies]
   tc: [],
   aAct: false,
@@ -753,6 +816,39 @@ function timeCell(att, row, tgt, P) {
   return rep;
 }
 
+// ------------------------------------------------------------------ comparison
+
+/** What makes a configuration: every setting that changes the numbers (not what is shown). */
+const CFG_KEYS = ["la", "lt", "sl", "hp", "ahp", "dist", "ac", "tc", "aAct", "tAct", "tower", "abil", "mast", "abilOff", "edits"];
+const snapshot = () => JSON.parse(JSON.stringify(Object.fromEntries(CFG_KEYS.map((k) => [k, S[k]]))));
+const MAX_CFG = 5;
+const letter = (k) => String.fromCharCode(65 + k);
+
+/** Runs `fn` with kept settings in place of the current ones, then puts the current ones back. */
+function withConfig(snap, fn) {
+  if (!snap) return fn();
+  const keep = {};
+  for (const k of CFG_KEYS) keep[k] = S[k];
+  Object.assign(S, snap);
+  applyEdits();
+  try {
+    return fn();
+  } finally {
+    Object.assign(S, keep);
+    applyEdits();
+  }
+}
+
+/** The comparison under way: the kept settings, which one is the base, and which one (if any) equals now. */
+function cmpInfo() {
+  const list = S.cmp && Array.isArray(S.cmp.list) ? S.cmp.list : [];
+  if (!list.length) return null;
+  const now = JSON.stringify(snapshot());
+  const same = list.findIndex((x) => JSON.stringify(x) === now);
+  const n = list.length;
+  return { list, n, ref: Math.min(Math.max(S.cmp.ref || 0, 0), n - 1), same, liveK: same >= 0 ? same : n };
+}
+
 // ------------------------------------------------------------------ page
 
 const $ = (id) => document.getElementById(id);
@@ -962,14 +1058,15 @@ function controls() {
   for (const [k, label] of Object.entries(t.views)) {
     const b = document.createElement("button");
     b.textContent = label;
-    b.className = S.view === k ? "on" : "";
+    if (k === "delta" && S.cmp) continue; // the comparison takes the place of the card difference
+    b.className = curView() === k ? "on" : "";
     b.onclick = () => {
       S.view = k;
       rerender();
     };
     view.appendChild(b);
   }
-  $("abil_wrap").hidden = S.view !== "time";
+  $("abil_wrap").hidden = curView() !== "time";
   // which heroes are rows (attackers) and which are columns (targets)
   for (const [id, key] of [
     ["rosterRows", "hideRows"],
@@ -1040,10 +1137,152 @@ function controls() {
 }
 
 let cells = []; // [row][col] details for the tooltip
-let shown = { rows: [], cols: [] };
+let cmeta = []; // [row][col] which configuration the cell is of, and what it is compared with
+let shown = { rows: [], cols: [], cmp: null };
+/** The view in use: while comparing, the card difference gives way to the hits. */
+const curView = () => (S.cmp && S.view === "delta" ? "hits" : S.view);
+
+/** A short text of kept settings: all the main ones, or (with `ref`) only what differs from those. */
+function describe(x, ref) {
+  const t = T();
+  const out = [];
+  const diff = (k) => JSON.stringify(x[k]) !== JSON.stringify(ref[k]);
+  const flag = (k, label) => {
+    if (ref ? diff(k) : x[k]) out.push(`${label}: ${x[k] ? t.on : t.off}`);
+  };
+  if (!ref || diff("la")) out.push(`${t.dAtt} ${x.la}`);
+  if (!ref || diff("lt")) out.push(`${t.dTgt} ${x.lt}`);
+  if (!ref || diff("sl")) out.push(`${t.dSkill} ${x.sl}`);
+  if (ref ? diff("hp") : x.hp !== 100) out.push(`${t.dHp} ${x.hp}%`);
+  if (ref ? diff("ahp") : x.ahp !== 100) out.push(`${t.dAhp} ${x.ahp}%`);
+  if (ref && diff("dist")) out.push(`${x.dist} m`);
+  const cards = (list) => list.map(([k, q]) => nm(CARD[k].name) + (q > 1 ? ` ×${q}` : "")).join(", ") || T().none;
+  if (ref ? diff("ac") : x.ac.length) out.push(`${t.dAc}: ${cards(x.ac)}`);
+  if (ref ? diff("tc") : x.tc.length) out.push(`${t.dTc}: ${cards(x.tc)}`);
+  flag("aAct", t.dAAct);
+  flag("tAct", t.dTAct);
+  flag("tower", t.dTower);
+  if (ref ? diff("mast") : Object.keys(x.mast).length) out.push(t.dMast);
+  if (ref ? diff("edits") : Object.keys(x.edits).length) out.push(t.dEdits);
+  if (ref && (diff("abil") || diff("abilOff"))) out.push(t.dAbil);
+  return out.join(" · ") || t.cmpEqual;
+}
+
+/** The bar of the comparison: the kept settings (one is the base), the current ones, and what to do with them. */
+function cmpBar() {
+  const t = T();
+  const box = $("cmpbar");
+  const info = cmpInfo();
+  const load = (x) => {
+    Object.assign(S, JSON.parse(JSON.stringify(x)));
+    applyEdits();
+    badge();
+  };
+  if (!info) {
+    box.innerHTML = `<button class="small" id="cmpStart">⇄ ${t.cmpStart}</button><span class="hint">${t.cmpWhat}</span>`;
+    $("cmpStart").onclick = () => {
+      S.cmp = { list: [snapshot()], ref: 0 };
+      rerender();
+    };
+    return;
+  }
+  const { list, n, ref, same } = info;
+  let html = "";
+  list.forEach((x, k) => {
+    const isRef = k === ref;
+    html += `<span class="cchip${isRef ? " ref" : ""}" data-k="${k}"${isRef ? "" : ` title="${t.cmpUse}"`}><b>${letter(k)}</b>${isRef ? `<i>${t.base}</i>` : ""}<span>${esc(describe(x, isRef ? null : list[ref]))}</span>`;
+    html += `<button data-load="${k}" title="${t.cmpLoad}" aria-label="${t.cmpLoad}">↺</button><button data-drop="${k}" title="${t.cmpDrop}" aria-label="${t.cmpDrop}">×</button></span>`;
+  });
+  html += `<span class="cchip live"><b>${t.now}</b><span>${same >= 0 ? t.cmpSameAs.replace("{x}", letter(same)) : esc(describe(snapshot(), list[ref]))}</span></span>`;
+  if (same < 0 && n < MAX_CFG) html += `<button class="small" id="cmpKeep">${t.cmpKeep}</button>`;
+  if (same !== ref) html += `<button class="small" id="cmpSwap">⇄ ${t.cmpSwap}</button>`;
+  html += `<button class="small" id="cmpExit">${t.cmpExit}</button>`;
+  box.innerHTML = html;
+  box.querySelectorAll(".cchip[data-k]").forEach((chip) => {
+    const k = +chip.dataset.k;
+    chip.onclick = (e) => {
+      if (e.target.closest("button")) return;
+      S.cmp.ref = k;
+      rerender();
+    };
+    chip.querySelector("[data-load]").onclick = () => {
+      load(list[k]);
+      rerender();
+    };
+    chip.querySelector("[data-drop]").onclick = () => {
+      list.splice(k, 1);
+      if (!list.length) S.cmp = null;
+      else S.cmp.ref = ref > k ? ref - 1 : Math.min(ref, list.length - 1);
+      rerender();
+    };
+  });
+  if ($("cmpKeep"))
+    $("cmpKeep").onclick = () => {
+      list.push(snapshot());
+      rerender();
+    };
+  if ($("cmpSwap"))
+    $("cmpSwap").onclick = () => {
+      // the current settings become the base, and the base's become the current ones
+      const base = list[ref];
+      if (same >= 0) S.cmp.ref = same;
+      else list[ref] = snapshot();
+      load(base);
+      rerender();
+    };
+  $("cmpExit").onclick = () => {
+    S.cmp = null;
+    rerender();
+  };
+}
+
+/** The number a view compares: [value, kind] — hits, seconds, uses of an ability, damage, share. */
+function metric(c, row) {
+  switch (curView()) {
+    case "time":
+      if (c.time && c.time.time != null) return [c.time.time, "s"];
+      return row.slot > 0 && c.hits != null && isFinite(c.cap) ? [Math.ceil(c.hits / c.cap), "x"] : [null, ""];
+    case "damage":
+      return [c.first, "d"];
+    case "share":
+      return [c.pool > 0 ? (c.first / c.pool) * 100 : 0, "p"];
+    default:
+      return [c.hits, "h"];
+  }
+}
+
+/** A cell against the base's: the text of the difference, whether the attack got stronger, and the number. */
+function deltaOf(c, base, row) {
+  const [a, ka] = metric(base, row);
+  const [b, kb] = metric(c, row);
+  const sign = (x, d = 0) => (x > 0 ? "+" : "−") + fmtNum(Math.abs(x), d);
+  if (a != null && b != null && ka === kb) {
+    const d = b - a;
+    const fine = ka === "s" || ka === "p";
+    if (Math.abs(d) < (fine ? 0.05 : 1e-9)) return { txt: "", good: null, v: 0 };
+    if (ka === "d") return { txt: a > 0 ? sign(Math.round((d / a) * 100)) + "%" : "", good: d > 0, v: d };
+    if (ka === "p") return { txt: sign(d, 1), good: d > 0, v: d };
+    if (ka === "s") return { txt: sign(d, 1), good: d < 0, v: d };
+    return { txt: sign(d) + (ka === "x" ? "×" : ""), good: d < 0, v: ka === "x" ? null : d };
+  }
+  // one of them kills (or kills within one use) and the other doesn't
+  const ta = cellView(base, row)[0];
+  if (ta === cellView(c, row)[0]) return { txt: "", good: null, v: null };
+  const rank = (v, k) => (v == null ? 2 : k === "x" ? 1 : 0);
+  return { txt: `(${ta})`, good: rank(b, kb) < rank(a, ka), v: null };
+}
+
+/** A cell's value with its unit, for the tooltip. */
+function valTxt(c, row) {
+  const t = T();
+  const [txt] = cellView(c, row);
+  if (curView() === "hits") return c.hits == null ? t.noKill : `${txt} ${t.hits}`;
+  if (curView() === "time") return c.time && c.time.time != null ? `${txt} s` : txt;
+  return txt;
+}
 
 function cellView(c, row) {
-  switch (S.view) {
+  switch (curView()) {
     case "hits":
       return c.hits == null ? ["—", "var(--panel2)"] : [String(c.hits), heat((c.hits - 3) / 30), c.counted && c.hits > c.cap ? `<i class="ux">×${Math.ceil(c.hits / c.cap)}</i>` : ""];
     case "damage":
@@ -1075,60 +1314,124 @@ function cellView(c, row) {
 
 function draw() {
   const t = T();
-  const P = setup(true);
-  const P0 = setup(false);
+  const view = curView();
   const cols = D.heroes.filter((h) => !S.hideCols.includes(h.key));
   const rows = [];
   for (const h of D.heroes) {
     if (S.hideRows.includes(h.key)) continue;
     for (const r of h.rows) if (S.slots[Math.min(r.slot, 3)]) rows.push({ hero: h, row: r });
   }
-  shown = { rows, cols };
-  $("viewHint").textContent = { hits: fill(t.hitsHint), time: t.timeHint, damage: t.damageHint, share: t.shareHint, delta: t.deltaHint }[S.view];
+  // comparing: the whole matrix shows the difference from the base in each cell; with a single hero in the rows
+  // (or in the columns) every configuration gets a row (a column) of its own
+  const info = cmpInfo();
+  const n = info ? info.n : 0;
+  const liveK = info ? info.liveK : 0;
+  const mode = !info ? "plain" : new Set(rows.map((r) => r.hero)).size === 1 ? "rows" : cols.length === 1 ? "cols" : "matrix";
+  const ks = !info ? [0] : [...info.list.keys(), ...(info.same >= 0 ? [] : [n])];
+  const need = mode === "plain" ? [0] : mode === "matrix" ? [...new Set([info.ref, liveK])] : ks;
+  const compute = () => {
+    const P = setup(true);
+    const P0 = view === "delta" ? setup(false) : null;
+    return rows.map(({ hero, row }) =>
+      cols.map((tgt) => {
+        const c = hitsCell(hero, row, tgt, P);
+        if (view === "time") c.time = timeCell(hero, row, tgt, P);
+        if (view === "delta") c.base = hitsCell(hero, row, tgt, P0);
+        return c;
+      })
+    );
+  };
+  const data = {};
+  for (const k of need) data[k] = info && k < n && k !== info.same ? withConfig(info.list[k], compute) : compute();
+  const maxd = Math.max(1, ...Object.values(data).flat(2).map((c) => c.first));
+  Object.values(data).flat(2).forEach((c) => (c.maxd = maxd));
+  const name = (k) => (k < n ? letter(k) : t.now);
+  const tagOf = (k, kind) =>
+    kind === "delta" ? `<span class="cfg d">${name(info.ref)} → ${name(liveK)}</span>` : `<span class="cfg${k === info.ref ? " ref" : ""}">${name(k)}</span>`;
+  const delta = info && liveK !== info.ref;
+  // what each line and each column of the table is
+  const lines = [];
+  rows.forEach(({ hero, row }, ri) => {
+    if (mode !== "rows") return void lines.push({ hero, row, ri, k: mode === "matrix" ? liveK : null, kind: mode === "matrix" ? "both" : "value" });
+    ks.forEach((k, x) => lines.push({ hero, row, ri, k, kind: "value", sub: x > 0 }));
+    if (delta) lines.push({ hero, row, ri, k: liveK, kind: "delta", sub: true });
+  });
+  const colsX = [];
+  cols.forEach((tgt, ci) => {
+    if (mode !== "cols") return void colsX.push({ tgt, ci, k: null, kind: null });
+    ks.forEach((k) => colsX.push({ tgt, ci, k, kind: "value" }));
+    if (delta) colsX.push({ tgt, ci, k: liveK, kind: "delta" });
+  });
+  const cellOf = (line, col) => {
+    const kind = col.kind === "delta" ? "delta" : col.kind || line.kind;
+    const k = (col.kind ? col.k : line.k) ?? 0;
+    const per = need.map((q) => [q, data[q][line.ri][col.ci]]);
+    return { k, kind, c: data[k][line.ri][col.ci], base: kind === "value" ? null : data[info.ref][line.ri][col.ci], per };
+  };
+  cmeta = lines.map((line) => colsX.map((col) => cellOf(line, col)));
+  cells = cmeta.map((r) => r.map((m) => m.c));
+  shown = { rows: lines, cols: colsX.map((c) => c.tgt), cmp: info };
+
+  let hint = { hits: fill(t.hitsHint), time: t.timeHint, damage: t.damageHint, share: t.shareHint, delta: t.deltaHint }[view];
+  if (info) hint = { matrix: t.cmpMatrix, rows: t.cmpRows, cols: t.cmpCols }[mode].replace("{x}", name(info.ref)).replace("{y}", name(liveK)) + " · " + hint;
+  $("viewHint").textContent = hint;
   $("avgHint").textContent = t.avgHits;
+  cmpBar(); // it names what differs from the base, so it follows every change
   const nc = S.ac.length + S.tc.length;
   $("setsum").textContent = `${t.sumLevel} ${S.la} » ${S.lt} · ${t.sumSkill} ${S.sl} · ${nc} ${t.sumCards}`;
-  cells = rows.map(({ hero, row }) =>
-    cols.map((tgt) => {
-      const c = hitsCell(hero, row, tgt, P);
-      if (S.view === "time") c.time = timeCell(hero, row, tgt, P);
-      if (S.view === "delta") c.base = hitsCell(hero, row, tgt, P0);
-      return c;
-    })
-  );
-  const maxd = Math.max(1, ...cells.flat().map((c) => c.first));
-  cells.flat().forEach((c) => (c.maxd = maxd));
-  const num = (c) => {
-    if (S.view === "time") return c.time && c.time.time != null ? c.time.time : null;
-    if (S.view === "delta") return c.hits != null && c.base.hits != null ? c.hits - c.base.hits : null;
+
+  // the number of a cell, for the averages
+  const num = (m, row) => {
+    if (m.kind === "delta") return deltaOf(m.c, m.base, row).v;
+    const c = m.c;
+    if (view === "time") return c.time && c.time.time != null ? c.time.time : null;
+    if (view === "delta") return c.hits != null && c.base.hits != null ? c.hits - c.base.hits : null;
     return c.hits;
   };
   const avg = (list) => {
-    const v = list.map(num).filter((x) => x != null);
+    const v = list.filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   };
-  const unit = S.view === "time" ? " s" : "";
+  const signed = (a, on) => (on && a > 0 ? "+" : "") + fmtNum(a, 1);
+  const unit = view === "time" ? " s" : "";
+  const paint = (m, row) => {
+    if (m.kind === "value") {
+      const [txt, bg, mark] = cellView(m.c, row);
+      return [txt + (mark || ""), bg, txt.length > 4 ? " small" : ""];
+    }
+    const d = deltaOf(m.c, m.base, row);
+    const bg = d.good == null ? "var(--panel2)" : heat(d.good ? 0.1 : 0.85);
+    if (m.kind === "delta") return [d.txt || "=", bg, d.txt.length > 4 ? " small" : ""];
+    const [txt] = cellView(m.c, row);
+    return [d.txt ? `${txt}<small>${d.txt}</small>` : txt, bg, (d.txt ? " cmp" : "") + (txt.length > 4 ? " small" : "")];
+  };
+
   let html = `<thead><tr><th class="rowhead corner">${t.attacks}</th>`;
-  cols.forEach((c, j) => (html += `<th class="col" data-c="${j}">${tile(c, true)}</th>`));
-  html += `<th class="col avgh">${t.avg}</th></tr></thead><tbody>`;
-  rows.forEach(({ hero, row }, i) => {
-    const firstOfHero = i === 0 || rows[i - 1].hero !== hero;
+  colsX.forEach((c, j) => (html += `<th class="col${c.kind ? " cfgcol" : ""}" data-c="${j}">${c.kind === "delta" ? `<span class="cfg d" title="${t.cmpDiff}: ${name(info.ref)} → ${name(liveK)}">Δ</span>` : tile(c.tgt, true) + (c.kind ? tagOf(c.k, c.kind) : "")}</th>`));
+  html += `<th class="col avgh">${mode === "cols" ? "" : t.avg}</th></tr></thead><tbody>`;
+  lines.forEach((line, i) => {
+    const { hero, row } = line;
+    const firstOfHero = i === 0 || lines[i - 1].hero !== hero;
     const col = SLOT_HEX[row.slot];
-    const name = esc(nm(row.name));
-    html += `<tr class="${firstOfHero ? "first-of-hero" : ""}"><th class="rowhead" data-r="${i}"><div class="rh" style="border-color:${col}">`;
+    html += `<tr class="${firstOfHero ? "first-of-hero" : ""}${mode === "rows" && !line.sub ? " first-of-attack" : ""}${line.kind === "delta" ? " dline" : ""}"><th class="rowhead" data-r="${i}"><div class="rh" style="border-color:${col}">`;
     html += firstOfHero ? tile(hero, true) : `<span class="ghost"></span>`;
-    html += `<span class="badge" style="border-color:${col};color:${col};background:${col}22">${SLOT_TAG[row.slot]}</span><span class="rname" style="color:${col}">${name}</span></div></th>`;
-    cells[i].forEach((c, j) => {
-      const [txt, bg, mark] = cellView(c, row);
-      html += `<td class="c${txt.length > 4 ? " small" : ""}" style="background:${bg};color:${ink(bg)}" data-r="${i}" data-c="${j}">${txt}${mark || ""}</td>`;
+    if (line.sub) {
+      const what = line.kind === "delta" ? t.cmpDiff : line.k < n ? describe(info.list[line.k], line.k === info.ref ? null : info.list[info.ref]) : describe(snapshot(), info.list[info.ref]);
+      html += `<span class="badge none"></span><span class="rname sub" title="${esc(what)}">${esc(what)}</span>`;
+    } else html += `<span class="badge" style="border-color:${col};color:${col};background:${col}22">${SLOT_TAG[row.slot]}</span><span class="rname" style="color:${col}">${esc(nm(row.name))}</span>`;
+    if (mode === "rows") html += tagOf(line.k, line.kind);
+    html += `</div></th>`;
+    cmeta[i].forEach((m, j) => {
+      const [txt, bg, cls] = paint(m, row);
+      html += `<td class="c${cls}" style="background:${bg};color:${ink(bg)}" data-r="${i}" data-c="${j}">${txt}</td>`;
     });
-    const a = avg(cells[i]);
-    html += `<td class="avg">${a == null ? "—" : fmtNum(a, 1) + unit}</td></tr>`;
+    const a = mode === "cols" ? null : avg(cmeta[i].map((m) => num(m, row)));
+    html += `<td class="avg">${mode === "cols" ? "" : a == null ? "—" : signed(a, line.kind === "delta") + unit}</td></tr>`;
   });
-  html += `</tbody><tfoot><tr><th class="rowhead">${t.avg}</th>`;
-  cols.forEach((_, j) => {
-    const a = avg(cells.map((r) => r[j]));
-    html += `<td class="avg">${a == null ? "—" : fmtNum(a, 1)}</td>`;
+  html += `</tbody><tfoot><tr><th class="rowhead">${mode === "rows" ? "" : t.avg}</th>`;
+  colsX.forEach((c, j) => {
+    const a = mode === "rows" ? null : avg(cmeta.map((r, i) => num(r[j], lines[i].row)));
+    html += `<td class="avg">${mode === "rows" ? "" : a == null ? "—" : signed(a, c.kind === "delta")}</td>`;
   });
   html += `<td></td></tr></tfoot>`;
   $("mx").innerHTML = html;
@@ -1138,11 +1441,26 @@ function cellTip(i, j) {
   const t = T();
   const { hero, row } = shown.rows[i];
   const tgt = shown.cols[j];
-  const c = cells[i][j];
+  const m = cmeta[i][j];
+  const info = shown.cmp;
+  if (!info) return tipBody(hero, row, tgt, m.c);
+  const name = (k) => (k < info.n ? letter(k) : t.now);
+  // the detail is of the cell's own configuration; then every configuration side by side
+  const body = () => tipBody(hero, row, tgt, m.c);
+  let html = m.k < info.n && m.k !== info.same ? withConfig(info.list[m.k], body) : body();
+  for (const [k, c] of m.per) {
+    const d = k === info.ref ? null : deltaOf(c, m.per.find((x) => x[0] === info.ref)[1], row);
+    html += `<br><span class="${k === m.k ? "k" : "m"}">${name(k)}${k === info.ref ? ` (${t.base})` : ""}: ${valTxt(c, row)}${d && d.txt ? ` · ${d.txt}` : ""}</span>`;
+  }
+  return html;
+}
+
+function tipBody(hero, row, tgt, c) {
+  const t = T();
   const value = hero.values[row.value];
   const typeName = nm(D.types[value.type].name);
   let html = `<b>${esc(nm(hero.name))} » ${esc(nm(tgt.name))}</b><br><span style="color:${SLOT_HEX[row.slot]}">${t.slots[row.slot]} · ${esc(nm(row.name))}</span> <span class="m">(${typeName})</span><br>`;
-  if (S.view === "time") {
+  if (curView() === "time") {
     const r = c.time;
     if (r.none) html += `<span class="m">${t.unknownCd}</span><br>`;
     else {
@@ -1182,7 +1500,7 @@ function cellTip(i, j) {
       html += `<br><span class="m">${t.usesNote.replace("{n}", Math.ceil(c.hits / c.cap)).replace("{cap}", c.cap).replace("{what}", value.perSecond ? t.secs : t.hits)}</span>`;
     else if (row.slot > 0 && !isFinite(c.cap)) html += `<br><span class="m">${t.keepsOn.replace("{s}", fmtNum(lv(value.hitEvery, S.sl) || 0, 2))}</span>`;
   }
-  if (S.view === "delta" && c.base) html += `<br><span class="m">${t.withoutCards}: ${c.base.hits == null ? t.noKill : c.base.hits + " " + t.hits}</span>`;
+  if (curView() === "delta" && c.base) html += `<br><span class="m">${t.withoutCards}: ${c.base.hits == null ? t.noKill : c.base.hits + " " + t.hits}</span>`;
   for (const [n, v] of c.phases) html += `<br><span class="m">${t.phases} ${n}: ${fmtInt(v)}</span>`;
   if (value.bow) html += `<br><span class="m">${fill(t.bowFirst)}</span>`;
   return html;
@@ -1597,7 +1915,7 @@ function openValues(start, solo) {
 }
 
 // for the check script (node): the numbers without the page
-if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, D, R };
+if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, withConfig, snapshot, D, R };
 else {
   document.querySelectorAll(".lang button").forEach(
     (b) =>

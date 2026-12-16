@@ -16,6 +16,7 @@ leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
 - **Tiro rápido do HBV**: linha própria, com o dano do ataque primário numa cadência bem maior (6 a 10 tiros por segundo, conforme o nível da habilidade) enquanto dura; tiros por uso, intervalo e recarga editáveis.
 - **Linhas e colunas à escolha**: um seletor para quem ataca (linhas) e outro para quem defende (colunas); duplo clique deixa só aquele personagem.
 - **Maestrias** dos níveis 5, 10 e 15: escolha no retrato do personagem e veja o efeito na matriz (vida e escudo, resistência, dano, cadência, golpes a mais). Cada uma só vale a partir do seu nível.
+- **Comparação**: fixe os ajustes de agora como base (A), mude nível, cartas ou maestrias, e cada célula mostra o valor novo com a diferença para a base. Com um só personagem nas linhas (ou um só nas colunas), cada configuração guardada (A, B, C…) ganha a sua linha (ou coluna), com os números reais e a diferença no fim.
 - **Cores** da escala à escolha.
 - Português e inglês.
 
