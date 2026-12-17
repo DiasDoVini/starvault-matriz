@@ -111,7 +111,7 @@ function useHtml(i, p, idx, ready) {
   readyForUse(pr, p);
   const chips = kitChips(pr);
   const col = isCard ? KIND_COLOR.active : SLOT_HEX[+p.key.slice(1) + 1] || SLOT_HEX[3];
-  const meta = [isCard ? t.card : null, pr.cooldown != null ? put(t.cooldown, { x: fmtNum(pr.cooldown, 1) }) : chips.length ? t.once : null, pr.cast > 0 && chips.length ? put(t.cast, { x: fmtNum(pr.cast, 2) }) : null].filter(Boolean).join(" · ");
+  const meta = [isCard ? t.card : null, pr.cooldown != null ? put(pr.gauge ? t.barFills : t.cooldown, { x: fmtNum(pr.cooldown, 1) }) : chips.length ? t.once : null, pr.cast > 0 && chips.length ? put(t.cast, { x: fmtNum(pr.cast, 2) }) : null].filter(Boolean).join(" · ");
   let html = `<div class="scard${p.on && chips.length ? "" : " off"}" style="--c:${col}" data-i="${idx}"><div class="shead">
       <span class="ord"><button data-act="up" ${idx ? "" : "disabled"} title="${t.earlier}" aria-label="${t.earlier}">▲</button><button data-act="down" ${idx + 1 < side.plan.length ? "" : "disabled"} title="${t.later}" aria-label="${t.later}">▼</button></span>
       <div class="pbody"><div class="pname"><b>${esc(name)}</b>${meta ? ` <span class="m">· ${esc(meta)}</span>` : ""}${kit.weak ? ` <span class="weak" title="${t.weak}">~</span>` : ""}</div>
@@ -140,6 +140,8 @@ function useHtml(i, p, idx, ready) {
     if (pr.feet.me && p.when.some((g) => g.some((c) => c.k === "foeUses"))) html += `<span class="m">${put(t.guardHint, { s: fmtNum(pr.feet.immune, 2) })}</span>`;
     html += "</div>";
   }
+  if (pr.gauge)
+    html += `<div class="sopt"><label>${t.barFrom} <input type="number" data-act="from" min="1" max="100" step="5" value="${fmtPlain(pr.gauge.from * 100)}"> ${t.barFromOf}</label><span class="m">${t.barHint}</span></div>`;
   if (pr.zoned) {
     const all = Math.max(...pr.acts.filter((a) => (a.do === "dot" && a.zone && !a.homing) || (a.do === "status" && !a.me)).map((a) => a.dur));
     html += `<div class="sopt"><label>${t.stay} <input type="number" data-act="stay" min="0" max="${fmtPlain(all)}" step="0.5" value="${fmtPlain(Math.min(pr.stay ?? all, all))}"> ${put(t.stayOf, { n: fmtNum(all, 1) })}</label><span class="m">${t.stayHint}</span></div>`;
@@ -381,6 +383,10 @@ function drawFighter(i) {
     });
     at("aim", "onchange", (x) => {
       p.aim = x.value;
+      refresh();
+    });
+    at("from", "onchange", (x) => {
+      p.from = x.value === "" ? undefined : clamp(Math.round(+x.value) || 1, 1, 100);
       refresh();
     });
     at("stay", "onchange", (x) => {

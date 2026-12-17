@@ -404,7 +404,7 @@ function tipBody(hero, row, tgt, c) {
         else {
           const [n, dt, f] = so.use;
           if (value.during) html += `<span class="m">${t.heldHits.replace("{n}", n).replace("{s}", fmtNum(value.during, 1))}</span><br>`;
-          html += `<span class="m">${t.oneUse}`;
+          html += `<span class="m">${value.gauge ? t.barUse : t.oneUse}`;
           if (n + f > 1) html += ` · ${t.upTo.replace("{cap}", n + f).replace("{what}", what)}${!value.perSecond && dt > 0 ? ` (${t.oneEvery.replace("{s}", fmtNum(dt, 2))})` : ""}`;
           html += `</span><br>`;
         }
@@ -415,6 +415,7 @@ function tipBody(hero, row, tgt, c) {
             ? `<span class="m">${t.burst.replace("{n}", row.stock).replace("{g}", fmtNum(row.stockEvery || 0, 2)).replace("{e}", fmtNum(every, 2))}</span><br>`
             : `<span class="m">${t.primaryEvery} ${fmtNum(every, 2)} s — ${esc(nm(row.everySource))}</span><br>`;
       }
+      for (const { gauge: g } of r.sources) if (g) html += `<span class="m">${t.barTip.replace("{n}", fmtNum(g.more, 1)).replace("{g}", fmtNum(g.gap, 3)).replace("{b}", fmtNum(g.back, 3))}</span><br>`;
       r.sources.forEach((so, k) => {
         if (r.uses[k] > 0) html += `<span class="m">${esc(k === 0 ? nm(row.name) : nm(hero.values[so.value].name))}: ${r.uses[k]}× · ${fmtInt(r.damage[k])} ${t.dmg}</span><br>`;
       });
@@ -612,11 +613,11 @@ function openValues(start, solo) {
     if (ov.during != null) h += oneField(t.heldFor, `values.${vi}.during`, ev(n, `values.${vi}.during`), ov.during);
     if (ov.hits != null) {
       const path = `values.${vi}.hits`;
-      h += Array.isArray(ov.hits) ? fiveField(t.hitsPerUse, path, five(ev(n, path)), ov.hits) : oneField(t.hitsPerUse, path, ev(n, path), ov.hits);
+      h += Array.isArray(ov.hits) ? fiveField(ov.gauge ? t.barShots : t.hitsPerUse, path, five(ev(n, path)), ov.hits) : oneField(ov.gauge ? t.barShots : t.hitsPerUse, path, ev(n, path), ov.hits);
     }
     if (ov.hitEvery != null) {
       const path = `values.${vi}.hitEvery`;
-      const label = ov.sustained ? t.interval : t.hitEveryS;
+      const label = ov.sustained ? t.interval : ov.gauge ? t.barEvery : t.hitEveryS;
       h += Array.isArray(ov.hitEvery) ? fiveField(label, path, five(ev(n, path)), ov.hitEvery) : oneField(label, path, ev(n, path), ov.hitEvery);
     }
     return h;
@@ -697,10 +698,12 @@ function openValues(start, solo) {
           }
           html += fiveField(o.rows[j].stock != null ? t.stockBack : t.interval, path, ev(sel, path), o.rows[j].every, single);
         } else if (linked(o, j)) {
-          html += fiveField(t.cooldownS, `values.${row.value}.cooldown`, ev(sel, `values.${row.value}.cooldown`) || none, v.cooldown || none);
+          html += fiveField(v.gauge ? t.barFull : t.cooldownS, `values.${row.value}.cooldown`, ev(sel, `values.${row.value}.cooldown`) || none, v.cooldown || none);
         } else if (o.rows[j].every.some((x) => x != null)) html += fiveField(t.cooldownS, path, ev(sel, path), o.rows[j].every);
         html += durField(sel, row.value, row.slot === 3);
         if (row.slot > 0 && !used.has(row.value)) html += useField(sel, row.value);
+        const g = v.gauge && gaugeOf(h, h.values[row.value], S.sl);
+        if (g) html += `<p class="hint">${t.barLine.replace("{l}", S.sl).replace("{n}", fmtNum(g.more, 1)).replace("{g}", fmtNum(g.gap, 3)).replace("{b}", fmtNum(g.back, 3))}</p>`;
         html += "</div>";
         if (row.slot > 0) used.add(row.value);
       });

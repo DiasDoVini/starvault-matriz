@@ -115,6 +115,10 @@ const DTEXT = {
     useIt: "usar no duelo",
     card: "carta",
     cooldown: "recarga {x} s",
+    barFills: "a barra vazia enche em {x} s",
+    barFrom: "Usar a partir de",
+    barFromOf: "% da barra",
+    barHint: "Com a barra vazia, espera ela voltar até aqui. Menos: rajadas curtas e seguidas; 100: só com a barra cheia.",
     cast: "leva {x} s para sair",
     once: "sem recarga: usada uma vez",
     weak: "valores estimados",
@@ -367,6 +371,10 @@ const DTEXT = {
     useIt: "use in the duel",
     card: "card",
     cooldown: "cooldown {x} s",
+    barFills: "an empty bar fills up in {x} s",
+    barFrom: "Use from",
+    barFromOf: "% of the bar",
+    barHint: "Once empty, it waits until the bar is back to this. Less: short bursts, often; 100: only with a full bar.",
     cast: "takes {x} s to go out",
     once: "no cooldown: used once",
     weak: "estimated values",
@@ -572,6 +580,8 @@ function syncPlan(side) {
 
 /** Chance to hit a fighter starts with, in % (a choice of this page, not a number of the game). */
 const ACC = { p: 70, a: 80 };
+/** Share of its energy bar (%) an ability waits for before it is used again, until told otherwise. */
+const BAR_FROM = 25;
 /** What being slow, still, fast or blinded does to the chance, in points, and how long a fighter takes to react. */
 const RULES = { slow: 20, still: 95, haste: 10, blind: 50, react: 0.2 };
 /** Metres a melee form of the primary attack reaches (an estimate: the data has no number). */
@@ -827,6 +837,8 @@ function readyForUse(pr, p) {
   // seconds of protection it gives its user: used against something, it waits for the right moment
   pr.guard = pr.feet && pr.feet.me ? pr.feet.immune : Math.max(0, ...pr.acts.filter((a) => a.me && a.do === "status" && ["invincible", "controlImmune", "freeze"].includes(a.st)).map((a) => a.dur));
   if (pr.feet && pr.feet.me) pr.aims = false;
+  // it runs on an energy bar: the share it waits for before being used again
+  pr.gauge = m.gauge && pr.cooldown ? { from: clamp(p.from ?? BAR_FROM, 1, 100) / 100, full: pr.cooldown } : null;
   return pr;
 }
 
@@ -976,6 +988,8 @@ function simulate(sides, cfg) {
       hots: [],
       pending: [],
       mode: null,
+      // energy bars of the abilities that run on one: [share at second t, t]
+      tank: prep[i].items.map(() => [1, 0]),
       armed: [],
       nextPrimary: 0,
       lastPrimary: null,
@@ -1045,6 +1059,20 @@ function simulate(sides, cfg) {
       h.bands.forEach((b) => (b.to = Math.min(b.to, t)));
       event(t, who, "cast", put(t_.eInterrupted, { l: h.label }));
     }
+  }
+  /** Share of its energy bar an ability has at second t, while it is not in use. */
+  const tankAt = (i, n, t) => Math.min(1, fs[i].tank[n][0] + Math.max(t - fs[i].tank[n][1], 0) / prep[i].items[n].gauge.full);
+  /** Puts away a weapon mode that runs on an energy bar: the bar fills up again from what is left. */
+  function putAway(i, t) {
+    const f = fs[i],
+      m = f.mode;
+    if (!m || m.tank == null) return;
+    const { from, full } = prep[i].items[m.tank].gauge;
+    const left = Math.max(m.until - t, 0) / m.whole;
+    f.tank[m.tank] = [left, t];
+    f.ready[m.tank] = t + Math.max(from - left, 0) * full;
+    m.band.to = Math.min(m.band.to, t);
+    f.mode = null;
   }
   const modeOf = (i, t) => (fs[i].mode && fs[i].mode.until > t + EPS ? fs[i].mode : null);
 
@@ -1224,8 +1252,16 @@ function simulate(sides, cfg) {
         const dur = live && !a.me && item.more && item.more.zoneStates && item.stay != null ? Math.min(a.dur, item.stay) : a.dur;
         if (dur > EPS) addStatus(t, to, a.st, dur, item.label, a.val, held && a.me);
       } else if (a.do === "mode") {
-        fs[i].mode = { until: t + a.dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held };
-        rep.bands.push({ side: i, label: item.label, st: null, from: t, to: t + a.dur });
+        putAway(i, t);
+        const n = live && item.gauge ? prep[i].items.indexOf(item) : -1;
+        const dur = n >= 0 ? a.dur * tankAt(i, n, t) : a.dur;
+        const band = { side: i, label: item.label, st: null, from: t, to: t + dur };
+        fs[i].mode = { until: t + dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held };
+        if (n >= 0) {
+          Object.assign(fs[i].mode, { tank: n, whole: a.dur, band });
+          fs[i].ready[n] = t + dur + item.gauge.from * item.gauge.full;
+        }
+        rep.bands.push(band);
         if (a.interval != null) fs[i].nextPrimary = Math.min(fs[i].nextPrimary, t + a.interval);
       } else if (a.do === "cleanse") cleanse(t, to, item.label);
     }
@@ -1399,6 +1435,7 @@ function simulate(sides, cfg) {
     if (it.low != null && f.share() >= it.low) return false;
     if (live && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
     if (it.aims && has(1 - i, "invisible", t)) return false;
+    if (it.gauge && (has(1 - i, "invisible", t) || has(i, "disarm", t))) return false;
     // an ability in course that locks the weapon (artillery, Static Storm): no other weapon mode until it ends
     if (f.mode && f.mode.until > t + EPS && f.mode.mult <= 0 && it.acts.some((a) => a.do === "mode")) return false;
     if (has(i, "root", t) && (it.mobility || (it.range != null && it.range < cfg.dist))) return false;
@@ -1485,7 +1522,10 @@ function simulate(sides, cfg) {
       for (const [amount, src, healer] of heals) heal(t, healer, i, amount, src);
       f.statuses = f.statuses.filter((s) => s[1] > t + EPS);
       f.effects = f.effects.filter((e) => e[2] > t + EPS);
-      if (f.mode && f.mode.until <= t + EPS) f.mode = null;
+      if (f.mode && f.mode.until <= t + EPS) {
+        putAway(i, t);
+        f.mode = null;
+      }
     }
     // 2. what each side does now: the first ability of its plan that can go out, then the primary attack
     for (const i of order) {
@@ -1509,6 +1549,8 @@ function simulate(sides, cfg) {
         }
         break;
       }
+      // an energy bar is not spent while its user cannot fire
+      if (f.mode && f.mode.tank != null && (controlled(i, t) || has(i, "disarm", t) || f.busyUntil > t + EPS || has(1 - i, "invisible", t))) putAway(i, t);
       const mode = modeOf(i, t);
       const channel = !!mode && mode.mult <= 0;
       const canFire = !channel && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && !has(1 - i, "invisible", t);
@@ -1713,6 +1755,7 @@ function cleanDuel(raw) {
       const one = { key: p.key, on: p.on !== false, when: list(p.when, 12).map((g) => list(g, 12).map(condition).filter(Boolean)).filter((g) => g.length) };
       if (p.aim === "me" || p.aim === "foe") one.aim = p.aim;
       if (typeof p.stay === "number") one.stay = num(p.stay, 0, 60, 2);
+      if (typeof p.from === "number") one.from = whole(p.from, 1, 100, BAR_FROM);
       plan.push(one);
     }
     const acc = s.acc || {};

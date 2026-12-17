@@ -212,6 +212,12 @@ Object.assign(TEXT.pt, {
   stockEvery: "Rajada: tempo entre eles (s)",
   stockBack: "Tempo para cada um voltar (s)",
   withPrimary: "usar junto com o primário (no Tempo)",
+  barShots: "Tiros com a barra cheia",
+  barEvery: "Tempo entre os tiros (s)",
+  barFull: "Barra vazia enche em (s)",
+  barLine: "Junto com o primário, no nível {l} da habilidade: {n} tiros a mais com a barra cheia, um a cada {g} s; cada um leva {b} s para voltar. Pode ser usado sem esperar a barra encher.",
+  barTip: "com a barra: {n} tiros a mais, um a cada {g} s; cada um volta em {b} s",
+  barUse: "uma barra cheia",
   masteries: "Maestrias",
   masteryHint: "Escolha uma de cada nível para ver o efeito na matriz. Valem para este personagem atacando e defendendo.",
   mLevel: "Nível {n}",
@@ -321,6 +327,12 @@ Object.assign(TEXT.en, {
   stockEvery: "Burst: time between them (s)",
   stockBack: "Time for each to come back (s)",
   withPrimary: "use along with the primary (in Time)",
+  barShots: "Shots with a full bar",
+  barEvery: "Time between shots (s)",
+  barFull: "Empty bar fills up in (s)",
+  barLine: "Along with the primary, at ability level {l}: {n} extra shots with a full bar, one every {g} s; each takes {b} s to come back. It can be used without waiting for a full bar.",
+  barTip: "with the bar: {n} extra shots, one every {g} s; each comes back in {b} s",
+  barUse: "one full bar",
   masteries: "Masteries",
   masteryHint: "Pick one of each level to see what it does to the matrix. They count for this hero attacking and defending.",
   mLevel: "Level {n}",
@@ -754,6 +766,20 @@ function hitsCell(att, row, tgt, P) {
 /** Can the primary row use this damage value between its own hits? (a weapon mode takes the primary's place) */
 const withPrimary = (v) => !v.sustained && !v.during && !!v.cooldown && (!v.perSecond || !!v.duration);
 
+/** A weapon mode that runs on an energy bar, used whenever there is energy, seen as a burst on top of the primary
+ *  attack: shots it adds with a full bar, seconds between them, seconds for each one to come back (the bar only
+ *  fills while it is not firing). Null when it is no faster than the primary attack. */
+function gaugeOf(hero, v, sl) {
+  const row = hero.rows.find((r) => r.slot === 0 && r.value === v.like);
+  const every = row && row.every[sl - 1];
+  const shots = lv(v.hits, sl),
+    gap = Math.max(lv(v.hitEvery, sl) || 0, 0.02),
+    full = v.cooldown && v.cooldown[sl - 1];
+  if (!(every > gap) || !(shots > 0) || full == null) return null;
+  const more = shots * (1 - gap / every);
+  return { more, gap: (shots * gap) / more, back: Math.max(full, 0.01) / more };
+}
+
 /** What a row uses in the time-to-kill view. An ability row is one use of that ability, whatever its cooldown
  *  (a mode that keeps firing goes on); the primary row is that attack on its clock, plus (when asked) the
  *  damage abilities, each used again when its cooldown ends. */
@@ -778,6 +804,12 @@ function sources(att, row, P) {
     att.values.forEach((v, i) => {
       if (v.off || !withPrimary(v) || v.cooldown[P.sl - 1] == null) return;
       if (v.perSecond && v.duration[P.sl - 1] == null) return;
+      if (v.gauge) {
+        // used along with the primary attack as its bar allows: the shots it adds, on their own clock
+        const g = gaugeOf(att, v, P.sl);
+        if (g) out.push({ value: i, every: g.gap, energy: [1 / (g.more * g.gap), 1 / (g.more * g.back)], primary: false, gauge: g });
+        return;
+      }
       out.push(ability(i, v.cooldown[P.sl - 1]));
     });
   }
@@ -796,7 +828,7 @@ function timeCell(att, row, tgt, P) {
   const st0 = tgtStats(tgt, P, P.hp, null, att);
   const maxpool = Math.max(st0.maxh + st0.maxs, 1);
   let [h, s] = pools(st0, P.hp);
-  const next = src.map(() => 0);
+  const next = src.map((so) => (so.gauge ? so.every : 0));
   const energy = src.map(() => 1);
   const lastT = src.map(() => 0);
   const bowLast = src.map(() => -1);
@@ -833,6 +865,8 @@ function timeCell(att, row, tgt, P) {
           continue;
         }
         energy[i] -= need;
+        // a bar doesn't fill while it is being used
+        if (so.gauge) lastT[i] = t + so.every;
       }
       next[i] = t + so.every;
       if (so.use) {
@@ -1167,4 +1201,4 @@ function matrixModel() {
   return { lines, cols: colsX, meta, info, mode, hint };
 }
 
-if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, withConfig, snapshot, D, R };
+if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, gaugeOf, withConfig, snapshot, D, R };
