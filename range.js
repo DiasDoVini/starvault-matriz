@@ -127,7 +127,7 @@ function loadRange() {
     const s = JSON.parse(localStorage.getItem("sv_range") || "null");
     if (!s) return;
     const ok = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => isFinite(+v));
-    RG.list = (Array.isArray(s.list) ? s.list : []).filter((p) => p && HERO[p.hero] && !HERO[p.hero].structure && ok(p.at) && ok(p.aim)).slice(0, 10).map((p) => ({ hero: p.hero, at: p.at.map((v) => clamp(+v, 0, 1)), aim: p.aim.map((v) => clamp(+v, 0, 1)), mast: okMast(p.mast) }));
+    RG.list = (Array.isArray(s.list) ? s.list : []).filter((p) => p && HERO[p.hero] && !unitOf(HERO[p.hero]) && ok(p.at) && ok(p.aim)).slice(0, 10).map((p) => ({ hero: p.hero, at: p.at.map((v) => clamp(+v, 0, 1)), aim: p.aim.map((v) => clamp(+v, 0, 1)), mast: okMast(p.mast) }));
     RG.sel = clamp(+s.sel || 0, 0, Math.max(RG.list.length - 1, 0));
     RG.sl = clamp(+s.sl || 3, 1, 5);
     RG.hide = (Array.isArray(s.hide) ? s.hide : []).filter((k) => [0, 1, 2, 3].includes(k));

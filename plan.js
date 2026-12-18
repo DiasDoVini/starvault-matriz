@@ -25,7 +25,7 @@ const PTEXT = {
     stop: "■ Parar",
     stepName: "Etapa {n}",
     firstStep: "Início",
-    planHint: "Arraste os heróis pelo mapa; com “Seta”, arraste para desenhar uma jogada. Cada etapa guarda as posições e as setas; “+ Etapa” copia a atual. Clique numa torre ou num core para calcular o cerco.",
+    planHint: "Arraste os heróis pelo mapa; com “Seta”, arraste para desenhar uma jogada. Cada etapa guarda as posições e as setas; “+ Etapa” copia a atual. Clique numa torre ou num core para calcular o cerco. “Soltar ondas” faz os creeps andarem pelas rotas e atacarem as torres. “Rota” traça o caminho e os objetivos de um herói.",
     teamsH: "Times",
     levelL: "Nível",
     slL: "Habilidades",
@@ -76,7 +76,7 @@ const PTEXT = {
     stop: "■ Stop",
     stepName: "Step {n}",
     firstStep: "Start",
-    planHint: "Drag the heroes over the map; with “Arrow”, drag to draw a play. Each step keeps the places and the arrows; “+ Step” copies the current one. Click a tower or a core to work out the siege.",
+    planHint: "Drag the heroes over the map; with “Arrow”, drag to draw a play. Each step keeps the places and the arrows; “+ Step” copies the current one. Click a tower or a core to work out the siege. “Send waves” makes the creeps walk the lanes and attack the towers. “Route” draws a hero's path and objectives.",
     teamsH: "Teams",
     levelL: "Level",
     slL: "Abilities",
@@ -121,7 +121,7 @@ const BASES = [
 ];
 const tokIds = () => [0, 1].flatMap((t) => [...Array(TEAM_SIZE).keys()].map((i) => `${t}-${i}`));
 
-const PL = { on: false, tool: "move", arrowTeam: 0, cur: 0, sel: null, playing: null, teams: [], steps: [], siege: null };
+const PL = { on: false, tool: "move", arrowTeam: 0, cur: 0, sel: null, playing: null, teams: [], steps: [], siege: null, routes: {}, calm: [] };
 
 /** The heroes around their base, in a ring. */
 function basePositions() {
@@ -139,6 +139,9 @@ function freshPlan() {
   return {
     teams: [0, 1].map((t) => ({ level: 10, sl: 3, credits: 14000, siege: 0, heroes: [...Array(TEAM_SIZE).keys()].map((i) => ({ hero: keys[(t * TEAM_SIZE + i) % keys.length], kit: "sim" })) })),
     steps: [{ name: "", pos: basePositions(), arrows: [] }],
+    // the routes of the heroes that have one (hero-route.js), and the heroes that let creeps be on the way
+    routes: {},
+    calm: [],
   };
 }
 
@@ -152,7 +155,7 @@ function cleanPlan(raw) {
     const r = raw.teams[t] || {};
     const heroes = [...Array(TEAM_SIZE).keys()].map((i) => {
       const h = (Array.isArray(r.heroes) && r.heroes[i]) || {};
-      return { hero: HERO[h.hero] && !HERO[h.hero].structure ? h.hero : base.teams[t].heroes[i].hero, kit: KIT_KINDS.includes(h.kit) ? h.kit : "sim" };
+      return { hero: HERO[h.hero] && !unitOf(HERO[h.hero]) ? h.hero : base.teams[t].heroes[i].hero, kit: KIT_KINDS.includes(h.kit) ? h.kit : "sim" };
     });
     return { level: num(r.level, 1, D.maxLevel, 10), sl: num(r.sl, 1, 5, 3), credits: num(r.credits, 0, 99000, 14000), siege: num(r.siege, 0, (CARD[SIEGE_CARD] && CARD[SIEGE_CARD].maxQ) || 5, 0), heroes };
   });
@@ -167,7 +170,7 @@ function cleanPlan(raw) {
     return { name: String((s && s.name) || "").slice(0, 30), pos, arrows };
   });
   if (!steps.length) return null;
-  return { teams, steps };
+  return { teams, steps, routes: cleanHeroRoutes(raw.routes), calm: tokIds().filter((id) => Array.isArray(raw.calm) && raw.calm.includes(id)) };
 }
 
 function loadPlan() {
@@ -190,7 +193,7 @@ function loadPlan() {
   PL.cur = 0;
   if (p) savePlan();
 }
-const savePlan = () => localStorage.setItem("sv_plan", JSON.stringify({ on: PL.on, teams: PL.teams, steps: PL.steps }));
+const savePlan = () => localStorage.setItem("sv_plan", JSON.stringify({ on: PL.on, teams: PL.teams, steps: PL.steps, routes: PL.routes, calm: PL.calm }));
 
 /** Text into a link-safe piece and back (base64 of its UTF-8 bytes). */
 function pack(text) {
@@ -240,17 +243,24 @@ function drawPlan(pos, arrows) {
   const el = planLayer();
   el.hidden = !PL.on;
   el.closest(".mwrap").classList.toggle("planning", PL.on);
-  $("mbox").classList.toggle("drawing", PL.on && PL.tool === "arrow");
-  if (!PL.on) return void (el.innerHTML = "");
+  $("mbox").classList.toggle("drawing", (PL.on && (PL.tool === "arrow" || (PL.tool === "route" && PL.sel))) || drawingRoute());
+  drawHeroRoutes();
+  if (!PL.on) {
+    closeMenu();
+    return void (el.innerHTML = "");
+  }
   const s = stepNow();
   pos = pos || s.pos;
-  el.innerHTML = arrowsSvg(arrows || s.arrows) + tokIds().map((id) => tokHtml(id, pos[id])).join("");
+  el.innerHTML = arrowsSvg(arrows || s.arrows) + tokIds().map((id) => tokHtml(id, runAt(id) || pos[id])).join("");
+  drawHeroRun();
+  placeMenu();
 }
 
 /** Moves the heroes from one step to the next, then the next… until the last. */
 function playSteps() {
   if (PL.playing) return stopPlay();
   if (PL.steps.length < 2) return;
+  heroesChanged();
   PL.cur = 0;
   const each = 1100;
   let from = 0,
@@ -312,7 +322,9 @@ function wirePlan() {
         if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
         drag.moved = true;
         const p = spot(e).map((v) => +v.toFixed(4));
+        heroesChanged();
         stepNow().pos[drag.id] = p;
+        if (PL.routes[drag.id]) drawHeroRoutes();
         const el = planLayer().querySelector(`[data-tok="${drag.id}"]`);
         if (el) Object.assign(el.style, { left: p[0] * 100 + "%", top: p[1] * 100 + "%" });
       } else {
@@ -329,14 +341,15 @@ function wirePlan() {
     if (!d) return;
     e.stopPropagation();
     if (d.kind === "tok") {
-      if (!d.moved) {
+      if (!d.moved && PL.sel && PL.sel[0] !== d.id[0] && PL.tool === "route") openMenu({ id: d.id });
+      else if (!d.moved) {
         PL.sel = PL.sel === d.id ? null : d.id;
         M.sel = null;
         drawMarks();
         drawSide();
       } else {
         savePlan();
-        if (PL.siege) drawSide();
+        if (PL.siege || routeTool()) drawSide();
       }
       drawPlan();
     } else {
@@ -364,15 +377,16 @@ const modeSwitch = () => {
 /** The strategy's rows of the bar: tools and steps. */
 function drawPlanBar() {
   const t = X();
-  let html = `<div class="mrow"><span class="seg"><button class="${PL.tool === "move" ? "on" : ""}" data-p="tool" data-k="move">✥ ${t.toolMove}</button><button class="${PL.tool === "arrow" ? "on" : ""}" data-p="tool" data-k="arrow">➚ ${t.toolArrow}</button></span>`;
+  let html = `<div class="mrow"><span class="seg"><button class="${PL.tool === "move" ? "on" : ""}" data-p="tool" data-k="move">✥ ${t.toolMove}</button><button class="${PL.tool === "arrow" ? "on" : ""}" data-p="tool" data-k="arrow">➚ ${t.toolArrow}</button><button class="${PL.tool === "route" ? "on" : ""}" data-p="tool" data-k="route">⚑ ${t.toolRoute}</button></span>`;
   if (PL.tool === "arrow") html += `<span class="seg">${[0, 1].map((k) => `<button class="${PL.arrowTeam === k ? "on" : ""}" data-p="ateam" data-k="${k}" style="color:${SIDE_HEX_MAP(k)}">${t.teams[TEAM_KEYS[k]]}</button>`).join("")}</span>`;
   html += `<button class="small" data-p="undo"${stepNow().arrows.length ? "" : " disabled"}>${t.undoArrow}</button><button class="small" data-p="clear"${stepNow().arrows.length ? "" : " disabled"}>${t.clearArrows}</button><span class="sp"></span><button class="small" data-p="link">${t.shareLink}</button><button class="small" data-p="restart">${t.restart}</button></div>`;
   html += `<div class="mrow psteps"><span class="m">${t.steps}:</span>${PL.steps.map((s, i) => `<button class="kbtn${i === PL.cur ? " on" : ""}" data-p="step" data-k="${i}" style="--c:#c9d3ff">${i + 1}. ${esc(stepLabel(s, i))}</button>`).join("")}<button class="small" data-p="add">${t.addStep}</button><button class="small" data-p="rename">${t.rename}</button><button class="small" data-p="delstep"${PL.steps.length > 1 ? "" : " disabled"}>${t.delStep}</button><button class="small" data-p="play"${PL.steps.length > 1 ? "" : " disabled"}>${PL.playing ? t.stop : t.play}</button></div>`;
   return html;
 }
 
-/** The side box while planning: the siege of the selected tower or core, or else the two teams. */
+/** The side box while planning: a hero's route with that tool, the siege of the selected tower or core, or else the two teams. */
 function drawPlanSide() {
+  if (routeTool()) return routeSide();
   const m = M.marks.find((x) => x.id === M.sel);
   if (m) return siegeSide(m);
   PL.siege = null;
@@ -381,7 +395,7 @@ function drawPlanSide() {
 
 function teamsSide() {
   const t = X();
-  let html = `<h3 class="ph">${t.teamsH}</h3>`;
+  let html = waveSide() + `<h3 class="ph">${t.teamsH}</h3>`;
   PL.teams.forEach((tm, ti) => {
     html += `<div class="pteam" style="--tm:${SIDE_HEX_MAP(ti)}"><b class="ptname">${t.teams[TEAM_KEYS[ti]]}</b><div class="pnums">`;
     html += `<label title="${t.levelL}"><span>${t.levelL}</span><input type="number" min="1" max="${D.maxLevel}" value="${tm.level}" data-pt="${ti}" data-f="level"></label>`;
@@ -396,6 +410,7 @@ function teamsSide() {
   });
   $("mside").innerHTML = html;
   $("mside").querySelectorAll("[data-pt]").forEach((el) => (el.onchange = () => setTeam(el)));
+  wireWaveSide();
   const on = $("mside").querySelector(".prow.on");
   if (on) on.scrollIntoView({ block: "nearest" });
 }
@@ -409,6 +424,7 @@ function setTeam(el) {
     tm[f] = clamp(Math.round(+el.value || 0), lim[0], lim[1]);
   }
   savePlan();
+  heroesChanged();
   drawPlan();
   drawSide();
 }
@@ -429,15 +445,35 @@ const DONE_SIEGE = new Map();
 function askFights(jobs, then) {
   const need = jobs.filter((j) => !DONE_SIEGE.has(j.key));
   if (!need.length) return then();
-  if (!WORKER) {
-    WORKER = new Worker("siege-worker.js");
-    WORKER.onmessage = (e) => {
-      for (const [k, v] of Object.entries(e.data.res)) DONE_SIEGE.set(k, v);
-      if (e.data.id === ASKED && WORKER.then) WORKER.then();
-    };
-  }
-  WORKER.then = then;
+  fightWorker().then = then;
   WORKER.postMessage({ id: ++ASKED, jobs: need });
+}
+function fightWorker() {
+  if (WORKER) return WORKER;
+  WORKER = new Worker("siege-worker.js");
+  WORKER.onmessage = (e) => {
+    for (const [k, v] of Object.entries(e.data.res)) {
+      DONE_SIEGE.set(k, v);
+      WAITING.delete(k);
+    }
+    if (e.data.id === ASKED && WORKER.then) WORKER.then();
+  };
+  // (a worker that doesn't start: the routes go on without that fight)
+  WORKER.onerror = () => {
+    for (const k of WAITING) DONE_SIEGE.set(k, { error: "?" });
+    WAITING.clear();
+  };
+  return WORKER;
+}
+/** One fight of a hero's route, or null while it is being worked out (the route asks again until it is there). */
+const WAITING = new Set();
+function fightResult(job) {
+  if (DONE_SIEGE.has(job.key)) return DONE_SIEGE.get(job.key);
+  if (!WAITING.has(job.key)) {
+    WAITING.add(job.key);
+    fightWorker().postMessage({ id: -1, jobs: [job] });
+  }
+  return null;
 }
 
 /** The tower or core of a mark, and the team that attacks it. */
@@ -587,6 +623,7 @@ function siegeHtml(res, ti) {
 const PACTS = {
   mode: (d) => {
     stopPlay();
+    pauseWaves();
     PL.on = d.k === "1";
     RG.on = d.k === "2";
     if (PL.on || RG.on) M.edit = false;
@@ -598,8 +635,11 @@ const PACTS = {
   },
   tool: (d) => {
     PL.tool = d.k;
+    closeMenu();
+    if (d.k === "route") M.sel = PL.siege = null;
     drawBar();
-    drawPlan();
+    drawMarks();
+    drawSide();
   },
   ateam: (d) => {
     PL.arrowTeam = +d.k;
@@ -620,9 +660,10 @@ const PACTS = {
   step: (d) => {
     stopPlay();
     PL.cur = +d.k;
+    heroesChanged();
     drawBar();
     drawPlan();
-    if (PL.siege) drawSide();
+    if (PL.siege || routeTool()) drawSide();
   },
   add: () => {
     stopPlay();
@@ -652,7 +693,7 @@ const PACTS = {
   },
   play: playSteps,
   link: () => {
-    const url = location.origin + location.pathname + "#plan=" + pack(JSON.stringify({ teams: PL.teams, steps: PL.steps }));
+    const url = location.origin + location.pathname + "#plan=" + pack(JSON.stringify({ teams: PL.teams, steps: PL.steps, routes: PL.routes, calm: PL.calm }));
     const done = () => (typeof toast === "function" ? toast(X().linkCopied) : alert(X().linkCopied));
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt(X().shareLink, url));
     else prompt(X().shareLink, url);
@@ -660,6 +701,7 @@ const PACTS = {
   restart: () => {
     if (!confirm(X().restartAsk)) return;
     stopPlay();
+    heroesChanged();
     const teams = PL.teams;
     Object.assign(PL, freshPlan(), { teams, cur: 0, sel: null, siege: null });
     savePlan();

@@ -1,6 +1,6 @@
 // Runs the duel's own fights for the siege on the map page, away from the page (its names would clash with the
 // map's): each hero against the core, for the damage it has dealt by each second, and against a tower, for how
-// many of the tower's shots bring it down.
+// many of the tower's shots bring it down. Also the fights of a hero that walks a route on the strategy board.
 "use strict";
 self.window = self;
 const MEM = {};
@@ -33,13 +33,47 @@ function siegeOf(job) {
   return { curve, last: last[0], dealt: last[1], shots, pool: Math.round(tower.maxPool[0]), every };
 }
 
+/** A fight of the strategy board: job.a and job.b = {hero, level, sl, hp (0–1), cards, pack, reach, ready}, at job.dist metres.
+ *  The same fight runs job.count times; what comes back is the most common outcome, at its middle length: how both
+ *  sides' health goes (shares of the full pool by second), how often each one wins,
+ *  and the seconds each ability still has to recharge. */
+function fightOf(job) {
+  const cfg = { dist: job.dist, maxTime: job.maxTime || 180, abilities: true, web: true, live: { rules: RULES, seed: 1 } };
+  const sides = [job.a, job.b].map((s) => {
+    const side = syncPlan({ hero: s.hero, level: s.level, sl: s.sl || 1, hp: s.hp, cards: (s.cards || []).slice(), mast: [null, null, null], plan: [], pack: s.pack || 1, ready: s.ready });
+    if (!s.reach) return side;
+    // what is aimed at the enemy and doesn't get that far stays out of the fight
+    if (s.reach.primary != null) side.reach = { 0: s.reach.primary };
+    const aims = new Set(prepare(side, cfg, []).items.filter((it) => it.aims).map((it) => it.key));
+    s.reach.skills.forEach((m, i) => {
+      const use = side.plan.find((p) => p.key === "s" + i);
+      if (use && m != null && m < job.dist && aims.has(use.key)) use.on = false;
+    });
+    return side;
+  });
+  const all = manyFights(sides, cfg, RULES, job.count || 1);
+  const one = all.show(all.typical);
+  const thin = (series, max) => {
+    const out = [];
+    const gap = one.time / 160;
+    for (const [t, p] of series) {
+      const at = [+t.toFixed(2), +(p / max).toFixed(4)];
+      // (a point that closes a gap stays; those within it keep the last one's value)
+      if (out.length > 1 && t - out[out.length - 2][0] < gap) out[out.length - 1] = at;
+      else out.push(at);
+    }
+    return out;
+  };
+  return { winner: one.winner, both: !!one.both, time: one.time, win: all.wins.map((n) => n / all.count), count: all.count, a: thin(one.series[0], one.maxPool[0]), b: thin(one.series[1], one.maxPool[1]), ready: one.ready };
+}
+
 self.onmessage = (e) => {
   const { id, jobs } = e.data;
   const res = {};
   for (const job of jobs) {
     if (!DONE.has(job.key)) {
       try {
-        DONE.set(job.key, siegeOf(job));
+        DONE.set(job.key, job.kind === "fight" ? fightOf(job) : siegeOf(job));
       } catch (err) {
         DONE.set(job.key, { error: String(err && err.message) });
       }

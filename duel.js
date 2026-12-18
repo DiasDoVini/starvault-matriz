@@ -23,8 +23,8 @@ function loadDuel() {
     s.mast = [0, 1, 2].map((k) => (Array.isArray(s.mast) && (s.mast[k] === 0 || s.mast[k] === 1) ? s.mast[k] : null));
     return syncPlan(s);
   });
-  // a building fights a hero, never another building
-  if (DS.sides.every((s) => HERO[s.hero].structure)) DS.sides[1] = newSide(second);
+  // a building, a creep or the Titan fights a hero, never another of them
+  if (DS.sides.every((s) => unitOf(HERO[s.hero]))) DS.sides[1] = newSide(second);
   DS.dist = clamp(+DS.dist || 0, 0, 60);
   DS.maxTime = clamp(+DS.maxTime || 120, 20, 300);
   DS.credits = clamp(+DS.credits || 14000, 1000, 24000);
@@ -168,6 +168,15 @@ function fighterHtml(i) {
     }
     const v = row ? hero.values[row.value] : null;
     html += `<p class="hint">${esc(put(row ? t.towerNote : t.coreNote, { d: v ? fmtInt(v.base[0]) : "", s: row ? fmtNum(row.every[0], 1) : "" }))}</p>`;
+    return html;
+  }
+  // a creep or the Titan: how far into the match (or its level), its health and its aim
+  if (hero.npc) {
+    const v = hero.values[0];
+    const at = side.level - 1;
+    html += slider("level", hero.by === "tier" ? t.level : t.minute, 1, hero.health.length, side.level) + slider("hp", t.hp0, 1, 100, side.hp, "%");
+    html += `<h3>${t.primary}: ${esc(nm(v.name))}</h3>${slider("acc.p", t.aimUnit, 0, 100, side.acc.p, "%")}`;
+    html += `<p class="hint">${esc(put(t.unitNote[hero.npc === "titan" ? "titan" : hero.by], { h: fmtInt(hero.health[at] + hero.shield[at]), d: fmtInt(v.base[at]), s: fmtNum(hero.rows[0].every[0], 1) }))}</p>`;
     return html;
   }
   const ready = DS.sides.map((s) => prepare(specOf(s), LIVE(), []));
@@ -337,8 +346,13 @@ function pickHero(i) {
     const card = (h) => `<button class="pcard${h.key === DS.sides[i].hero ? " on" : ""}" data-key="${h.key}">${tile(h)}<span class="ht"><b>${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></span></button>`;
     for (const h of HEROES) html += card(h);
     html += "</div>";
-    // a tower or the core, when the other fighter is a hero
-    if (!HERO[DS.sides[1 - i].hero].structure) html += `<h3>${t.structuresH}</h3><div class="pgrid heroes">${D.heroes.filter((h) => h.structure).map(card).join("")}</div>`;
+    // a tower, the core, a creep or the Titan, when the other fighter is a hero
+    if (!unitOf(HERO[DS.sides[1 - i].hero]))
+      for (const [title, has] of [
+        [t.structuresH, (h) => h.structure],
+        [t.unitsH, (h) => h.npc],
+      ])
+        html += `<h3>${title}</h3><div class="pgrid heroes">${D.heroes.filter(has).map(card).join("")}</div>`;
     dlg.innerHTML = html + "</div>";
     done();
     $("pclose").onclick = () => dlg.close();
@@ -348,9 +362,10 @@ function pickHero(i) {
           const old = DS.sides[i];
           if (b.dataset.key !== old.hero) {
             // another character: its own abilities and masteries; level, cards, their plan and the aim stay
-            // (between a hero and a building the aim starts over)
-            const kind = (k) => !!HERO[k].structure;
-            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: old.level, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: kind(b.dataset.key) === kind(old.hero) ? old.acc : undefined, creeps: old.creeps });
+            // (between a hero and the rest the aim and the level start over)
+            const kind = (k) => HERO[k].structure || HERO[k].by || "hero";
+            const same = kind(b.dataset.key) === kind(old.hero);
+            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: same ? old.level : kind(b.dataset.key) === "tier" ? 1 : 10, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: same ? old.acc : undefined, creeps: old.creeps });
           }
           dlg.close();
           refresh();
@@ -511,8 +526,8 @@ function refresh() {
   saveDuel();
   drawFighter(0);
   drawFighter(1);
-  // the kit comparison is between heroes: it comes and goes with a building in the fight
-  const b = DS.sides.some((s) => HERO[s.hero].structure);
+  // the kit comparison is between heroes: it comes and goes with anything else in the fight
+  const b = DS.sides.some((s) => unitOf(HERO[s.hero]));
   if (BUILDING !== null && b !== BUILDING) drawAuto();
   BUILDING = b;
   run();
@@ -717,7 +732,7 @@ function drawAuto() {
   const t = X();
   const names = sideNames();
   const el = $("auto");
-  if (DS.sides.some((s) => HERO[s.hero].structure)) {
+  if (DS.sides.some((s) => unitOf(HERO[s.hero]))) {
     AUTO.out = null;
     el.innerHTML = `<h2>${t.au}</h2><p class="hint">${t.noAutoStructure}</p>`;
     return;

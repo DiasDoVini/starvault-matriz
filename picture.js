@@ -394,8 +394,8 @@ async function duelPicture(o) {
         p.text(l, tx, ty, { size, weight: 800, align, max });
         ty += size * 1.12;
       }
-      p.text(`${t.lv} ${s.level}`, tx, ty + 4, { size: 20, weight: 700, color: SIDE_HEX[i], align });
-      p.text(`${t.sk} ${s.sl}`, tx, ty + 30, { size: 17, color: INK.muted, align, max });
+      if (!HERO[s.hero].structure) p.text(HERO[s.hero].by === "minute" ? put(X().minuteOf, { n: s.level }) : `${t.lv} ${s.level}`, tx, ty + 4, { size: 20, weight: 700, color: SIDE_HEX[i], align });
+      if (!unitOf(HERO[s.hero])) p.text(`${t.sk} ${s.sl}`, tx, ty + 30, { size: 17, color: INK.muted, align, max });
       if (s.hp !== 100) p.text(say(t.begins, { n: s.hp }), tx, ty + 54, { size: 16, color: INK.gold, align, max });
     }
     p.box(W / 2 - 37, y + F / 2 - 37, 74, 74, 37, INK.panel, INK.line2, 2);
@@ -629,6 +629,10 @@ function sideDetails(p, i, x, y, w, o, ready) {
   // a tower or the core: its aim and the creep wave, nothing else
   if (hero.structure) {
     if (hero.rows.length) line(t.aim, `${k.aimTower} ${s.acc.p}%` + (s.creeps > 0 ? `  ·  ${k.creeps} ${s.creeps} s` : ""));
+    return y;
+  }
+  if (hero.npc) {
+    line(t.aim, `${k.aimUnit} ${s.acc.p}%`);
     return y;
   }
   line(t.aim, `${t.aimP} ${s.acc.p}%  ·  ${t.aimA} ${s.acc.a}%`);

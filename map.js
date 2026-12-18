@@ -41,6 +41,9 @@ const MTEXT = {
     damage: "Dano por ataque",
     rate: "Ataques",
     perSec: "{n} por segundo",
+    healthWild: "Vida, selvagem",
+    healthTeam: "Vida, controlado",
+    byMinute: "{a} (início) a {b} (minuto 33)",
     siege: "Protocolo de Cerco",
     siegeTxt: "+4% de dano contra ele por cópia",
     types: {
@@ -56,7 +59,7 @@ const MTEXT = {
     },
     about: {
       core: "O objetivo da partida: destruir o core inimigo dá a vitória. Não ataca.",
-      torre: "Protege a rota. Abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, 3.000 de dano por ataque, um por segundo. Deixe os creeps da onda entrarem primeiro: a torre mira neles e não em você.",
+      torre: "Protege a rota. Abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, 2.400 de dano por ataque, um por segundo. Deixe os creeps da onda entrarem primeiro: a torre mira neles e não em você.",
       tita: "Fica no meio da arena. Quem o derrota pode controlá-lo: o Titã mata heróis e creeps com um golpe e causa dano enorme em torres.",
       visao: "Dá visão da região em volta para o time que a controla.",
       artefato: "Guardado por creeps. Derrotar os guardas dá ao time um bônus que sobe de nível: velocidade e ataque, tempo de volta menor ou escudo e regeneração.",
@@ -109,6 +112,9 @@ const MTEXT = {
     damage: "Damage per attack",
     rate: "Attacks",
     perSec: "{n} a second",
+    healthWild: "Health, wild",
+    healthTeam: "Health, controlled",
+    byMinute: "{a} (start) to {b} (minute 33)",
     siege: "Siege Protocol",
     siegeTxt: "+4% damage against it per copy",
     types: {
@@ -124,7 +130,7 @@ const MTEXT = {
     },
     about: {
       core: "The goal of the match: destroying the enemy core wins it. It doesn't attack.",
-      torre: "Guards the lane. It opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, 3,000 damage per attack, one a second. Let the creep wave walk in first: the tower aims at them and not at you.",
+      torre: "Guards the lane. It opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, 2,400 damage per attack, one a second. Let the creep wave walk in first: the tower aims at them and not at you.",
       tita: "Stands in the middle of the arena. Whoever defeats it can control it: the Titan kills heroes and creeps in one hit and deals huge damage to towers.",
       visao: "Gives the team that holds it sight of the area around it.",
       artefato: "Guarded by creeps. Defeating the guards gives the team a bonus that levels up: speed and attack, shorter respawn, or shield and regeneration.",
@@ -245,12 +251,14 @@ function loadMap() {
   // (marks saved before this flag existed count as the person's own when they differ from the page's)
   M.own = !!mine && (saved.own ?? true) && !sameMarks(mine, cleanMarks(DEFAULT_MARKS));
   M.marks = M.own ? mine : defaults();
+  RT.own = cleanRoutes(saved && saved.routes);
   if (saved && Array.isArray(saved.hide)) M.hide = saved.hide.filter((k) => KINDS_MAP[k]);
 }
-const saveMap = () => localStorage.setItem("sv_map", JSON.stringify(M.own ? { own: true, marks: M.marks, hide: M.hide } : { hide: M.hide }));
+const saveMap = () => localStorage.setItem("sv_map", JSON.stringify(Object.assign({ hide: M.hide }, M.own ? { own: true, marks: M.marks } : {}, Object.keys(RT.own).length ? { routes: RT.own } : {})));
 /** The marks were changed here: from now on they are the person's own. */
 function changed() {
   M.own = true;
+  stopWaves();
   saveMap();
 }
 
@@ -282,7 +290,9 @@ function markHtml(m) {
 function drawMarks() {
   $("mlayer").innerHTML = M.marks.filter((m) => !M.hide.includes(m.type)).map(markHtml).join("");
   $("min").classList.toggle("editing", M.edit);
+  drawRoutes();
   drawPlan();
+  drawWaves();
   drawRange();
 }
 
@@ -297,16 +307,18 @@ function drawBar() {
     .join("")}</div>`;
   if (M.edit) {
     html += `<div class="mrow mkinds"><span class="m">${t.place}:</span>${Object.keys(KINDS_MAP)
-      .map((k) => `<button class="kbtn${M.kind === k ? " on" : ""}" data-m="kind" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${M.kind === k}">${shapeSvg(k, "neutro", 18)}${esc(t.types[k])}</button>`)
+      .map((k) => `<button class="kbtn${M.kind === k && !RT.lane ? " on" : ""}" data-m="kind" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${M.kind === k && !RT.lane}">${shapeSvg(k, "neutro", 18)}${esc(t.types[k])}</button>`)
       .join("")}</div>`;
     html += `<div class="mrow"><span class="m">${t.team}:</span><span class="seg">${Object.keys(TEAM_HEX)
       .map((k) => `<button class="${M.team === k ? "on" : ""}" data-m="team" data-k="${k}" style="color:${TEAM_HEX[k]}">${t.teams[k]}</button>`)
       .join("")}</span><span class="sp"></span><button class="small" data-m="copy">${t.copy}</button><button class="small" data-m="paste">${t.paste}</button><button class="small" data-m="reset">${t.reset}</button></div>`;
+    html += routeBar();
   }
-  if (PL.on) html += drawPlanBar();
+  if (PL.on) html += drawPlanBar() + waveBar();
   if (RG.on) html += drawRangeBar();
-  html += `<p class="hint">${PL.on ? t.planHint : RG.on ? t.rangeHint : M.edit ? t.placeHint : t.viewHint}</p>`;
+  html += `<p class="hint">${PL.on ? (PL.tool === "route" ? t.hHint : t.planHint) : RG.on ? t.rangeHint : drawingRoute() ? t.routeHint : M.edit ? t.placeHint : t.viewHint}</p>`;
   $("mbar").innerHTML = html;
+  if (PL.on) drawWaveInfo();
 }
 
 /** The box beside the map: the selected mark, to read about (or change, while editing). */
@@ -354,8 +366,10 @@ function setZoom(z, cx, cy) {
   const fx = (box.scrollLeft + px) / old,
     fy = (box.scrollTop + py) / old;
   $("min").style.width = M.zoom * 100 + "%";
+  box.classList.toggle("zoomed", M.zoom > 1);
   box.scrollLeft = fx * M.zoom - px;
   box.scrollTop = fy * M.zoom - py;
+  placeMenu();
 }
 
 /** Where a pointer is over the picture, from 0 to 1. */
@@ -406,7 +420,8 @@ function wireMap() {
       // (the marks stay where they are: the tap goes on to show the balloon)
       M.sel = M.sel === d.id && M.edit ? null : d.id;
       $("mlayer").querySelectorAll(".mk").forEach((el) => el.classList.toggle("on", el.dataset.id === M.sel));
-      if (d.touch && !M.edit) showTip(markTip(M.marks.find((m) => m.id === d.id)), e, true);
+      if (PL.on) openMenu({ m: d.id });
+      else if (d.touch && !M.edit) showTip(markTip(M.marks.find((m) => m.id === d.id)), e, true);
       return void drawSide();
     } else if (M.edit) {
       const [x, y] = spot(e);
@@ -449,15 +464,21 @@ function pasteMarks() {
   dlg.showModal();
   $("pclose").onclick = $("mno").onclick = () => dlg.close();
   $("mok").onclick = () => {
-    let list = null;
+    let list = null,
+      routes = {};
     try {
       const v = JSON.parse($("mpaste").value);
       list = cleanMarks(Array.isArray(v) ? v : v && v.marks);
+      routes = cleanRoutes(v && v.routes);
     } catch (e) {}
-    if (!list || !list.length) return void ($("mbad").hidden = false);
-    M.marks = list;
-    M.sel = null;
-    changed();
+    const drawn = Object.keys(routes).length > 0;
+    if (!drawn && (!list || !list.length)) return void ($("mbad").hidden = false);
+    if (drawn) changeRoutes(() => (RT.own = routes));
+    if (list && list.length) {
+      M.marks = list;
+      M.sel = null;
+      changed();
+    }
     dlg.close();
     drawAll();
   };
@@ -479,7 +500,9 @@ const MACTS = {
   },
   kind: (d) => {
     M.kind = d.k;
+    RT.lane = null;
     drawBar();
+    drawRoutes();
   },
   team: (d) => {
     M.team = d.k;
@@ -495,6 +518,7 @@ const MACTS = {
   paste: pasteMarks,
   reset: () => {
     if (!confirm(X().resetAsk)) return;
+    stopWaves();
     M.marks = defaults();
     M.own = false;
     M.sel = null;
@@ -537,9 +561,11 @@ function infoOf(key) {
   const t = X();
   const tower = D.heroes.find((h) => h.structure === "tower");
   const core = D.heroes.find((h) => h.structure === "core");
-  const shot = tower && tower.rows[0] ? tower.values[tower.rows[0].value].base[0] : 3000;
+  const shot = tower && tower.rows[0] ? tower.values[tower.rows[0].value].base[0] : 2400;
   const every = tower && tower.rows[0] ? tower.rows[0].every[0] : 1;
   const siege = [t.siege, t.siegeTxt];
+  // what grows with the match: from its first minute to the 33rd
+  const grows = (key, label) => [label, put(t.byMinute, { a: fmtInt(HERO[key].health[0]), b: fmtInt(HERO[key].health[32]) })];
   // the three artifacts: their cards, with what each level gives
   const arts = ARTS
     .map((k) => CARD[k])
@@ -549,7 +575,7 @@ function infoOf(key) {
   const info = {
     core: { img: "img/guide/core.jpg", nums: [[t.health, fmtInt(core ? core.health[0] : 144000)], siege] },
     torre: { img: "img/guide/torre.jpg", nums: [[t.health, fmtInt(tower ? tower.health[0] : 72000)], [t.damage, fmtInt(shot)], [t.rate, put(t.perSec, { n: fmtNum(1 / every, 1) })], siege] },
-    tita: { img: "img/guide/titan.png", nums: [siege] },
+    tita: { img: "img/guide/titan.png", nums: [grows("titan", t.healthWild), grows("titan-team", t.healthTeam), siege] },
     visao: { img: "img/guide/obelisco.jpg" },
     artefato: { img: null, extra: (arts ? `<h3>${t.artifacts}</h3><ul class="dfx">${arts}</ul>` : "") + `<div class="gnpc"><img src="img/guide/woodcreep.png" alt="" loading="lazy"><img src="img/guide/stonecreep.png" alt="" loading="lazy"></div>` },
     portal: { img: "img/guide/portal.jpg" },
@@ -581,6 +607,6 @@ wireMap();
 // the balloon over a mark (with the mouse; a tap shows it at the bottom of the screen), not while dragging
 startWiki("map", drawAll, (e) => {
   const el = e.target.closest && e.target.closest(".mk");
-  const m = el && !MOVING.on && M.marks.find((x) => x.id === el.dataset.id);
+  const m = el && !MOVING.on && !HR.menu && M.marks.find((x) => x.id === el.dataset.id);
   return m ? markTip(m) : null;
 });

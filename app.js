@@ -138,8 +138,8 @@ function openPicker(side) {
 
 function controls() {
   const t = T();
-  const fmt = { hp: (v) => v + "%", ahp: (v) => v + "%", dist: (v) => v + " m" };
-  for (const k of ["la", "lt", "sl", "hp", "ahp", "dist"]) {
+  const fmt = { hp: (v) => v + "%", ahp: (v) => v + "%", dist: (v) => v + " m", min: (v) => v + " min", tier: (v) => t.tierV.replace("{n}", v) };
+  for (const k of ["la", "lt", "min", "tier", "sl", "hp", "ahp", "dist"]) {
     const el = $(k);
     el.value = S[k];
     const bar = () => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%");
@@ -347,7 +347,7 @@ function draw() {
   $("avgHint").textContent = t.avgHits;
   cmpBar(); // it names what differs from the base, so it follows every change
   const nc = S.ac.length + S.tc.length;
-  $("setsum").textContent = `${t.sumLevel} ${S.la} » ${S.lt} · ${t.sumSkill} ${S.sl} · ${nc} ${t.sumCards}`;
+  $("setsum").textContent = `${t.sumLevel} ${S.la} » ${S.lt} · ${t.sumSkill} ${S.sl} · ${t.sumMinute} ${S.min} · ${nc} ${t.sumCards}`;
 
   const tagHtml = (g) => `<span class="cfg${g.cls ? " " + g.cls : ""}">${g.text}</span>`;
   let html = `<thead><tr><th class="rowhead corner">${t.attacks}</th>`;
@@ -686,6 +686,16 @@ function openValues(start, solo) {
     } else {
       const h = D.heroes[sel];
       const o = ORIG.heroes[sel];
+      // creeps and the Titan: their numbers by minute (or level), to read
+      if (h.npc) {
+        const at = h.by === "tier" ? [1, 2, 3] : [1, 5, 10, 15, 20, 25, 30, 33];
+        const now = levelOf(h, 1, S);
+        if (!solo) html += `<h3>${tile(h)} ${esc(nm(h.name))} <span class="m">· ${esc(nm(h.role))}</span></h3>`;
+        html += `<table class="utab"><thead><tr><th>${h.by === "tier" ? t.unitTier : t.unitMinute}</th><th>${t.unitPool}</th>${h.values.map((v) => `<th>${esc(nm(v.name))}</th>`).join("")}</tr></thead><tbody>`;
+        for (const n of [...new Set(at.concat(now))].sort((a, b) => a - b)) html += `<tr class="${n === now ? "on" : ""}"><td>${n}</td><td>${fmtInt(h.health[n - 1] + h.shield[n - 1])}</td>${h.values.map((v) => `<td>${fmtInt(v.base[n - 1])}</td>`).join("")}</tr>`;
+        q(".vform").innerHTML = html + `</tbody></table><p class="hint">${t.unitsHint}</p>`;
+        return;
+      }
       const shieldG = growthOf(o.shield, 6.5);
       if (!solo) html += `<h3>${tile(h)} ${esc(nm(h.name))} <span class="m">· ${esc(nm(h.role))}</span>${touched(h.key) ? `<button class="small vhreset">${t.reset}</button>` : ""}</h3>`;
       html += lineField(t.health1, "health", ev(sel, "health"), o.health, shieldG);
@@ -804,7 +814,7 @@ function openValues(start, solo) {
       const h = D.heroes[sel];
       html = `<div class="phead">${tile(h)}<div class="ht"><b class="dt">${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></div><span class="sp"></span>`;
       if (touched(h.key)) html += `<button class="small vhreset">${t.reset}</button>`;
-      html += `<button class="small vall">${t.allValues}</button>${x}</div><div class="vform solo"></div><p class="hint vfoot">${t.valuesHint}</p>`;
+      html += `<button class="small vall">${t.allValues}</button>${x}</div><div class="vform solo"></div>${h.npc ? "" : `<p class="hint vfoot">${t.valuesHint}</p>`}`;
     } else {
       html = `<div class="phead"><b class="dt">${t.valuesTitle}</b><span class="hint">${t.valuesHint}</span><span class="sp"></span><button class="small vreset">${t.resetAll}</button>${x}</div>`;
       html += `<div class="vbody"><nav class="vnav"><button data-n="-1" class="${sel < 0 ? "on" : ""}">${t.rules}${S.edits.rules ? " <i>●</i>" : ""}</button>`;

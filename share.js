@@ -24,6 +24,7 @@ function putBack(data) {
     for (const x of [S, ...((S.cmp && S.cmp.list) || [])]) {
       x.ac = known(x.ac);
       x.tc = known(x.tc);
+      for (const k of ["min", "tier"]) if (x[k] == null) x[k] = DEFAULTS[k];
     }
     save();
     applyEdits();

@@ -27,6 +27,15 @@ const TEXT = {
     hit: "Golpe",
     level: "Nível",
     skill: "Nível das habilidades",
+    units: "Creeps e Titã",
+    minute: "Minuto da partida",
+    tier: "Creep da floresta",
+    tierV: "nv {n}",
+    unitsHint: "O Titã e os creeps de rota ficam mais fortes a cada minuto, até o 33. Os creeps da floresta têm três níveis. O ritmo dos ataques, o dano da bola de fogo e os números dos creeps da floresta são estimativas.",
+    unitMinute: "Minuto",
+    unitTier: "Nível",
+    unitPool: "Vida + escudo",
+    sumMinute: "minuto",
     hp: "Escudo",
     distance: "Distância",
     cards: "Cartas",
@@ -73,7 +82,7 @@ const TEXT = {
     bowFirst: "1º tiro com Tensão cheia (+{bow}%)",
     swingFirst: "1º golpe cheio; golpes com menos de 0,5 s entre si dão metade",
     spared: "Não causa dano {what}",
-    sparedAll: "em torres nem no core",
+    sparedAll: "em torres, no core nem no Titã",
     sparedCore: "no core (só nas torres)",
     withoutCards: "sem cartas",
     copies: "cópias",
@@ -98,6 +107,15 @@ const TEXT = {
     hit: "Hit",
     level: "Level",
     skill: "Ability level",
+    units: "Creeps and Titan",
+    minute: "Match minute",
+    tier: "Forest creep",
+    tierV: "lv {n}",
+    unitsHint: "The Titan and the lane creeps get stronger every minute, until minute 33. Forest creeps have three levels. The pace of the attacks, the fireball's damage and the forest creeps' numbers are estimates.",
+    unitMinute: "Minute",
+    unitTier: "Level",
+    unitPool: "Health + shield",
+    sumMinute: "minute",
     hp: "Shield",
     distance: "Distance",
     cards: "Cards",
@@ -144,7 +162,7 @@ const TEXT = {
     bowFirst: "1st arrow at full Power Draw (+{bow}%)",
     swingFirst: "1st swing full; swings less than 0.5 s apart deal half",
     spared: "Deals no damage {what}",
-    sparedAll: "to towers or the core",
+    sparedAll: "to towers, the core or the Titan",
     sparedCore: "to the core (only to towers)",
     withoutCards: "no cards",
     copies: "copies",
@@ -260,6 +278,8 @@ Object.assign(TEXT.pt, {
   dAtt: "ataca nv",
   dTgt: "defende nv",
   dSkill: "habilidades nv",
+  dMin: "minuto",
+  dTier: "creep da floresta nv",
   dHp: "escudo do alvo",
   dAhp: "escudo de quem ataca",
   dAc: "cartas de quem ataca",
@@ -375,6 +395,8 @@ Object.assign(TEXT.en, {
   dAtt: "attacks at lv",
   dTgt: "defends at lv",
   dSkill: "abilities lv",
+  dMin: "minute",
+  dTier: "forest creep lv",
   dHp: "target's shield",
   dAhp: "attacker's shield",
   dAc: "attacker's cards",
@@ -395,6 +417,8 @@ const DEFAULTS = {
   lang: navigator.language && navigator.language.startsWith("pt") ? "pt" : "en",
   la: 10,
   lt: 10,
+  min: 10, // minute of the match: what the Titan and the lane creeps grow by
+  tier: 1, // level of the forest creeps (1–3)
   sl: 3,
   hp: 100,
   ahp: 100,
@@ -439,6 +463,8 @@ if (!S.edits || typeof S.edits !== "object") S.edits = {};
 if (!S.mast || typeof S.mast !== "object") S.mast = {};
 if (!S.abilOff || typeof S.abilOff !== "object") S.abilOff = {};
 for (const k of ["hideRows", "hideCols"]) if (!Array.isArray(S[k])) S[k] = [];
+// settings kept before the creeps and the Titan existed
+for (const x of (S.cmp && Array.isArray(S.cmp.list) && S.cmp.list) || []) for (const k of ["min", "tier"]) if (x && x[k] == null) x[k] = DEFAULTS[k];
 S.ac = S.ac.filter(([k]) => CARD[k]);
 S.tc = S.tc.filter(([k]) => CARD[k]);
 
@@ -555,8 +581,8 @@ const SWING_GAP = 0.5,
 const swingMult = (since) => (since < SWING_GAP - 1e-9 ? SWING_CUT : 1);
 /** A primary hit's multiplier from the seconds since the previous one: Artheya's bow, Niederhorn's sword. */
 const paceMult = (value, since) => (value.bow ? tension(since) : value.swing ? swingMult(since) : 1);
-/** Does this attack (a row or a value) leave that building unhurt? (players' word: some ultimates, ApeX-9's punch) */
-const spares = (x, tgt) => !!(tgt && tgt.structure && x && x.spares && x.spares.includes(tgt.structure));
+/** Does this attack (a row or a value) leave that building or the Titan unhurt? (players' word: some ultimates, ApeX-9's punch) */
+const spares = (x, tgt) => !!(tgt && x && x.spares && x.spares.includes(tgt.structure || tgt.npc));
 
 /** The game's sum of modifiers on one value. */
 function aggregate(base, mods) {
@@ -604,15 +630,19 @@ function effectOn(when, level, share, ctx) {
   return true;
 }
 
-/** The heroes, without the buildings (tower, core) that the matrix and the duel also have. */
-const HEROES = D.heroes.filter((h) => !h.structure);
-/** The heroes' damage types (the tower's own shot is another, that no card or resistance changes). */
+/** What the matrix and the duel have besides the heroes: the buildings (tower, core), the creeps and the Titan. */
+const unitOf = (h) => h.structure || h.npc || null;
+const HEROES = D.heroes.filter((h) => !unitOf(h));
+/** The level something's numbers are read at: the minute of the match for the Titan and the lane creeps, 1–3 for the
+ *  forest creeps, the hero's own level for everything else. `x` is a fighter or one of its damage values. */
+const levelOf = (x, level, P) => (x.by === "minute" ? clamp(P.min, 1, D.maxLevel) : x.by === "tier" ? clamp(P.tier, 1, 3) : level);
+/** The heroes' damage types (a tower's shot, a creep's and the Titan's are others, that no card or resistance changes). */
 const HERO_TYPES = Object.keys(D.types).filter((k) => !D.types[k].structure);
 
-/** A fighter's numbers: hero at a level, cards, share of health + shield, and the situation. A building has no
- *  cards, masteries or passives, and nothing of the other side's masteries acts on it. */
+/** A fighter's numbers: hero at a level, cards, share of health + shield, and the situation. Buildings, creeps and
+ *  the Titan have no cards, masteries or passives, and nothing of the other side's masteries acts on them. */
 function stats(hero, level, cards, share, ctx) {
-  if (hero.structure) {
+  if (unitOf(hero)) {
     cards = [];
     ctx = Object.assign({}, ctx, { foe: null });
   }
@@ -643,8 +673,11 @@ function stats(hero, level, cards, share, ctx) {
     return hero.attack[t] ? hero.attack[t][level - 1] : 1;
   };
   const get = (a) => aggregate(base(a), mods.filter((m) => m.a === a));
-  return { mods, tags, get, on, maxh: get("hp"), maxs: get("shield"), shieldFirst: hero.shieldFirst, structure: hero.structure || null };
+  return { mods, tags, get, on, maxh: get("hp"), maxs: get("shield"), shieldFirst: hero.shieldFirst, structure: hero.structure || null, npc: hero.npc || null };
 }
+
+/** What the target itself adds to a hit: Siege Protocol (towers, core, Titan) and Farm Booster (creeps). */
+const versus = (ast, tst) => (tst.structure || tst.npc === "titan" ? ast.get("siege") : tst.npc === "creep" ? ast.get("creeps") : 1);
 
 function pools(st, share) {
   const total = (st.maxh + st.maxs) * clamp(share, 0, 1);
@@ -721,6 +754,8 @@ function setup(withCards) {
   return {
     la: S.la,
     lt: S.lt,
+    min: S.min,
+    tier: S.tier,
     sl: S.sl,
     hp: S.hp / 100,
     ahp: S.ahp / 100,
@@ -734,12 +769,12 @@ function setup(withCards) {
   };
 }
 
-const attStats = (att, P, t) => stats(att, P.la, P.ac, P.ahp, { oppLevel: P.lt, t, actives: P.aAct, tower: false, sl: P.sl });
-const tgtStats = (tgt, P, share, t, att) => stats(tgt, P.lt, P.tc, share, { oppLevel: P.la, t, actives: P.tAct, tower: P.tower, sl: P.sl, foe: att && att.fmods });
+const attStats = (att, P, t) => stats(att, levelOf(att, P.la, P), P.ac, P.ahp, { oppLevel: P.lt, t, actives: P.aAct, tower: false, sl: P.sl });
+const tgtStats = (tgt, P, share, t, att) => stats(tgt, levelOf(tgt, P.lt, P), P.tc, share, { oppLevel: P.la, t, actives: P.tAct, tower: P.tower, sl: P.sl, foe: att && att.fmods });
 
 /** Damage of one hit of a value (no Power Draw). */
 function hitDamage(value, P, ast, tst) {
-  const base = value.skill ? value.base[P.sl - 1] : value.base[P.la - 1];
+  const base = value.skill ? value.base[P.sl - 1] : value.base[levelOf(value, P.la, P) - 1];
   let v = aggregate(
     base,
     tst.mods.filter((m) => m.a === "taken." + value.type)
@@ -748,8 +783,7 @@ function hitDamage(value, P, ast, tst) {
   if (ast.tags.has("berserk") && P.ahp < R.berserkBelow) v *= R.berserk;
   if (ast.tags.has("near") && P.dist <= R.rangeM) v *= R.range;
   if (ast.tags.has("far") && P.dist > R.rangeM) v *= R.range;
-  // Siege Protocol: more damage against the tower and the core
-  if (tst.structure) v *= ast.get("siege");
+  v *= versus(ast, tst);
   if (tst.tags.has("invincible") || spares(value, tst)) v = 0;
   return v;
 }
@@ -952,7 +986,7 @@ function timeCell(att, row, tgt, P) {
 // ------------------------------------------------------------------ comparison
 
 /** What makes a configuration: every setting that changes the numbers (not what is shown). */
-const CFG_KEYS = ["la", "lt", "sl", "hp", "ahp", "dist", "ac", "tc", "aAct", "tAct", "tower", "abil", "mast", "abilOff", "edits"];
+const CFG_KEYS = ["la", "lt", "min", "tier", "sl", "hp", "ahp", "dist", "ac", "tc", "aAct", "tAct", "tower", "abil", "mast", "abilOff", "edits"];
 const snapshot = () => JSON.parse(JSON.stringify(Object.fromEntries(CFG_KEYS.map((k) => [k, S[k]]))));
 const MAX_CFG = 5;
 const letter = (k) => String.fromCharCode(65 + k);
@@ -1051,6 +1085,8 @@ function describe(x, ref) {
   if (!ref || diff("la")) out.push(`${t.dAtt} ${x.la}`);
   if (!ref || diff("lt")) out.push(`${t.dTgt} ${x.lt}`);
   if (!ref || diff("sl")) out.push(`${t.dSkill} ${x.sl}`);
+  if (ref && diff("min")) out.push(`${t.dMin} ${x.min}`);
+  if (ref && diff("tier")) out.push(`${t.dTier} ${x.tier}`);
   if (ref ? diff("hp") : x.hp !== 100) out.push(`${t.dHp} ${x.hp}%`);
   if (ref ? diff("ahp") : x.ahp !== 100) out.push(`${t.dAhp} ${x.ahp}%`);
   if (ref && diff("dist")) out.push(`${x.dist} m`);
@@ -1162,10 +1198,13 @@ function matrixModel() {
       cols.map((tgt) => {
         // a building against a building: nothing to show
         if (hero.structure && tgt.structure) return { skip: true, hits: null, first: 0, pool: 0, phases: [], cap: Infinity, time: { time: null, none: true, uses: [], damage: [], sources: [] }, base: { hits: null } };
-        // an attack that leaves this building unhurt
+        // the Titan's hands against a building or another Titan: how much they take is not known
+        if (row.lethal && (tgt.structure || tgt.npc === "titan")) return { skip: true, hits: null, first: 0, pool: 0, phases: [], cap: Infinity, time: { time: null, none: true, uses: [], damage: [], sources: [] }, base: { hits: null } };
+        // an attack that leaves this building (or the Titan) unhurt
         if (spares(row, tgt) || spares(hero.values[row.value], tgt)) return { skip: true, immune: (row.spares || hero.values[row.value].spares).length > 1 ? "sparedAll" : "sparedCore", hits: null, first: 0, pool: 0, phases: [], cap: Infinity, time: { time: null, none: true, uses: [], damage: [], sources: [] }, base: { hits: null } };
         const c = hitsCell(hero, row, tgt, P);
-        if (tgt.structure) c.scale = Math.max((tgt.health[P.lt - 1] + tgt.shield[P.lt - 1]) / heroPool, 1);
+        const at = levelOf(tgt, P.lt, P) - 1;
+        if (unitOf(tgt)) c.scale = Math.max((tgt.health[at] + tgt.shield[at]) / heroPool, 1);
         if (view === "time") c.time = timeCell(hero, row, tgt, P);
         if (view === "delta") c.base = hitsCell(hero, row, tgt, P0);
         return c;
@@ -1234,13 +1273,13 @@ function matrixModel() {
     line.tag = mode === "rows" ? tagOf(line.k, line.kind) : null;
     line.what = !line.sub ? null : line.kind === "delta" ? t.cmpDiff : line.k < n ? describe(info.list[line.k], line.k === info.ref ? null : info.list[info.ref]) : describe(snapshot(), info.list[info.ref]);
     line.cells = meta[i].map((m) => paint(m, line.row));
-    // the averages are of heroes against heroes: the buildings are far tougher
-    const a = mode === "cols" ? null : avg(meta[i].map((m, j) => (colsX[j].tgt.structure && !line.hero.structure ? null : num(m, line.row))));
+    // the averages are of heroes against heroes: buildings and the Titan are far tougher, creeps far weaker
+    const a = mode === "cols" ? null : avg(meta[i].map((m, j) => (unitOf(colsX[j].tgt) && !unitOf(line.hero) ? null : num(m, line.row))));
     line.avg = mode === "cols" ? "" : a == null ? "—" : signed(a, line.kind === "delta") + unit;
   });
   colsX.forEach((c, j) => {
     c.tag = c.kind ? tagOf(c.k, c.kind) : null;
-    const a = mode === "rows" ? null : avg(meta.map((r, i) => (lines[i].hero.structure && !c.tgt.structure ? null : num(r[j], lines[i].row))));
+    const a = mode === "rows" ? null : avg(meta.map((r, i) => (unitOf(lines[i].hero) && !unitOf(c.tgt) ? null : num(r[j], lines[i].row))));
     c.avg = mode === "rows" ? "" : a == null ? "—" : signed(a, c.kind === "delta");
   });
   return { lines, cols: colsX, meta, info, mode, hint };

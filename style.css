@@ -875,7 +875,9 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
 .mwrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
 .mbox { position: relative; overflow: auto; border-radius: 12px; border: 1px solid var(--line); background: #05070c; aspect-ratio: 1; max-height: 78vh; cursor: grab; touch-action: pan-x pan-y; }
 .mbox:active { cursor: grabbing; }
-.min { position: relative; width: 100%; }
+/* (what goes past the map's edge, or a rounded pixel, must not bring the scroll bars in: the map would shake) */
+.mbox:not(.zoomed) { overflow-x: hidden; }
+.min { position: relative; width: 100%; margin-bottom: -1px; overflow: hidden; overflow: clip; }
 .min.editing { cursor: crosshair; }
 .min img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .mlayer { position: absolute; inset: 0; }
@@ -1015,3 +1017,75 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
 .rmast:hover { background: var(--panel3); color: var(--text); }
 .rmast i { font-style: normal; color: var(--cyan); }
 .rmast.on { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel2)); }
+
+/* creeps and the Titan by minute, in their small window */
+.utab { width: 100%; border-spacing: 0; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.utab th, .utab td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 400; }
+.utab th { color: var(--muted); font-size: 12px; }
+.utab th:first-child, .utab td:first-child { text-align: left; }
+.utab tr.on td { background: var(--panel2); color: var(--text); font-weight: 700; }
+
+/* the lanes' paths and the creep waves on the map */
+.lanelayer, .wlayer { position: absolute; inset: 0; pointer-events: none; }
+.lanelayer polyline { fill: none; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000); }
+.lanelayer polyline.other { opacity: 0.45; stroke-width: 3; }
+.lanelayer polyline.faint { opacity: 0.38; stroke-width: 2.5; }
+.min.routing .lanelayer { pointer-events: auto; z-index: 3; }
+.min.routing .mlayer { opacity: 0.55; }
+.rpt { position: absolute; transform: translate(-50%, -50%); width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; background: #0b0f1a; border: 2px solid var(--c); cursor: grab; }
+.rpt::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.rpt.end { width: 13px; height: 13px; background: var(--c); }
+.rpt:hover { background: #fff; }
+.wlayer { z-index: 2; }
+.wshots { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wshots line { stroke-width: 1.5; stroke-linecap: round; opacity: 0.75; }
+.wshots line.big { stroke-width: 4.5; opacity: 1; }
+.cr { display: inline-block; position: absolute; transform: translate(-50%, -50%); width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1px solid #0b0f1a; background: linear-gradient(to bottom, #2a3146 var(--h, 0%), var(--tm, #c9d3ff) var(--h, 0%)); box-shadow: 0 0 3px #000; }
+.cr.alpha { width: 14px; height: 14px; border: 2px solid #ffd23f; }
+.cr.bomb { width: 14px; height: 14px; border: 2px solid #ff7a2f; border-radius: 3px; }
+.wbar { position: absolute; transform: translate(-50%, 17px); width: 34px; height: 6px; box-sizing: border-box; border: 1px solid #000; border-radius: 3px; background: #1a2030; overflow: hidden; }
+.wbar b { display: block; height: 100%; background: var(--tm); }
+.wdown { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #0b0f1ad0; color: #f08a9e; font-style: normal; font-weight: 800; }
+.wbox { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.wwho { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; font-size: 13px; }
+.wnum { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); }
+.wnum input { width: 100%; min-width: 0; box-sizing: border-box; background: var(--well); border: 1px solid var(--line2); color: var(--text); border-radius: 6px; padding: 3px 5px; font: inherit; }
+.wleg { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.wleg li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: center; }
+.wleg .cr { position: static; transform: none; }
+#wvnow { font-variant-numeric: tabular-nums; min-width: 250px; min-height: 1.4em; }
+
+/* a hero's route on the strategy board, its run and the menu of objectives */
+.hrlayer, .hlayer { position: absolute; inset: 0; pointer-events: none; }
+.hlayer { z-index: 5; }
+.hroutes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hroutes polyline { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 9 7; filter: drop-shadow(0 0 2px #000); vector-effect: non-scaling-stroke; }
+.hroutes polyline.now { stroke-width: 3; }
+.hroutes polyline.other { stroke-width: 2; opacity: 0.45; }
+.hroutes polyline.draft { opacity: 0.7; }
+.hrlayer .rpt { pointer-events: auto; touch-action: none; }
+.hnum { position: absolute; transform: translate(6px, -20px); min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 3px; display: grid; place-items: center; border-radius: 8px; background: var(--c); color: #0b0f1a; font-size: 11px; font-style: normal; font-weight: 800; z-index: 3; }
+.wbar.hbar { transform: translate(-50%, 20px); width: 38px; }
+.hsign { position: absolute; transform: translate(8px, -24px); width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #0b0f1ae6; border: 1px solid var(--c); color: #fff; font-size: 12px; font-style: normal; }
+.cr.grd { width: 11px; height: 11px; border-radius: 3px; }
+.tok.down { opacity: 0.4; filter: grayscale(1); }
+.mk.guarded { opacity: 0.25; }
+.mk.gone { opacity: 0.18; filter: grayscale(1); }
+.hmenu { position: absolute; z-index: 9; width: 236px; max-width: calc(100% - 8px); box-sizing: border-box; display: grid; gap: 6px; padding: 8px 10px 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px #000c; font-size: 13px; cursor: default; }
+.hmenu[hidden] { display: none; }
+.hmtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hwho { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; }
+.hface { position: relative; width: 34px; height: 34px; padding: 0; border: 2px solid var(--tm); border-radius: 50%; background: #0b0f1a; cursor: pointer; opacity: 0.7; }
+.hface img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.hface:hover, .hface.on { opacity: 1; }
+.hface.on { outline: 2px solid #fff; outline-offset: 1px; }
+.hface.has::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 1px solid #0b0f1a; }
+.hopt { display: grid; gap: 1px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.hopt:hover { background: var(--panel3); border-color: var(--gold); }
+.hopt span { font-size: 11.5px; color: var(--muted); }
+.hstops { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hstops li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; font-size: 13px; }
+.hstops .hn { color: var(--tm); font-weight: 700; text-align: center; }
+.hstops button.small { padding: 2px 7px; }
+.hstops .wnum, .hstops .check { grid-column: 2 / -1; }
+.hlog { padding-left: 8px; border-left: 3px solid var(--tm); margin: 6px 0; }
