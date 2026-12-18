@@ -6,7 +6,7 @@ self.window = self;
 const MEM = {};
 // (the page's own saved settings are not needed here: the heroes' numbers are the game's)
 self.localStorage = { getItem: (k) => (k in MEM ? MEM[k] : null), setItem: (k, v) => (MEM[k] = String(v)), removeItem: (k) => delete MEM[k] };
-importScripts("data.js", "duel-data.js", "builds.js", "core.js", "sim.js");
+importScripts(...["data.js", "duel-data.js", "builds.js", "core.js", "sim.js"].map((f) => f + self.location.search));
 
 const DONE = new Map();
 

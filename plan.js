@@ -439,6 +439,8 @@ function kitCards(team, h) {
 // ------------------------------------------------------------------ the siege
 
 let WORKER = null;
+// the version in this file's own address (?v=…), so the worker comes from the same one
+const FILE_V = typeof document !== "undefined" && document.currentScript ? new URL(document.currentScript.src).search : "";
 let ASKED = 0;
 const DONE_SIEGE = new Map();
 
@@ -450,7 +452,7 @@ function askFights(jobs, then) {
 }
 function fightWorker() {
   if (WORKER) return WORKER;
-  WORKER = new Worker("siege-worker.js");
+  WORKER = new Worker("siege-worker.js" + FILE_V);
   WORKER.onmessage = (e) => {
     for (const [k, v] of Object.entries(e.data.res)) {
       DONE_SIEGE.set(k, v);
