@@ -5,7 +5,7 @@ const V = { kind: "", q: "", sort: "kind", card: CARD[decodeURIComponent(locatio
 const KINDS = KIND_ORDER.filter((k) => D.cards.some((c) => c.kind === k));
 const kindName = (k) => nm(D.cards.find((c) => c.kind === k).kindName);
 /** The cards each hero ends up with when it buys the game's list. */
-const KITS_BY_HERO = Object.fromEntries(D.heroes.map((h) => [h.key, buyCards((((window.SV_BUILDS || {}).heroes || {})[h.key] || {}).game || [], Infinity).map(([k]) => k)]));
+const KITS_BY_HERO = Object.fromEntries(HEROES.map((h) => [h.key, buyCards((((window.SV_BUILDS || {}).heroes || {})[h.key] || {}).game || [], Infinity).map(([k]) => k)]));
 const copies = (c) => clamp(V.n[c.key] || 1, 1, c.maxQ);
 const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -56,8 +56,8 @@ function detHtml(c) {
     else html += `<ul class="dfx">${rows.map((r) => `<li><span>${esc(r.label)}${r.cond ? `<small>${esc(r.cond)}</small>` : ""}</span><b>${esc(r.text)}</b></li>`).join("")}</ul>`;
   }
   if (flatCopies(c)) html += `<p class="note">${esc(put(t.oneCount, { c: nm(c.name) }))}</p>`;
-  const users = D.heroes.filter((h) => KITS_BY_HERO[h.key].includes(c.key));
-  if (users.length === D.heroes.length) html += `<h3>${t.usedBy}</h3><p class="note flush">${t.everyHero}</p>`;
+  const users = HEROES.filter((h) => KITS_BY_HERO[h.key].includes(c.key));
+  if (users.length === HEROES.length) html += `<h3>${t.usedBy}</h3><p class="note flush">${t.everyHero}</p>`;
   else if (users.length) html += `<h3>${t.usedBy}</h3><div class="dusers">${users.map((h) => `<a href="heroes.html#${h.key}" title="${esc(nm(h.name))}" aria-label="${esc(nm(h.name))}">${tile(h)}</a>`).join("")}</div>`;
   const h = HERO[HS.hero];
   const has = HS.cards[HS.hero].some(([k]) => k === c.key);

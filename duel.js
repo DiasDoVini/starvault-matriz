@@ -23,6 +23,8 @@ function loadDuel() {
     s.mast = [0, 1, 2].map((k) => (Array.isArray(s.mast) && (s.mast[k] === 0 || s.mast[k] === 1) ? s.mast[k] : null));
     return syncPlan(s);
   });
+  // a building fights a hero, never another building
+  if (DS.sides.every((s) => HERO[s.hero].structure)) DS.sides[1] = newSide(second);
   DS.dist = clamp(+DS.dist || 0, 0, 60);
   DS.maxTime = clamp(+DS.maxTime || 120, 20, 300);
   DS.credits = clamp(+DS.credits || 14000, 1000, 24000);
@@ -114,7 +116,7 @@ function useHtml(i, p, idx, ready) {
   const meta = [isCard ? t.card : null, pr.cooldown != null ? put(pr.gauge ? t.barFills : t.cooldown, { x: fmtNum(pr.cooldown, 1) }) : chips.length ? t.once : null, pr.cast > 0 && chips.length ? put(t.cast, { x: fmtNum(pr.cast, 2) }) : null].filter(Boolean).join(" · ");
   let html = `<div class="scard${p.on && chips.length ? "" : " off"}" style="--c:${col}" data-i="${idx}"><div class="shead">
       <span class="ord"><button data-act="up" ${idx ? "" : "disabled"} title="${t.earlier}" aria-label="${t.earlier}">▲</button><button data-act="down" ${idx + 1 < side.plan.length ? "" : "disabled"} title="${t.later}" aria-label="${t.later}">▼</button></span>
-      <div class="pbody"><div class="pname"><b>${esc(name)}</b>${meta ? ` <span class="m">· ${esc(meta)}</span>` : ""}${kit.weak ? ` <span class="weak" title="${t.weak}">~</span>` : ""}</div>
+      <div class="pbody"><div class="pname">${isCard ? (CARD[p.key.slice(2)].icon ? `<img class="kimg" src="${CARD[p.key.slice(2)].icon}" alt="">` : "") : skillIcon(HERO[side.hero], +p.key.slice(1))}<b>${esc(name)}</b>${meta ? ` <span class="m">· ${esc(meta)}</span>` : ""}${kit.weak ? ` <span class="weak" title="${t.weak}">~</span>` : ""}</div>
       <div class="kchips">${chips.length ? chipsHtml(chips) : `<span class="m">${t.nothing}</span>`}</div></div>
       ${chips.length ? `<label class="switch" title="${t.useIt}"><input type="checkbox" data-act="on" ${p.on ? "checked" : ""} aria-label="${t.useIt}: ${esc(name)}"><i></i></label>` : ""}</div>`;
   if (!p.on || !chips.length) return html + "</div>";
@@ -154,8 +156,21 @@ function fighterHtml(i) {
   const side = DS.sides[i];
   const hero = HERO[side.hero];
   const hk = K.heroes[side.hero];
+  const role = nm(hero.role) + (hero.structure ? " · " + put(t.hpOf, { n: fmtInt(hero.health[0]) }) : "");
+  let html = `<div class="fhead" style="--c:${SIDE_HEX[i]}"><button class="face" data-act="hero" aria-label="${esc(t.pickHero)}">${tile(hero)}</button><div class="ht"><span class="ftag">${t.fighter[i]}</span><b class="dt">${esc(nm(hero.name))}</b><span class="m">${esc(role)}</span></div><span class="sp"></span><button class="small" data-act="hero">${t.change}</button></div>`;
+  // a tower or the core: its health, and for the tower, its aim and the creeps that hold it for a while
+  if (hero.structure) {
+    html += slider("hp", t.hp0, 1, 100, side.hp, "%");
+    const row = hero.rows[0];
+    if (row) {
+      html += `<h3>${t.primary}</h3>${slider("acc.p", t.aimTower, 0, 100, side.acc.p, "%")}`;
+      html += `<label class="rule"><span>${t.creeps}</span><span class="cnum"><input type="number" data-act="creeps" min="0" max="300" step="1" value="${side.creeps || 0}"> s</span></label><p class="hint">${t.creepsHint}</p>`;
+    }
+    const v = row ? hero.values[row.value] : null;
+    html += `<p class="hint">${esc(put(row ? t.towerNote : t.coreNote, { d: v ? fmtInt(v.base[0]) : "", s: row ? fmtNum(row.every[0], 1) : "" }))}</p>`;
+    return html;
+  }
   const ready = DS.sides.map((s) => prepare(specOf(s), LIVE(), []));
-  let html = `<div class="fhead" style="--c:${SIDE_HEX[i]}"><button class="face" data-act="hero" aria-label="${esc(t.pickHero)}">${tile(hero)}</button><div class="ht"><span class="ftag">${t.fighter[i]}</span><b class="dt">${esc(nm(hero.name))}</b><span class="m">${esc(nm(hero.role))}</span></div><span class="sp"></span><button class="small" data-act="hero">${t.change}</button></div>`;
   html += slider("level", t.level, 1, D.maxLevel, side.level) + slider("sl", t.skill, 1, 5, side.sl) + slider("hp", t.hp0, 1, 100, side.hp, "%");
   html += `<h3>${t.aim}</h3>${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`;
   html += `<div class="cardsh">${t.cards}</div><div class="cards"></div>`;
@@ -319,8 +334,12 @@ function pickHero(i) {
   const t = X();
   openDialog((dlg, done) => {
     let html = `<div class="phead"><span class="dt">${t.fighter[i]}: ${t.pickHero.toLowerCase()}</span><span class="sp"></span><button class="small xbtn" id="pclose" aria-label="${t.close}">✕</button></div><div class="plist"><div class="pgrid heroes">`;
-    for (const h of D.heroes) html += `<button class="pcard${h.key === DS.sides[i].hero ? " on" : ""}" data-key="${h.key}">${tile(h)}<span class="ht"><b>${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></span></button>`;
-    dlg.innerHTML = html + "</div></div>";
+    const card = (h) => `<button class="pcard${h.key === DS.sides[i].hero ? " on" : ""}" data-key="${h.key}">${tile(h)}<span class="ht"><b>${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></span></button>`;
+    for (const h of HEROES) html += card(h);
+    html += "</div>";
+    // a tower or the core, when the other fighter is a hero
+    if (!HERO[DS.sides[1 - i].hero].structure) html += `<h3>${t.structuresH}</h3><div class="pgrid heroes">${D.heroes.filter((h) => h.structure).map(card).join("")}</div>`;
+    dlg.innerHTML = html + "</div>";
     done();
     $("pclose").onclick = () => dlg.close();
     dlg.querySelectorAll(".pcard").forEach(
@@ -329,7 +348,9 @@ function pickHero(i) {
           const old = DS.sides[i];
           if (b.dataset.key !== old.hero) {
             // another character: its own abilities and masteries; level, cards, their plan and the aim stay
-            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: old.level, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: old.acc });
+            // (between a hero and a building the aim starts over)
+            const kind = (k) => !!HERO[k].structure;
+            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: old.level, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: kind(b.dataset.key) === kind(old.hero) ? old.acc : undefined, creeps: old.creeps });
           }
           dlg.close();
           refresh();
@@ -342,7 +363,7 @@ function drawFighter(i) {
   const el = $(i ? "fb" : "fa");
   const side = DS.sides[i];
   el.innerHTML = fighterHtml(i);
-  cardBox(el.querySelector(".cards"), i);
+  if (el.querySelector(".cards")) cardBox(el.querySelector(".cards"), i);
   el.querySelectorAll('[data-act="hero"]').forEach((b) => (b.onclick = () => pickHero(i)));
   el.querySelectorAll('input[type="range"]').forEach((r) => {
     r.oninput = () => {
@@ -418,11 +439,20 @@ function drawFighter(i) {
         refresh();
       })
   );
-  el.querySelector('[data-act="resetPlan"]').onclick = () => {
-    side.plan = [];
-    syncPlan(side);
-    refresh();
-  };
+  const reset = el.querySelector('[data-act="resetPlan"]');
+  if (reset)
+    reset.onclick = () => {
+      side.plan = [];
+      syncPlan(side);
+      refresh();
+    };
+  el.querySelectorAll('[data-act="creeps"]').forEach(
+    (x) =>
+      (x.onchange = () => {
+        side.creeps = clamp(Math.round(+x.value) || 0, 0, 300);
+        refresh();
+      })
+  );
   el.querySelectorAll('[data-act="mast"]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -476,10 +506,15 @@ function drawSettings() {
 }
 
 /** Everything again after a change. */
+let BUILDING = null;
 function refresh() {
   saveDuel();
   drawFighter(0);
   drawFighter(1);
+  // the kit comparison is between heroes: it comes and goes with a building in the fight
+  const b = DS.sides.some((s) => HERO[s.hero].structure);
+  if (BUILDING !== null && b !== BUILDING) drawAuto();
+  BUILDING = b;
   run();
 }
 
@@ -682,6 +717,11 @@ function drawAuto() {
   const t = X();
   const names = sideNames();
   const el = $("auto");
+  if (DS.sides.some((s) => HERO[s.hero].structure)) {
+    AUTO.out = null;
+    el.innerHTML = `<h2>${t.au}</h2><p class="hint">${t.noAutoStructure}</p>`;
+    return;
+  }
   el.innerHTML = `<h2>${t.au}</h2><p class="hint">${t.auHint}</p><div class="fset"><label class="sl"><span>${t.auCredits}</span><input type="range" id="aucr" min="1000" max="24000" step="500" value="${DS.credits}" style="--p:${((DS.credits - 1000) / 23000) * 100}%"><output>${fmtInt(DS.credits)}</output></label><div class="seg wrap">${[["", put(t.auVs.one, { name: names[1] })], ["1", t.auVs.all]].map(([k, v]) => `<button data-all="${k}" class="${!!k === AUTO.all ? "on" : ""}">${esc(v)}</button>`).join("")}</div><button class="btn go" id="aurun">${t.auRun}</button></div><div id="auout" aria-live="polite"></div>`;
   const r = $("aucr");
   r.oninput = () => {

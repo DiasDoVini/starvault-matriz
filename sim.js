@@ -33,6 +33,7 @@ const DTEXT = {
     navDuel: "Duelo",
     navHeroes: "Heróis",
     navCards: "Cartas",
+    navMap: "Mapa",
     fighter: ["Lutador A", "Lutador B"],
     change: "trocar",
     pickHero: "Escolha o personagem",
@@ -259,6 +260,17 @@ const DTEXT = {
     eDeathProof: "à prova de morte: o golpe não mata",
     eHeal: "{l}: +{d}",
     eImmune: "{l}: imune a controle, {s} ignorado",
+    eBuilding: "{l}: estruturas não sofrem {s}",
+    eCreeps: "A torre atira nos creeps da onda até {s} s",
+    heroesH: "Heróis",
+    hpOf: "{n} de vida",
+    structuresH: "Estruturas",
+    towerNote: "A torre abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, {d} de dano a cada {s} s. Aqui o herói fica na zona dela a luta toda. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.",
+    coreNote: "O core não ataca: é o objetivo da partida, e destruir o core inimigo dá a vitória. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.",
+    creeps: "Creeps segurando a torre",
+    creepsHint: "Segundos em que a torre atira nos creeps da onda e não no herói (a torre já está aberta e pode ser atacada).",
+    aimTower: "Acerto da torre",
+    noAutoStructure: "A comparação de kits é entre heróis: com uma torre ou o core na luta, teste as cartas à mão (o Protocolo de Cerco aumenta o dano contra eles).",
     eInterrupted: "{l} interrompida",
     eState: "{s} por {d} s ({l})",
     eWaits: "{l}: espera o próximo golpe",
@@ -289,6 +301,7 @@ const DTEXT = {
     navDuel: "Duel",
     navHeroes: "Heroes",
     navCards: "Cards",
+    navMap: "Map",
     fighter: ["Duelist A", "Duelist B"],
     change: "change",
     pickHero: "Pick the character",
@@ -512,6 +525,17 @@ const DTEXT = {
     eDeathProof: "death-proof: the hit does not kill",
     eHeal: "{l}: +{d}",
     eImmune: "{l}: control immune, {s} ignored",
+    eBuilding: "{l}: buildings take no {s}",
+    eCreeps: "The tower shoots the creep wave until {s} s",
+    heroesH: "Heroes",
+    hpOf: "{n} health",
+    structuresH: "Buildings",
+    towerNote: "A tower opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, {d} damage every {s} s. Here the hero stays in its zone the whole fight. Buildings take no control or effects, and every attack on them lands.",
+    coreNote: "The core doesn't attack: it is the goal of the match, and destroying the enemy core wins it. Buildings take no control or effects, and every attack on them lands.",
+    creeps: "Creeps holding the tower",
+    creepsHint: "Seconds in which the tower shoots the creep wave and not the hero (the tower is already open and can be attacked).",
+    aimTower: "Tower's hit chance",
+    noAutoStructure: "The kit comparison is between heroes: with a tower or the core in the fight, try cards by hand (Siege Protocol adds damage against them).",
     eInterrupted: "{l} interrupted",
     eState: "{s} for {d} s ({l})",
     eWaits: "{l}: waits for the next hit",
@@ -556,6 +580,14 @@ const kitOfKey = (side, key) => (key[0] === "s" ? (K.heroes[side.hero] || { skil
 /** The abilities of the hero and the equipped active cards, in the order they are used. Keeps the order and the
  *  choices already made, adds what is missing (with its usual trigger) and drops cards no longer equipped. */
 function syncPlan(side) {
+  const building = !!(HERO[side.hero] && HERO[side.hero].structure);
+  if (building) {
+    // a tower or the core: no cards or masteries; a tower's shots land (it aims at whoever is in its zone)
+    side.cards = [];
+    side.mast = [null, null, null];
+    if (!side.acc) side.acc = { p: 100, a: 100 };
+    side.creeps = clamp(+side.creeps || 0, 0, 300);
+  } else delete side.creeps;
   const hk = K.heroes[side.hero] || { skills: [] };
   const wanted = hk.skills.map((k, i) => ["s" + i, k]).filter(([, k]) => !(k.more && k.more.variant));
   for (const [k] of side.cards) if (K.cards[k]) wanted.push(["c:" + k, K.cards[k]]);
@@ -741,6 +773,15 @@ function changeDuration(a, add, mult) {
  *  cfg.web = the matrix's own rules for the primary attack (a stock of shots, a weapon that runs on energy). */
 function prepare(side, cfg, notes) {
   const hero = HERO[side.hero];
+  // a tower or the core: no level, cards, abilities or masteries; the tower's shot is its only attack
+  if (hero.structure) {
+    const row = mainRow(hero);
+    const every = row ? Math.max(row.every[0] || 1, 0.05) : Infinity;
+    const value = row ? hero.values[row.value] : null;
+    const out = { items: [], skills: [], interval: every, fire: every, energy: null, primaryMult: 1, permanent: [], value, hero, structure: hero.structure };
+    if (cfg.live) out.forms = row ? [{ k: 0, name: row.name, base: valBase(value, 1, side.level), type: value.type, bow: false, every, fire: every, energy: null, procs: [], weight: 100, usual: null, reach: null, inReach: true, first: false }] : [];
+    return out;
+  }
   const hk = K.heroes[side.hero] || { interval: [], skills: [], masteries: [] };
   const sl = clamp(side.sl, 1, 5),
     hl = side.level;
@@ -991,7 +1032,8 @@ function simulate(sides, cfg) {
       // energy bars of the abilities that run on one: [share at second t, t]
       tank: prep[i].items.map(() => [1, 0]),
       armed: [],
-      nextPrimary: 0,
+      // a tower shoots the creep wave first (some seconds); the core never attacks
+      nextPrimary: prep[i].structure ? (prep[i].value ? clamp(+sides[i].creeps || 0, 0, 300) : Infinity) : 0,
       lastPrimary: null,
       itemSrc,
       energy: 1,
@@ -1015,12 +1057,22 @@ function simulate(sides, cfg) {
     if (!quiet && rep.events.length < 4000) rep.events.push({ t, side, kind, text, use });
   };
   const point = (i, t) => quiet || rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+  // a tower busy with the creep wave for its first seconds
+  for (let i = 0; i < 2; i++) {
+    const wave = prep[i].structure && prep[i].value ? fs[i].nextPrimary : 0;
+    if (wave > 0 && isFinite(wave)) {
+      rep.bands.push({ side: i, label: put(t_.eCreeps, { s: fmtNum(wave, 0) }), st: null, from: 0, to: wave });
+      event(0, i, "state", put(t_.eCreeps, { s: fmtNum(wave, 0) }));
+    }
+  }
   const still = (i, t) => controlled(i, t) || has(i, "root", t);
 
   /** Does an attack of side i land now? what = "p" (primary) or "a" (abilities). The rival's states and a blinded
    *  attacker change the chance set for the fighter. */
   function lands(i, what, t) {
     const j = 1 - i;
+    // a building does not dodge
+    if (prep[j].structure) return true;
     let p = sides[i].acc[what];
     if (p > 0) {
       if (still(j, t)) p = Math.max(p, rules.still);
@@ -1077,6 +1129,7 @@ function simulate(sides, cfg) {
   const modeOf = (i, t) => (fs[i].mode && fs[i].mode.until > t + EPS ? fs[i].mode : null);
 
   function addStatus(t, who, st, dur, label, val, held) {
+    if (prep[who].structure) return void event(t, who, "state", put(t_.eBuilding, { l: label, s: t_.states[st] || st }));
     if (purgeable(st) && has(who, "controlImmune", t)) return void event(t, who, "state", put(t_.eImmune, { l: label, s: t_.states[st] }));
     const until = t + dur;
     fs[who].statuses.push([st, until, val, held]);
@@ -1141,6 +1194,8 @@ function simulate(sides, cfg) {
     if (ast.tags.has("berserk") && fs[a].share() < R.berserkBelow) v *= R.berserk;
     if (ast.tags.has("near") && cfg.dist <= R.rangeM) v *= R.range;
     if (ast.tags.has("far") && cfg.dist > R.rangeM) v *= R.range;
+    // Siege Protocol: more damage against the tower and the core
+    if (bst.structure) v *= ast.get("siege");
     if (bst.tags.has("invincible")) v = 0;
     if (primary) v *= (form ? 1 : prep[a].primaryMult) * (mode ? mode.mult : 1) * pull;
     if (live) for (const x of fs[a].statuses) if (x[0] === "weak" && x[1] > t + EPS) v *= x[2];
@@ -1221,7 +1276,7 @@ function simulate(sides, cfg) {
       } else if (a.do === "dot") {
         const start = t + a.delay;
         const band = { side: j, label: put(t_.bDot, { l: item.label }), st: null, from: start, to: start + a.dur };
-        const stay = live && a.zone && !a.homing ? (item.stay ?? null) : null;
+        const stay = live && a.zone && !a.homing && !prep[j].structure ? (item.stay ?? null) : null;
         if (stay != null && stay <= EPS) continue;
         fs[j].dots.push({ dps: a.dps, type: a.type, until: start + a.dur, next: start + a.tick, tick: a.tick, src, stay, held, poison: a.poison, band, label: item.label });
         rep.bands.push(band);
@@ -1236,6 +1291,8 @@ function simulate(sides, cfg) {
         rep.sources[i][src].heal += add;
         point(to, t);
         event(t, to, "heal", put(t_.eShield, { l: item.label, d: fmtInt(add) }));
+      } else if (a.do === "effect" && prep[to].structure) {
+        // a building takes no effects
       } else if (a.do === "effect") {
         const until = t + (a.dur ?? Infinity);
         fs[to].effects = fs[to].effects.filter((e) => e[0] !== a.fx);
@@ -1691,7 +1748,7 @@ const kitRival = (side, c) => (c.hero === side.hero ? withCards(side, c.cards) :
 function* kitFights(sides, cfg, rules, opts) {
   const rows = (opts.extra || []).map((k) => Object.assign(k, { price: priceOf(k.cards) })).concat(kitsFor(sides[0], sides[1].hero, cfg.dist, opts.credits));
   const cols = opts.all
-    ? D.heroes.filter((h) => h.key !== sides[0].hero).map((h) => {
+    ? HEROES.filter((h) => h.key !== sides[0].hero).map((h) => {
         const kit = kitsFor(Object.assign({}, sides[1], { hero: h.key, cards: [] }), sides[0].hero, cfg.dist, opts.credits)[0];
         return Object.assign(kit, { hero: h.key });
       })
@@ -1746,6 +1803,8 @@ function cleanDuel(raw) {
     return out;
   };
   if (!raw || !Array.isArray(raw.sides) || raw.sides.length !== 2 || !raw.sides.every((s) => s && own(HERO, s.hero))) return null;
+  // a building fights a hero, never another building
+  if (raw.sides.every((s) => HERO[s.hero].structure)) return null;
   const sides = raw.sides.map((s) => {
     const cards = [];
     for (const c of list(s.cards, 60)) if (Array.isArray(c) && own(CARD, c[0]) && !cards.some((x) => x[0] === c[0])) cards.push([c[0], whole(c[1], 1, CARD[c[0]].maxQ, 1)]);
@@ -1759,10 +1818,12 @@ function cleanDuel(raw) {
       plan.push(one);
     }
     const acc = s.acc || {};
+    const sure = HERO[s.hero].structure ? 100 : null;
     const reach = {};
     for (const k of ["0", "1", "2", "3"]) if (s.reach && own(s.reach, k)) reach[k] = s.reach[k] === null ? null : num(s.reach[k], 0, 60, null);
-    const side = { hero: s.hero, level: whole(s.level, 1, D.maxLevel, 10), sl: whole(s.sl, 1, 5, 3), hp: num(s.hp, 1, 100, 100), cards, mast: [0, 1, 2].map((k) => (s.mast && (s.mast[k] === 0 || s.mast[k] === 1) ? s.mast[k] : null)), plan, acc: { p: num(acc.p, 0, 100, ACC.p), a: num(acc.a, 0, 100, ACC.a) }, reach, proc: s.proc !== false };
+    const side = { hero: s.hero, level: whole(s.level, 1, D.maxLevel, 10), sl: whole(s.sl, 1, 5, 3), hp: num(s.hp, 1, 100, 100), cards, mast: [0, 1, 2].map((k) => (s.mast && (s.mast[k] === 0 || s.mast[k] === 1) ? s.mast[k] : null)), plan, acc: { p: num(acc.p, 0, 100, sure ?? ACC.p), a: num(acc.a, 0, 100, sure ?? ACC.a) }, reach, proc: s.proc !== false };
     if (typeof s.mix === "number") side.mix = num(s.mix, 0, 100, 0);
+    if (sure) side.creeps = num(s.creeps, 0, 300, 0);
     return syncPlan(side);
   });
   const rules = {};
@@ -1782,7 +1843,7 @@ function packDuel(d) {
     if (s.hp !== 100) out.hp = s.hp;
     if (s.cards.length) out.cards = s.cards;
     if (s.mast.some((x) => x != null)) out.mast = s.mast;
-    for (const k of ["plan", "acc", "mix", "reach", "proc"]) if (!same(s[k], usual[k])) out[k] = s[k];
+    for (const k of ["plan", "acc", "mix", "reach", "proc", "creeps"]) if (!same(s[k], usual[k])) out[k] = s[k];
     return out;
   });
   const out = { sides, dist: d.dist };
@@ -1793,7 +1854,7 @@ function packDuel(d) {
   return out;
 }
 
-const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan, acc: s.acc, mix: s.mix, reach: s.reach, proc: s.proc });
+const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan, acc: s.acc, mix: s.mix, reach: s.reach, proc: s.proc, creeps: s.creeps });
 
 let REP = null;
 
@@ -1833,7 +1894,7 @@ function fxLines(fxi, level) {
   const out = [];
   for (const g of groups.values()) {
     if (g.kind === "taken" || g.kind === "attack") {
-      const all = g.types.length >= Object.keys(D.types).length;
+      const all = g.types.length >= HERO_TYPES.length;
       const [plain, typed] = g.kind === "taken" ? [t.aTaken, t.aTakenT] : [t.aAttack, t.aAttackT];
       if (all) out.push(`${plain} ${g.how}`);
       else for (const ty of g.types) out.push(`${put(typed, { t: nm(D.types[ty].name).toLowerCase() })} ${g.how}`);

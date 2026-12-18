@@ -18,6 +18,7 @@ leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
 - **Linhas e colunas à escolha**: um seletor para quem ataca (linhas) e outro para quem defende (colunas); duplo clique deixa só aquele personagem.
 - **Maestrias** dos níveis 5, 10 e 15: escolha no retrato do personagem e veja o efeito na matriz (vida e escudo, resistência, dano, cadência, golpes a mais). Cada uma só vale a partir do seu nível.
 - **Comparação**: fixe os ajustes de agora como base (A), mude nível, cartas ou maestrias, e cada célula mostra o valor novo com a diferença para a base. Com um só personagem nas linhas (ou um só nas colunas), cada configuração guardada (A, B, C…) ganha a sua linha (ou coluna), com os números reais e a diferença no fim.
+- **Torre e core**: colunas próprias como alvos (72.000 e 144.000 de vida), e a torre também como linha de ataque (3.000 por tiro, um por segundo). O Protocolo de Cerco dá +4% de dano contra eles por cópia; as médias continuam só entre heróis.
 - **Cores** da escala à escolha.
 - Português e inglês.
 
@@ -26,6 +27,7 @@ leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
 Dois personagens lutando no relógio, com os mesmos números da matriz (inclusive os valores base que você mudou nela).
 
 - Cada lado: personagem, nível, nível das habilidades, vida + escudo no início, cartas (com cópias) e **maestrias**.
+- **Torre e core como adversários**: a torre atira no herói que está na zona dela (3.000 por segundo), com a opção de creeps segurando a torre por alguns segundos; o core não ataca. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.
 - **Chance de acertar**, separada para o ataque primário e para as habilidades. A página simula 300 lutas e mostra quanto cada lado vence, em quanto tempo, e uma luta típica em detalhe.
 - **Formas do ataque primário** (ApeX-9, Caleo, Marte, Stern e Kali): quanto do tempo vai para cada uma e até que distância é usada. A espingarda do Stern perde dano com a distância e, com a maestria do nível 15, atordoa a cada 10 s.
 - **Estratégia em blocos**: cada habilidade ou carta ativa tem a sua corrente "quando… e… ou… usar". Há condições sobre o rival (usou tal habilidade, está atordoado, está em recarga, vida), sobre o próprio lutador (vida, estado, usou tal habilidade) e sobre a luta (tempo, distância).
@@ -57,6 +59,12 @@ A ficha de cada personagem, do nível 1 ao 33.
 Todas as cartas por tipo, com busca, filtro e ordem por nome ou preço. Cada uma mostra o preço, o texto e o efeito por número de cópias, e pode ser equipada no personagem aberto na página Heróis.
 
 As duas páginas usam sempre os valores originais (o que foi editado na matriz não entra). Os símbolos das cartas foram desenhados para esta página.
+
+## Mapa (`map.html`)
+
+- **Mapa visto de cima** com marcações de core, torres, Titã, torres de visão, artefatos (verde, roxo ou laranja), portais, Rito do cristal, fontes de cura e plataformas de salto, por time. Passe o mouse ou toque numa marcação para ver um balão com a imagem e a descrição. Aproxime com a roda do mouse ou com os botões.
+- **Editar**: põe, move, renomeia e tira marcações; elas ficam no navegador, e dá para copiar e colar a lista.
+- **Guia do mapa**: o que cada coisa faz, com os números conhecidos.
 
 ## Salvar e compartilhar
 

@@ -63,7 +63,7 @@ function sheet(level, full) {
   const tail = h.shieldFirst ? R.lowHp : clamp((line - st.maxs) / st.maxh, 0, 1);
   const defense = {};
   const taken = (x, t) => aggregate(1, x.mods.filter((m) => m.a === "taken." + t));
-  for (const t of Object.keys(D.types)) defense[t] = { resist: 1 - taken(st, t), ehp: pool * ((1 - tail) / taken(high, t) + tail / taken(low, t)) };
+  for (const t of HERO_TYPES) defense[t] = { resist: 1 - taken(st, t), ehp: pool * ((1 - tail) / taken(high, t) + tail / taken(low, t)) };
   return { h, st, mult, hp: st.maxh, shield: st.maxs, total: st.maxh + st.maxs, speed: aggregate(W.heroes[HS.hero].speed, mv.speed), dmg, rate, dps: dmg * rate, heal: st.get("heal"), vamp: aggregate(0, st.mods.filter((m) => m.a === "vamp")), regen: aggregate(1, mv.regen), xp: aggregate(1, mv.xp), credit: aggregate(1, mv.credits), defense };
 }
 
@@ -88,7 +88,7 @@ function situations() {
 // ------------------------------------------------------------------ drawing
 
 function drawList() {
-  $("list").innerHTML = D.heroes.map((h) => `<button data-act="hero" data-key="${h.key}" class="${h.key === HS.hero ? "on" : ""}" aria-pressed="${h.key === HS.hero}" style="--c:${D.types[W.heroes[h.key].type].color}">${tile(h)}<span class="ht"><b>${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></span></button>`).join("");
+  $("list").innerHTML = HEROES.map((h) => `<button data-act="hero" data-key="${h.key}" class="${h.key === HS.hero ? "on" : ""}" aria-pressed="${h.key === HS.hero}" style="--c:${D.types[W.heroes[h.key].type].color}">${tile(h)}<span class="ht"><b>${esc(nm(h.name))}</b><span class="m">${esc(nm(h.role))}</span></span></button>`).join("");
   // on phones the list is a strip: the hero on screen stays in view
   const on = $("list").querySelector(".on");
   if ($("list").scrollWidth > $("list").clientWidth) $("list").scrollLeft = on.offsetLeft - $("list").offsetLeft - ($("list").clientWidth - on.clientWidth) / 2;
@@ -159,7 +159,7 @@ function drawNumbers(A, B) {
   for (const k of ["regen", "xp", "credit"]) if (!same(A[k], B[k])) html += statHtml(t[k], A[k], B[k], pct);
   html += `</div><h3>${t.defense}</h3><table class="deft"><thead><tr><th>${t.type}</th><th>${t.resist}</th><th data-tip="text" data-text="${esc(B.h.shieldFirst ? t.ehpTip : t.ehpTipHp)}"><span class="q">${t.ehp}</span></th></tr></thead><tbody>`;
   const cell = (a, b, show) => `<td>${same(a, b) ? "" : `<s>${show(a)}</s> `}<b${same(a, b) ? "" : ` style="color:${b > a ? UP : DOWN}"`}>${show(b)}</b></td>`;
-  for (const [k, ty] of Object.entries(D.types)) html += `<tr><th><i style="background:${ty.color}"></i>${esc(nm(ty.name))}</th>${cell(A.defense[k].resist, B.defense[k].resist, pct)}${cell(A.defense[k].ehp, B.defense[k].ehp, fmtInt)}</tr>`;
+  for (const [k, ty] of HERO_TYPES.map((k) => [k, D.types[k]])) html += `<tr><th><i style="background:${ty.color}"></i>${esc(nm(ty.name))}</th>${cell(A.defense[k].resist, B.defense[k].resist, pct)}${cell(A.defense[k].ehp, B.defense[k].ehp, fmtInt)}</tr>`;
   html += "</tbody></table>";
   const notes = [];
   const cards = cardsOf();
@@ -213,7 +213,7 @@ function skillHtml(k, i, A, B) {
     } else if (now && !p.k && !p.u && v.every((x, n) => x === five(was.hits)[n])) pair(nm(p.n), p.u, v, five(now.hits));
     else body += line(esc(nm(p.n)), v, p.u);
   }
-  return `<article class="skill" style="--c:${SLOT_HEX[slot]}"><div class="skh"><span class="badge">${SLOT_TAG[slot]}</span><span class="ht"><b>${esc(nm(k.name))}</b><span class="m">${t.slotNames[slot]}</span></span></div>
+  return `<article class="skill" style="--c:${SLOT_HEX[slot]}"><div class="skh"><span class="badge${h.icons && h.icons[i] ? " pic" : ""}">${skillIcon(h, i, "bimg") || SLOT_TAG[slot]}</span><span class="ht"><b>${esc(nm(k.name))}</b><span class="m">${t.slotNames[slot]}</span></span></div>
     <p>${wikiText(k.text)}</p><p class="how"><b>${t.how}:</b> ${esc(nm(k.how))}</p>
     <div class="ptw"><table class="ptab"><thead><tr><th></th>${[1, 2, 3, 4, 5].map((n) => `<th class="${n === HS.sl ? "now" : ""}"><button data-act="sl" data-n="${n}">${put(t.lv, { n })}</button></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></article>`;
 }

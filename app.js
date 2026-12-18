@@ -11,7 +11,14 @@ function tile(hero, mark) {
 }
 function cardTile(c) {
   const col = KIND_COLOR[c.kind] || "#888";
+  // the card's picture from the game's creator kit; its initials where the kit has none
+  if (c.icon) return `<span class="ctile pic" style="border-color:${col}"><img src="${c.icon}" alt="" loading="lazy"></span>`;
   return `<span class="ctile" style="border-color:${col};color:${col};background:${col}22">${initials(nm(c.name))}</span>`;
+}
+/** The picture of a hero's ability (0–2) from the game's creator kit, or "" where the kit has none. */
+function skillIcon(hero, n, cls) {
+  const src = hero && hero.icons && hero.icons[n];
+  return src ? `<img class="${cls || "kimg"}" src="${src}" alt="" loading="lazy">` : "";
 }
 function cardTip(c, q) {
   const t = T();
@@ -372,6 +379,7 @@ function cellTip(i, j) {
   const { hero, row } = shown.rows[i];
   const tgt = shown.cols[j];
   const m = cmeta[i][j];
+  if (m.c.skip) return "";
   const info = shown.cmp;
   if (!info) return tipBody(hero, row, tgt, m.c);
   const name = (k) => (k < info.n ? letter(k) : t.now);

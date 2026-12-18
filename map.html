@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c13">
+<title>StarVault — Mapa</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><b>STARVAULT</b><span data-w="mapBrand">MAPA</span></div>
+  <nav class="seg nav"><a href="index.html" data-t="navMatrix">Matriz</a><a href="duel.html" data-t="navDuel">Duelo</a><a href="heroes.html" data-t="navHeroes">Heróis</a><a href="cards.html" data-t="navCards">Cartas</a><a href="map.html" class="on" aria-current="page" data-t="navMap">Mapa</a></nav>
+  <div class="tools"><div class="lang seg"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div></div>
+</header>
+
+<main class="wiki mapage">
+  <p class="lead" data-w="mapLead"></p>
+  <section class="panel">
+    <div class="mbar" id="mbar"></div>
+    <div class="mwrap">
+      <div class="mbox" id="mbox"><div class="min" id="min"><img id="mimg" src="img/map.jpg" alt="" draggable="false"><div class="mlayer" id="mlayer"></div></div></div>
+      <aside class="mside" id="mside"></aside>
+    </div>
+  </section>
+  <section class="panel" id="guide"></section>
+</main>
+
+<dialog id="picker"></dialog>
+<div id="tip" class="tip"></div>
+<footer data-w="mapFooter"></footer>
+<script src="data.js"></script>
+<script src="wiki-data.js"></script>
+<script src="builds.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script src="wiki.js"></script>
+<script src="map.js"></script>
+</body>
+</html>

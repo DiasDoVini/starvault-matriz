@@ -626,6 +626,11 @@ function sideDetails(p, i, x, y, w, o, ready) {
     }
     y += 32;
   };
+  // a tower or the core: its aim and the creep wave, nothing else
+  if (hero.structure) {
+    if (hero.rows.length) line(t.aim, `${k.aimTower} ${s.acc.p}%` + (s.creeps > 0 ? `  ·  ${k.creeps} ${s.creeps} s` : ""));
+    return y;
+  }
   line(t.aim, `${t.aimP} ${s.acc.p}%  ·  ${t.aimA} ${s.acc.a}%`);
   // the forms of the primary attack, when more than the usual one is used
   const forms = ready[i].forms.filter((f) => f.weight > 0 || f.first);

@@ -19,6 +19,7 @@ const TEXT = {
     navDuel: "Duelo",
     navHeroes: "Heróis",
     navCards: "Cartas",
+    navMap: "Mapa",
     title: "StarVault — Matriz",
     lead: "Quantos golpes ou quanto tempo cada ataque leva para derrubar cada personagem (linha ataca coluna), com as cartas de cada lado.",
     attackers: "Quem ataca (linhas)",
@@ -85,6 +86,7 @@ const TEXT = {
     navDuel: "Duel",
     navHeroes: "Heroes",
     navCards: "Cards",
+    navMap: "Map",
     title: "StarVault — Matrix",
     lead: "How many hits or how long each attack needs to bring down each hero (row attacks column), with each side's cards.",
     attackers: "Attackers (rows)",
@@ -585,8 +587,18 @@ function effectOn(when, level, share, ctx) {
   return true;
 }
 
-/** A fighter's numbers: hero at a level, cards, share of health + shield, and the situation. */
+/** The heroes, without the buildings (tower, core) that the matrix and the duel also have. */
+const HEROES = D.heroes.filter((h) => !h.structure);
+/** The heroes' damage types (the tower's own shot is another, that no card or resistance changes). */
+const HERO_TYPES = Object.keys(D.types).filter((k) => !D.types[k].structure);
+
+/** A fighter's numbers: hero at a level, cards, share of health + shield, and the situation. A building has no
+ *  cards, masteries or passives, and nothing of the other side's masteries acts on it. */
 function stats(hero, level, cards, share, ctx) {
+  if (hero.structure) {
+    cards = [];
+    ctx = Object.assign({}, ctx, { foe: null });
+  }
   const mods = [];
   const tags = new Set();
   const on = [];
@@ -614,7 +626,7 @@ function stats(hero, level, cards, share, ctx) {
     return hero.attack[t] ? hero.attack[t][level - 1] : 1;
   };
   const get = (a) => aggregate(base(a), mods.filter((m) => m.a === a));
-  return { mods, tags, get, on, maxh: get("hp"), maxs: get("shield"), shieldFirst: hero.shieldFirst };
+  return { mods, tags, get, on, maxh: get("hp"), maxs: get("shield"), shieldFirst: hero.shieldFirst, structure: hero.structure || null };
 }
 
 function pools(st, share) {
@@ -719,6 +731,8 @@ function hitDamage(value, P, ast, tst) {
   if (ast.tags.has("berserk") && P.ahp < R.berserkBelow) v *= R.berserk;
   if (ast.tags.has("near") && P.dist <= R.rangeM) v *= R.range;
   if (ast.tags.has("far") && P.dist > R.rangeM) v *= R.range;
+  // Siege Protocol: more damage against the tower and the core
+  if (tst.structure) v *= ast.get("siege");
   if (tst.tags.has("invincible")) v = 0;
   return v;
 }
@@ -1068,9 +1082,10 @@ function deltaOf(c, base, row) {
 }
 
 function cellView(c, row) {
+  if (c.skip) return ["", "var(--panel2)"];
   switch (curView()) {
     case "hits":
-      return c.hits == null ? ["—", "var(--panel2)"] : [String(c.hits), heat((c.hits - 3) / 30), c.counted && c.hits > c.cap ? `×${Math.ceil(c.hits / c.cap)}` : ""];
+      return c.hits == null ? ["—", "var(--panel2)"] : [String(c.hits), heat((c.hits / (c.scale || 1) - 3) / 30), c.counted && c.hits > c.cap ? `×${Math.ceil(c.hits / c.cap)}` : ""];
     case "damage":
       return [fmtNum(Math.round(c.first / 100) / 10) + "k", heat(1 - c.first / c.maxd)];
     case "share": {
@@ -1092,7 +1107,7 @@ function cellView(c, row) {
       const mark = row.slot === 0 && row.estimated ? "~" : "";
       const plus = row.slot === 0 && row.minimum ? "+" : "";
       const v = r.time < 10 ? fmtNum(r.time, 1) : fmtNum(r.time, 0);
-      return [mark + v + plus, heat((r.time - 1) / 25)];
+      return [mark + v + plus, heat((r.time / (c.scale || 1) - 1) / 25)];
     }
   }
   return ["", ""];
@@ -1120,9 +1135,14 @@ function matrixModel() {
   const compute = () => {
     const P = setup(true);
     const P0 = view === "delta" ? setup(false) : null;
+    // a building is coloured against a hero's health: so many times tougher, so many times more hits are as good
+    const heroPool = HEROES.reduce((a, h) => a + h.health[P.lt - 1] + h.shield[P.lt - 1], 0) / HEROES.length;
     return rows.map(({ hero, row }) =>
       cols.map((tgt) => {
+        // a building against a building: nothing to show
+        if (hero.structure && tgt.structure) return { skip: true, hits: null, first: 0, pool: 0, phases: [], cap: Infinity, time: { time: null, none: true, uses: [], damage: [], sources: [] }, base: { hits: null } };
         const c = hitsCell(hero, row, tgt, P);
+        if (tgt.structure) c.scale = Math.max((tgt.health[P.lt - 1] + tgt.shield[P.lt - 1]) / heroPool, 1);
         if (view === "time") c.time = timeCell(hero, row, tgt, P);
         if (view === "delta") c.base = hitsCell(hero, row, tgt, P0);
         return c;
@@ -1160,6 +1180,7 @@ function matrixModel() {
 
   // the number of a cell, for the averages
   const num = (m, row) => {
+    if (m.c.skip) return null;
     if (m.kind === "delta") return deltaOf(m.c, m.base, row).v;
     const c = m.c;
     if (view === "time") return c.time && c.time.time != null ? c.time.time : null;
@@ -1190,12 +1211,13 @@ function matrixModel() {
     line.tag = mode === "rows" ? tagOf(line.k, line.kind) : null;
     line.what = !line.sub ? null : line.kind === "delta" ? t.cmpDiff : line.k < n ? describe(info.list[line.k], line.k === info.ref ? null : info.list[info.ref]) : describe(snapshot(), info.list[info.ref]);
     line.cells = meta[i].map((m) => paint(m, line.row));
-    const a = mode === "cols" ? null : avg(meta[i].map((m) => num(m, line.row)));
+    // the averages are of heroes against heroes: the buildings are far tougher
+    const a = mode === "cols" ? null : avg(meta[i].map((m, j) => (colsX[j].tgt.structure && !line.hero.structure ? null : num(m, line.row))));
     line.avg = mode === "cols" ? "" : a == null ? "—" : signed(a, line.kind === "delta") + unit;
   });
   colsX.forEach((c, j) => {
     c.tag = c.kind ? tagOf(c.k, c.kind) : null;
-    const a = mode === "rows" ? null : avg(meta.map((r, i) => num(r[j], lines[i].row)));
+    const a = mode === "rows" ? null : avg(meta.map((r, i) => (lines[i].hero.structure && !c.tgt.structure ? null : num(r[j], lines[i].row))));
     c.avg = mode === "rows" ? "" : a == null ? "—" : signed(a, c.kind === "delta");
   });
   return { lines, cols: colsX, meta, info, mode, hint };

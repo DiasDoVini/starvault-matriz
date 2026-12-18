@@ -357,7 +357,8 @@ const CARD_GLYPH = {
 };
 const GEM = { orange: "#ff9a4a", purple: "#c779ff", green: "#50dc8c" };
 const cardColor = (c) => GEM[c.key] || KIND_COLOR[c.kind];
-const cardSym = (c, cls) => `<span class="csym ${cls || ""}" style="--c:${cardColor(c)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[CARD_GLYPH[c.key]] || GLYPH.star}"/></svg></span>`;
+/** A card's mark: its picture from the game's creator kit, or a drawn symbol where the kit has none. */
+const cardSym = (c, cls) => c.icon ? `<span class="csym pic ${cls || ""}" style="--c:${cardColor(c)}"><img src="${c.icon}" alt="" loading="lazy"></span>` : `<span class="csym ${cls || ""}" style="--c:${cardColor(c)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[CARD_GLYPH[c.key]] || GLYPH.star}"/></svg></span>`;
 /** Copies of a card as dots; with `act`, buttons that set the number. */
 function dotsHtml(c, q, act) {
   if (c.maxQ < 2) return "";
@@ -436,7 +437,7 @@ const HS = (() => {
   const o = readJson("sv_heroes");
   const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
   const hs = { hero: HERO[o.hero] ? o.hero : D.heroes[0].key, level: clamp(Math.round(+o.level) || 10, 1, D.maxLevel), sl: clamp(Math.round(+o.sl) || 3, 1, 5), cards: {}, mast: {}, sit: Object.assign({}, obj(o.sit)) };
-  for (const h of D.heroes) {
+  for (const h of HEROES) {
     const cards = obj(o.cards)[h.key];
     hs.cards[h.key] = (Array.isArray(cards) ? cards : []).filter((x) => Array.isArray(x) && CARD[x[0]]).map(([k, q]) => [k, clamp(Math.round(+q) || 1, 1, CARD[k].maxQ)]);
     const m = obj(o.mast)[h.key];
