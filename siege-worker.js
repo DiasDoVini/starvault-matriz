@@ -39,18 +39,7 @@ function siegeOf(job) {
  *  and the seconds each ability still has to recharge. */
 function fightOf(job) {
   const cfg = { dist: job.dist, maxTime: job.maxTime || 180, abilities: true, web: true, live: { rules: RULES, seed: 1 } };
-  const sides = [job.a, job.b].map((s) => {
-    const side = syncPlan({ hero: s.hero, level: s.level, sl: s.sl || 1, hp: s.hp, cards: (s.cards || []).slice(), mast: [null, null, null], plan: [], pack: s.pack || 1, ready: s.ready });
-    if (!s.reach) return side;
-    // what is aimed at the enemy and doesn't get that far stays out of the fight
-    if (s.reach.primary != null) side.reach = { 0: s.reach.primary };
-    const aims = new Set(prepare(side, cfg, []).items.filter((it) => it.aims).map((it) => it.key));
-    s.reach.skills.forEach((m, i) => {
-      const use = side.plan.find((p) => p.key === "s" + i);
-      if (use && m != null && m < job.dist && aims.has(use.key)) use.on = false;
-    });
-    return side;
-  });
+  const sides = sidesOf(job, cfg);
   const all = manyFights(sides, cfg, RULES, job.count || 1);
   const one = all.show(all.typical);
   const thin = (series, max) => {
@@ -66,6 +55,57 @@ function fightOf(job) {
   };
   return { winner: one.winner, both: !!one.both, time: one.time, win: all.wins.map((n) => n / all.count), count: all.count, a: thin(one.series[0], one.maxPool[0]), b: thin(one.series[1], one.maxPool[1]), ready: one.ready };
 }
+/** The two sides of a job, ready for the simulator. */
+function sidesOf(job, cfg) {
+  return [job.a, job.b].map((s) => {
+    const side = syncPlan({ hero: s.hero, level: s.level, sl: s.sl || 1, hp: s.hp, cards: (s.cards || []).slice(), mast: [null, null, null], plan: [], pack: s.pack || 1, ready: s.ready });
+    if (!s.reach) return side;
+    // what is aimed at the enemy and doesn't get that far stays out of the fight
+    if (s.reach.primary != null) side.reach = { 0: s.reach.primary };
+    const aims = new Set(prepare(side, cfg, []).items.filter((it) => it.aims).map((it) => it.key));
+    s.reach.skills.forEach((m, i) => {
+      const use = side.plan.find((p) => p.key === "s" + i);
+      if (use && m != null && m < job.dist && aims.has(use.key)) use.on = false;
+    });
+    return side;
+  });
+}
+
+/** Two heroes going at each other for job.time seconds without anyone falling, job.count times: what each side has
+ *  taken and got back by each second, on average (shares of its full health), and when it used its abilities in the
+ *  first of them ({key: [[second, second it is ready again]…]}). */
+function pairFight(job) {
+  const cfg = { dist: job.dist, maxTime: job.time, abilities: true, web: true, endless: true };
+  const sides = sidesOf(job, Object.assign({ live: { rules: RULES, seed: 1 } }, cfg));
+  const shared = {};
+  const sum = () => [0, 1].map(() => Array(job.time + 1).fill(0));
+  const hits = sum(),
+    back = sum();
+  let first = null;
+  for (let seed = 1; seed <= job.count; seed++) {
+    const r = simulate(sides, Object.assign({ live: { rules: RULES, seed, quiet: true, shared } }, cfg));
+    first = first || r;
+    for (const i of [0, 1]) {
+      // (what happens within a second counts at its end)
+      let was = 0;
+      for (const [t, v] of r.flow[i]) {
+        hits[i][Math.min(Math.ceil(t), job.time)] += v - was;
+        was = v;
+      }
+      for (const [t, v] of r.back[i]) back[i][Math.min(Math.ceil(t), job.time)] += v;
+    }
+  }
+  const run = (list, max) => {
+    let a = 0;
+    return list.map((v) => +(a += v / job.count / max).toFixed(5));
+  };
+  const uses = first.uses.map((list) => {
+    const out = {};
+    for (const [k, t, ready] of list) (out[k] = out[k] || []).push([+t.toFixed(2), +ready.toFixed(2)]);
+    return out;
+  });
+  return { hits: hits.map((l, i) => run(l, first.maxPool[i])), back: back.map((l, i) => run(l, first.maxPool[i])), uses, pool: first.maxPool };
+}
 
 self.onmessage = (e) => {
   const { id, jobs } = e.data;
@@ -73,7 +113,7 @@ self.onmessage = (e) => {
   for (const job of jobs) {
     if (!DONE.has(job.key)) {
       try {
-        DONE.set(job.key, job.kind === "fight" ? fightOf(job) : siegeOf(job));
+        DONE.set(job.key, job.kind === "fight" ? fightOf(job) : job.kind === "pair" ? pairFight(job) : siegeOf(job));
       } catch (err) {
         DONE.set(job.key, { error: String(err && err.message) });
       }

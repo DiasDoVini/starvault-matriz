@@ -258,15 +258,11 @@ let withPlan = true;
 
 function openShare() {
   const t = ST();
-  const file = (img) => new File([img.blob], img.name, { type: "image/png" });
-  const canCopy = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
-  const canSend = !!(navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }));
+  const ways = imageWays(toast);
   let html = `${headHtml(t.shareTitle[KIND])}<div class="plist sbody"><div class="sset"><input id="stitle" maxlength="60" autocomplete="off" placeholder="${t.title}" aria-label="${t.title}">`;
   if (KIND === "duel" && DS.abil) html += `<label class="check"><input type="checkbox" id="splan" ${withPlan ? "checked" : ""}><span>${t.withPlan}</span></label>`;
   html += `</div><div class="sprev" aria-live="polite"><span class="m">${t.drawing}</span></div><p class="hint sbig" hidden>${t.big}</p></div><div class="sbtns">`;
-  if (canSend) html += `<button class="btn go" data-a="send" disabled>${t.send}</button>`;
-  if (canCopy) html += `<button class="btn${canSend ? "" : " go"}" data-a="copy" disabled>${t.copy}</button>`;
-  html += `<button class="btn${canCopy || canSend ? "" : " go"}" data-a="download" disabled>${t.download}</button>`;
+  html += ways.map((x, i) => `<button class="btn${i ? "" : " go"}" data-a="${x.k}" disabled>${t[x.k]}</button>`).join("");
   if (KIND === "duel" && navigator.clipboard) html += `<button class="btn" id="slink" title="${t.linkTip}">${t.link}</button>`;
   html += "</div>";
   showWindow(html);
@@ -301,30 +297,6 @@ function openShare() {
       withPlan = e.target.checked;
       redraw();
     };
-  const on = { copy: null, send: null, download: null };
-  on.copy = async (img) => {
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": img.blob })]);
-      toast(t.copied);
-    } catch (e) {
-      toast(t.noCopy);
-    }
-  };
-  on.send = async (img) => {
-    try {
-      await navigator.share({ files: [file(img)] });
-    } catch (e) {
-      // closed without sending: nothing to say
-    }
-  };
-  on.download = (img) => {
-    const a = document.createElement("a");
-    a.href = img.url;
-    a.download = img.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
   if ($("slink"))
     $("slink").onclick = async () => {
       try {
@@ -334,7 +306,7 @@ function openShare() {
         toast(t.linkNo);
       }
     };
-  buttons.forEach((b) => (b.onclick = () => IMAGE && on[b.dataset.a](IMAGE)));
+  buttons.forEach((b) => (b.onclick = () => IMAGE && ways.find((x) => x.k === b.dataset.a).run(IMAGE)));
   redraw();
 }
 

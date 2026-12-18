@@ -33,6 +33,7 @@ const DTEXT = {
     navDuel: "Duelo",
     navHeroes: "Heróis",
     navCards: "Cartas",
+    navTeams: "Times",
     navMap: "Mapa",
     fighter: ["Lutador A", "Lutador B"],
     change: "trocar",
@@ -313,6 +314,7 @@ const DTEXT = {
     navDuel: "Duel",
     navHeroes: "Heroes",
     navCards: "Cards",
+    navTeams: "Teams",
     navMap: "Map",
     fighter: ["Duelist A", "Duelist B"],
     change: "change",
@@ -1113,6 +1115,9 @@ function simulate(sides, cfg) {
     }
   }
   const still = (i, t) => controlled(i, t) || has(i, "root", t);
+  // fights without an end (cfg.endless) keep, by second, what each side took, got back and used
+  if (cfg.endless) Object.assign(rep, { flow: [[], []], back: [[], []], uses: [[], []] });
+  const gain = (t, i, v) => cfg.endless && v > 0 && rep.back[i].push([t, v]);
 
   /** Does an attack of side i land now? what = "p" (primary) or "a" (abilities). The rival's states and a blinded
    *  attacker change the chance set for the fighter. */
@@ -1265,6 +1270,7 @@ function simulate(sides, cfg) {
       if (ast.tags.has("vampirism")) {
         const back = dealt * (attr(ast, "vamp", 0) + attr(bst, "vamp.taken", 0));
         if (back > 0) {
+          gain(t, a, Math.min(back, fs[a].maxS - fs[a].s));
           fs[a].s = Math.min(fs[a].s + back, fs[a].maxS);
           point(a, t);
         }
@@ -1280,6 +1286,11 @@ function simulate(sides, cfg) {
         event(t, b, "state", t_.eDeathProof);
       }
       if (fb.share() < 0.05 && !has(b, "invincible", t)) addStatus(t, b, "invincible", 3, t_.states.deathProof);
+    }
+    if (cfg.endless) {
+      // (only the damage matters: whoever falls goes on with full health)
+      rep.flow[b].push([t, rep.dealt[a]]);
+      if (!alive(fb.shieldFirst, fb.h, fb.s)) [fb.h, fb.s] = [fb.maxH, fb.maxS];
     }
     if (!alive(fb.shieldFirst, fb.h, fb.s)) return true;
     if (dealt > 0 && fs[a].armed.length) {
@@ -1300,6 +1311,7 @@ function simulate(sides, cfg) {
     const toS = Math.min(Math.max(f.maxS - f.s, 0), total - toH);
     f.h += toH;
     f.s += toS;
+    gain(t, to, toH + toS);
     if (toH + toS > 0) {
       rep.healed[to] += toH + toS;
       rep.sources[healer][src].heal += toH + toS;
@@ -1341,6 +1353,7 @@ function simulate(sides, cfg) {
         const f = fs[to];
         const add = Math.min(Math.max(f.maxS - f.s, 0), a.amount);
         f.s += add;
+        gain(t, to, add);
         rep.sources[i][src].heal += add;
         point(to, t);
         event(t, to, "heal", put(t_.eShield, { l: item.label, d: fmtInt(add) }));
@@ -1646,6 +1659,7 @@ function simulate(sides, cfg) {
         if (!castable(t, i, idx)) continue;
         const it = prep[i].items[idx];
         f.ready[idx] = it.cooldown != null ? t + it.cooldown : Infinity;
+        if (cfg.endless && isFinite(f.ready[idx])) rep.uses[i].push([it.key, t, f.ready[idx]]);
         f.busyUntil = t + it.cast;
         f.casting = [idx, t + it.cast];
         rep.sources[i][f.itemSrc[idx]].uses++;

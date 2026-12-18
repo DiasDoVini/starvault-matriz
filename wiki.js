@@ -444,7 +444,7 @@ function setLang(lang) {
 const HS = (() => {
   const o = readJson("sv_heroes");
   const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
-  const hs = { hero: HERO[o.hero] ? o.hero : D.heroes[0].key, level: clamp(Math.round(+o.level) || 10, 1, D.maxLevel), sl: clamp(Math.round(+o.sl) || 3, 1, 5), cards: {}, mast: {}, sit: Object.assign({}, obj(o.sit)) };
+  const hs = { hero: HERO[o.hero] ? o.hero : D.heroes[0].key, level: clamp(Math.round(+o.level) || 10, 1, D.maxLevel), sl: clamp(Math.round(+o.sl) || 3, 1, 5), fight: +o.fight || 30, vs: (Array.isArray(o.vs) ? o.vs : []).filter((k) => HERO[k]).slice(0, 3), cards: {}, mast: {}, sit: Object.assign({}, obj(o.sit)) };
   for (const h of HEROES) {
     const cards = obj(o.cards)[h.key];
     hs.cards[h.key] = (Array.isArray(cards) ? cards : []).filter((x) => Array.isArray(x) && CARD[x[0]]).map(([k, q]) => [k, clamp(Math.round(+q) || 1, 1, CARD[k].maxQ)]);
@@ -477,6 +477,33 @@ function showTip(html, e, sheet) {
   if (sheet) return void (box.style.left = box.style.top = "");
   box.style.left = Math.max(8, Math.min(e.clientX + 14, window.innerWidth - box.offsetWidth - 8)) + "px";
   box.style.top = Math.max(8, Math.min(e.clientY + 14, window.innerHeight - box.offsetHeight - 8)) + "px";
+}
+
+/** Damage a hero has dealt by second t: its fight against the core; past its end, at its average pace. */
+function dealtBy(r, t) {
+  const c = r.curve;
+  if (!c.length || t <= 0) return 0;
+  if (t >= r.last) return r.dealt + (r.last > 0 ? ((t - r.last) * r.dealt) / r.last : 0);
+  let lo = 0,
+    hi = c.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (c[mid][0] <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return c[lo][0] <= t ? c[lo][1] : 0;
+}
+
+/** A line at the bottom of the screen for a few seconds. */
+function note(text) {
+  document.querySelectorAll(".toast").forEach((x) => x.remove());
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.textContent = text;
+  // (an open window covers the rest of the page: the line goes inside it)
+  ($("picker").open ? $("picker") : document.body).appendChild(el);
+  setTimeout(() => el.remove(), 4000);
 }
 
 /** Starts a page: language, tooltips (mouse: follows the pointer; touch: a sheet at the bottom) and the window. */

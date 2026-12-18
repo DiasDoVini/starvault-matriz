@@ -257,7 +257,7 @@ function cleanCfg(raw) {
   const num = (v, a, b, d) => (v != null && v !== "" && isFinite(+v) ? clamp(Math.round(+v), a, b) : d);
   const who = {};
   for (const k of LANES) who[k] = [0, 1].map((i) => !(c.who && Array.isArray(c.who[k]) && c.who[k][i] === false));
-  return { start: num(c.start, 1, 33, 1), every: num(c.every, 10, 120, 27), size: num(c.size, 1, 12, 5), special: c.special !== false, bomb: num(c.bomb, 0, 200000, 20000), speed: [1, 4, 10, 30].includes(c.speed) ? c.speed : 4, who, guard: num(c.guard, 1, 3, 1), capV: num(c.capV, 1, 120, 8), capP: num(c.capP, 1, 120, 8), heal: num(c.heal, 1, 120, 10) };
+  return { start: num(c.start, 1, 33, 1), every: num(c.every, 10, 120, 27), size: num(c.size, 1, 12, 5), special: c.special !== false, bomb: num(c.bomb, 0, 200000, 20000), speed: [1, 4, 10, 30].includes(c.speed) ? c.speed : 4, who, guard: num(c.guard, 1, 3, 1), capV: num(c.capV, 1, 120, 8), capP: num(c.capP, 1, 120, 8), heal: num(c.heal, 1, 120, 10), join: c.join !== false };
 }
 
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -559,7 +559,7 @@ function waveBar() {
   const over = WV.w && WV.w.over != null;
   let html = `<div class="mrow"><span class="m">${t.wavesH}:</span><button class="small${WV.run ? " on" : ""}" data-w2="go"${over ? " disabled" : ""}>${WV.run ? t.wPause : WV.w ? t.wOn : anyRoute() ? t.hSim : t.wGo}</button>`;
   if (WV.w) html += `<button class="small" data-w2="reset">${t.wReset}</button>`;
-  html += `<span class="seg" role="group" aria-label="${t.wSpeed}">${[1, 4, 10, 30].map((s) => `<button class="${c.speed === s ? "on" : ""}" data-w2="speed" data-k="${s}">${s}×</button>`).join("")}</span><span class="m" id="wvnow"></span></div>`;
+  html += `<span class="seg" role="group" aria-label="${t.wSpeed}">${[1, 4, 10, 30].map((s) => `<button class="${c.speed === s ? "on" : ""}" data-w2="speed" data-k="${s}">${s}×</button>`).join("")}</span><span class="m" id="wvnow"></span><span class="sp"></span>${canFilm() ? `<button class="small" data-w2="film">${t.fmBtn}</button>` : ""}</div>`;
   return html;
 }
 
@@ -586,7 +586,7 @@ function wireWaveSide() {
         if (f === "start") {
           stopWaves();
           drawBar();
-        } else if (["guard", "capV", "capP", "heal"].includes(f)) heroesChanged();
+        } else if (["guard", "capV", "capP", "heal", "join"].includes(f)) heroesChanged();
         drawSide();
       })
   );
@@ -596,6 +596,7 @@ function wireWaveSide() {
 const WACTS = {
   lane: (d) => {
     RT.lane = RT.lane === d.k ? null : d.k;
+    TR.tool = TR.sel = TR.draft = null;
     M.sel = null;
     drawAll();
   },
@@ -625,6 +626,7 @@ const WACTS = {
     drawBar();
     drawWaveInfo();
   },
+  film: () => openFilm(),
   speed: (d) => {
     WV.cfg.speed = +d.k;
     saveWaves();

@@ -536,21 +536,6 @@ function runSiege(m, ti) {
   });
 }
 
-/** Damage a hero has dealt by second t: its fight against the core; past its end, at its average pace. */
-function dealtBy(r, t) {
-  const c = r.curve;
-  if (!c.length || t <= 0) return 0;
-  if (t >= r.last) return r.dealt + (r.last > 0 ? ((t - r.last) * r.dealt) / r.last : 0);
-  let lo = 0,
-    hi = c.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (c[mid][0] <= t) lo = mid;
-    else hi = mid - 1;
-  }
-  return c[lo][0] <= t ? c[lo][1] : 0;
-}
-
 /** The siege second by second: the team's damage adds up, and the tower (after the creeps) shoots one hero at a time,
  *  in the list's order, until one of them is done. */
 function siegeTimeline(m, list, sg) {

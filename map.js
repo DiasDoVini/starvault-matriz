@@ -252,9 +252,12 @@ function loadMap() {
   M.own = !!mine && (saved.own ?? true) && !sameMarks(mine, cleanMarks(DEFAULT_MARKS));
   M.marks = M.own ? mine : defaults();
   RT.own = cleanRoutes(saved && saved.routes);
+  TR.own = cleanTerrain(saved && saved.terrain);
+  TR.up = cleanUp(saved && saved.up);
+  TR.show = !(saved && saved.landOff);
   if (saved && Array.isArray(saved.hide)) M.hide = saved.hide.filter((k) => KINDS_MAP[k]);
 }
-const saveMap = () => localStorage.setItem("sv_map", JSON.stringify(Object.assign({ hide: M.hide }, M.own ? { own: true, marks: M.marks } : {}, Object.keys(RT.own).length ? { routes: RT.own } : {})));
+const saveMap = () => localStorage.setItem("sv_map", JSON.stringify(Object.assign({ hide: M.hide }, M.own ? { own: true, marks: M.marks } : {}, Object.keys(RT.own).length ? { routes: RT.own } : {}, TR.own ? { terrain: TR.own } : {}, Object.keys(TR.up).length ? { up: TR.up } : {}, TR.show ? {} : { landOff: true })));
 /** The marks were changed here: from now on they are the person's own. */
 function changed() {
   M.own = true;
@@ -291,6 +294,7 @@ function drawMarks() {
   $("mlayer").innerHTML = M.marks.filter((m) => !M.hide.includes(m.type)).map(markHtml).join("");
   $("min").classList.toggle("editing", M.edit);
   drawRoutes();
+  drawLand();
   drawPlan();
   drawWaves();
   drawRange();
@@ -304,20 +308,21 @@ function drawBar() {
   // what to show: one switch per kind of mark
   html += `<div class="mrow mkinds"><span class="m">${t.show}:</span>${Object.keys(KINDS_MAP)
     .map((k) => `<button class="kbtn${M.hide.includes(k) ? "" : " on"}" data-m="hide" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${!M.hide.includes(k)}">${esc(t.types[k])}</button>`)
-    .join("")}</div>`;
+    .join("")}${terrainNow().length ? `<button class="kbtn${TR.show ? " on" : ""}" data-t2="show" style="--c:#e2e05a" aria-pressed="${TR.show}">${t.trTitle}</button>` : ""}</div>`;
   if (M.edit) {
     html += `<div class="mrow mkinds"><span class="m">${t.place}:</span>${Object.keys(KINDS_MAP)
-      .map((k) => `<button class="kbtn${M.kind === k && !RT.lane ? " on" : ""}" data-m="kind" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${M.kind === k && !RT.lane}">${shapeSvg(k, "neutro", 18)}${esc(t.types[k])}</button>`)
+      .map((k) => `<button class="kbtn${M.kind === k && !RT.lane && !TR.tool ? " on" : ""}" data-m="kind" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${M.kind === k && !RT.lane && !TR.tool}">${shapeSvg(k, "neutro", 18)}${esc(t.types[k])}</button>`)
       .join("")}</div>`;
     html += `<div class="mrow"><span class="m">${t.team}:</span><span class="seg">${Object.keys(TEAM_HEX)
       .map((k) => `<button class="${M.team === k ? "on" : ""}" data-m="team" data-k="${k}" style="color:${TEAM_HEX[k]}">${t.teams[k]}</button>`)
       .join("")}</span><span class="sp"></span><button class="small" data-m="copy">${t.copy}</button><button class="small" data-m="paste">${t.paste}</button><button class="small" data-m="reset">${t.reset}</button></div>`;
-    html += routeBar();
+    html += routeBar() + landBar();
   }
   if (PL.on) html += drawPlanBar() + waveBar();
   if (RG.on) html += drawRangeBar();
-  html += `<p class="hint">${PL.on ? (PL.tool === "route" ? t.hHint : t.planHint) : RG.on ? t.rangeHint : drawingRoute() ? t.routeHint : M.edit ? t.placeHint : t.viewHint}</p>`;
+  html += `<p class="hint">${PL.on ? (PL.tool === "route" ? t.hHint : t.planHint) : RG.on ? t.rangeHint : drawingLand() ? t.trHints[TR.tool] : drawingRoute() ? t.routeHint : M.edit ? t.placeHint : t.viewHint}</p>`;
   $("mbar").innerHTML = html;
+  wireLandBar();
   if (PL.on) drawWaveInfo();
 }
 
@@ -465,14 +470,18 @@ function pasteMarks() {
   $("pclose").onclick = $("mno").onclick = () => dlg.close();
   $("mok").onclick = () => {
     let list = null,
-      routes = {};
+      routes = {},
+      land = null;
     try {
       const v = JSON.parse($("mpaste").value);
       list = cleanMarks(Array.isArray(v) ? v : v && v.marks);
       routes = cleanRoutes(v && v.routes);
+      land = cleanTerrain(v && v.terrain);
+      if (land && v.up) TR.up = cleanUp(v.up);
     } catch (e) {}
     const drawn = Object.keys(routes).length > 0;
-    if (!drawn && (!list || !list.length)) return void ($("mbad").hidden = false);
+    if (!drawn && !land && (!list || !list.length)) return void ($("mbad").hidden = false);
+    if (land) changeLand(() => (TR.own = land));
     if (drawn) changeRoutes(() => (RT.own = routes));
     if (list && list.length) {
       M.marks = list;
@@ -500,9 +509,10 @@ const MACTS = {
   },
   kind: (d) => {
     M.kind = d.k;
-    RT.lane = null;
+    RT.lane = TR.tool = TR.sel = TR.draft = null;
     drawBar();
     drawRoutes();
+    drawLand();
   },
   team: (d) => {
     M.team = d.k;

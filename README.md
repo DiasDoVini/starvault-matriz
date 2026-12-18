@@ -54,7 +54,15 @@ A ficha de cada personagem, do nível 1 ao 33.
 - **Maestrias** dos níveis 5, 10 e 15.
 - Ataque primário, passivas e habilidades: o que fazem, como usar e a tabela dos 5 níveis; dano, cura e recarga ganham uma segunda linha quando as cartas ou maestrias mudam o valor.
 - Vida, escudo e dano por nível em gráfico e em tabela, sem e com as cartas.
+- **Ordem de compra**: o que comprar primeiro com 2.000, 5.000 e 10.000 créditos, pela lista que mais vence nas lutas simuladas.
+- **Cura e recarga de escudo**: cada fonte de cura, por segundo, por uso e numa luta de alguns segundos, ao lado das de todos os personagens, das fontes de cura e do remendo de escudo.
+- **Comparar**: até 4 personagens lado a lado, com vida, dano, velocidade, cura, alcance, duelos vencidos em cada momento da partida e um contra o outro.
+- **Ficha em imagem**: uma imagem do personagem com números, cartas, maestrias e rivais, para copiar, baixar ou enviar.
 - `heroes.html#kali` abre direto num personagem.
+
+## Times (`teams.html`)
+
+Monte dois times de 5, escolha o momento da partida e veja o que cada um tem (vida, dano, cura, tempo para derrubar uma torre), o que falta (cura, tanque, controle, variedade de dano), quem leva vantagem contra quem e bons personagens contra o time inimigo. **Copiar link** abre os mesmos times em outro navegador, e “Levar para a Estratégia” põe os dois no mapa. Os confrontos são 1 contra 1.
 
 ## Cartas (`cards.html`)
 
@@ -72,6 +80,9 @@ As duas páginas usam sempre os valores originais (o que foi editado na matriz n
 - **Cerco**: no modo Estratégia, clique numa torre ou num core para ver em quanto tempo o time inimigo o derruba. Cada herói luta como no duelo, contra a estrutura; a torre atira nos creeps pelo tempo informado e depois num herói por vez, na ordem da lista, até derrubá-lo. Não conta defensores nem cura de aliados.
 - **Ondas de creeps**: no modo Estratégia, “Soltar ondas” faz os creeps dos dois times andarem pelas rotas, lutarem entre si e atacarem as torres e o core, com a vida e o dano do minuto da partida. Dá para escolher quem manda ondas em cada rota, a velocidade, o intervalo, o tamanho da onda e o dano da bomba. Os heróis só entram nessa conta quando têm uma rota; ritmo, alcance e creeps especiais são estimativas.
 - **Rota de um herói**: no modo Estratégia, botão “Rota”: escolha o herói e clique ou arraste no mapa para traçar por onde ele anda. Clique num artefato, portal, torre de visão, torre de defesa, core, Titã, fonte ou herói inimigo para escolher o objetivo. “Simular” faz o herói andar na velocidade dele, matar os creeps do caminho, derrotar os 3 guardas antes de o artefato aparecer, capturar e batalhar. Cada luta é a do simulador de duelo, com nível, cartas, artefatos e a vida que sobrou, na distância em que as habilidades alcançam (ou na que você escolher). Perto de uma torre, ele espera os creeps do time e recua quando vira o alvo. Tempos de captura, guardas e fonte são estimativas que dá para mudar.
+- **Alturas**: em Editar, marque os lugares altos, os paredões e os pontos por onde se sobe. Os heróis fazem o caminho mais curto até cada objetivo e dão a volta onde não passam; quem voa, pula alto ou escala sobe direto, e qualquer um pode pular de um lugar alto para baixo. Portais e plataformas de salto entram no caminho. O quanto cada herói sobe é estimativa.
+- **Lutas em grupo**: numa rota que termina num inimigo ou no Titã, quem está perto entra na luta, de 2 contra 2 até 5 contra 5, com a cura dos aliados. O Titã pode ser disputado pelos dois times.
+- **Gravar vídeo**: grava a simulação (ou as etapas, quando não há rota) num vídeo de até 2 minutos, feito no próprio navegador, para baixar ou enviar. O formato é MP4, ou WebM nos navegadores que não gravam MP4.
 - **Alcance**: coloque heróis no mapa e veja, em escala, até onde vai cada ataque: linha para tiros e projéteis, círculo, retângulo ou cone para áreas. As maestrias escolhidas mudam o alcance e a área. Arraste a mira para apontar; passe o mouse num ataque da lista para destacá-lo ou clique para ver só ele. Linhas na mesma direção ficam lado a lado, com a distância na ponta. “≈” marca distâncias aproximadas.
 
 ## Salvar e compartilhar
@@ -83,4 +94,4 @@ As duas páginas usam sempre os valores originais (o que foi editado na matriz n
 
 Itens não entram. Os valores são aproximados. Retratos: arte pública dos personagens.
 
-É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a matriz), `duel.html` (o duelo), `heroes.html` (os heróis) ou `cards.html` (as cartas), ou publique a pasta no GitHub Pages.
+É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a matriz), `duel.html` (o duelo), `heroes.html` (os heróis), `cards.html` (as cartas), `teams.html` (os times) ou `map.html` (o mapa), ou publique a pasta no GitHub Pages.

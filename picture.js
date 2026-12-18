@@ -316,7 +316,7 @@ function pen(g) {
 
 /** A picture of width W whose height is known only after it is drawn: `paint(p)` draws on a clear sheet and returns
  *  the height, `back(p, H)` then paints what goes behind it. Sharper on purpose (2×), within what phones accept. */
-async function sheet(W, tallest, paint, back) {
+async function paper(W, tallest, paint, back) {
   const scale = Math.min(2, Math.sqrt(15e6 / (W * tallest)));
   const make = (h) => {
     const c = document.createElement("canvas");
@@ -338,6 +338,37 @@ async function sheet(W, tallest, paint, back) {
   const blob = await new Promise((ok) => out.toBlob(ok, "image/png"));
   if (!blob) throw new Error("no image");
   return { blob, width: out.width, height: out.height };
+}
+
+/** What this browser can do with a finished picture ({blob, url, name}), the handiest first; `tell` shows a line. */
+function imageWays(tell) {
+  const file = (img) => new File([img.blob], img.name, { type: img.blob.type });
+  const canCopy = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+  const canSend = !!(navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }));
+  const send = async (img) => {
+    try {
+      await navigator.share({ files: [file(img)] });
+    } catch (e) {
+      // closed without sending: nothing to say
+    }
+  };
+  const copy = async (img) => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": img.blob })]);
+      tell(ST().copied);
+    } catch (e) {
+      tell(ST().noCopy);
+    }
+  };
+  const download = (img) => {
+    const a = document.createElement("a");
+    a.href = img.url;
+    a.download = img.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  return [canSend && { k: "send", run: send }, canCopy && { k: "copy", run: copy }, { k: "download", run: download }].filter(Boolean);
 }
 
 /** Plain text of a piece of the page's HTML. */
@@ -461,7 +492,7 @@ async function duelPicture(o) {
     glow(g, 60, 220, 620, SIDE_HEX[0], 0.3);
     glow(g, W - 60, 220, 620, SIDE_HEX[1], 0.3);
   };
-  const out = await sheet(W, 3300, paint, back);
+  const out = await paper(W, 3300, paint, back);
   out.name = `starvault-${S.lang === "pt" ? "duelo" : "duel"}-${DS.sides.map((s) => s.hero).join("-x-")}.png`;
   return out;
 }
@@ -838,7 +869,7 @@ async function matrixPicture(o) {
     glow(p.g, W * 0.2, -60, 620, "#6c5ce7", 0.28);
     glow(p.g, W * 0.85, -60, 520, INK.cyan, 0.16);
   };
-  const out = await sheet(W, 1100 + rows.length * (rowH + gap + 8), paint, back);
+  const out = await paper(W, 1100 + rows.length * (rowH + gap + 8), paint, back);
   out.name = `starvault-${S.lang === "pt" ? "matriz" : "matrix"}-${S.la}-${S.lt}.png`;
   out.many = rows.length > 26;
   return out;

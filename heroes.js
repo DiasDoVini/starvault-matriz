@@ -1,6 +1,8 @@
 // The heroes page: a hero's sheet by level, with the cards and masteries picked for it.
 "use strict";
 
+Object.assign(WTEXT.pt, LTEXT.pt);
+Object.assign(WTEXT.en, LTEXT.en);
 const BASE = Object.fromEntries(ORIG.heroes.map((h) => [h.key, h]));
 const hero = () => HERO[HS.hero];
 const cardsOf = () => HS.cards[HS.hero];
@@ -105,7 +107,7 @@ function drawHead() {
   $("head").innerHTML = `<img class="hface" src="${h.portrait}" alt="" width="150" height="150">
     <div class="hwho"><h1>${esc(nm(h.name))}</h1><p class="hfac">${esc(nm(w.faction))}</p>
       <p class="hchips"><span class="kchip" style="--c:var(--muted)">${esc(nm(h.role))}</span><span class="kchip" style="--c:${ty.color}">${esc(nm(ty.name))}</span></p>
-      <p class="hint">${!h.health[0] ? t.shieldOnly : h.shieldFirst ? t.shieldFirst : t.healthFirst}</p></div>
+      <p class="hint">${!h.health[0] ? t.shieldOnly : h.shieldFirst ? t.shieldFirst : t.healthFirst}</p><button class="small" data-act="image">${t.kcBtn}</button></div>
     <div class="hrates">${w.rating.map(bar).join("")}</div>
     <div class="hsl">${sl("level", t.level, D.maxLevel, HS.level)}${sl("sl", t.skill, 5, HS.sl)}</div>`;
 }
@@ -241,6 +243,48 @@ function drawSkills(A, B) {
   let html = `<h2>${t.skills}</h2><div class="skills"><article class="skill" style="--c:${SLOT_HEX[0]}"><div class="skh"><span class="badge">P</span><span class="ht"><b>${t.primary}</b><span class="m">${esc(nm(D.types[w.type].name))}</span></span></div><p>${wikiText(w.primary)}</p>${w.passives ? `<p class="pas"><b>${t.passiveT}:</b> ${wikiText(w.passives)}</p>` : ""}<table class="ptab forms"><tbody>${forms.join("")}</tbody></table></article>`;
   html += w.skills.map((k, i) => skillHtml(k, i, A, B)).join("");
   $("skills").innerHTML = html + "</div>";
+}
+
+// ------------------------------------------------------------------ healing
+
+const FIGHTS = [10, 30, 60, 120];
+
+/** Every way to get health or shield back, side by side: the hero's own (with its cards) and everyone else's. */
+function drawHeal(A, B) {
+  const t = X();
+  const T = FIGHTS.includes(HS.fight) ? HS.fight : 30;
+  const own = healsOf(HS.hero, { sl: HS.sl, level: HS.level, pool: B.total, mult: B.heal, mast: HS.mast[HS.hero] });
+  const bare = healsOf(HS.hero, { sl: HS.sl, level: HS.level, pool: A.total, mult: 1 });
+  let list = own.slice();
+  for (const h of HEROES) {
+    if (h.key === HS.hero) continue;
+    const b = BASE[h.key];
+    list.push(...healsOf(h.key, { sl: HS.sl, level: HS.level, pool: b.health[HS.level - 1] + b.shield[HS.level - 1] }));
+  }
+  list = list.concat(healsOfAll(HS.hero, B.dps));
+  const rows = list.map((s) => [s, healIn(s, T)]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
+  const top = Math.max(...rows.map((r) => r[1] || 0));
+  const name = nm(hero().name);
+  const best = own.filter((s) => s.who !== "wall").reduce((m, s) => Math.max(m, healIn(s, T)), 0);
+  let html = `<div class="ptop"><h2>${t.hlTitle}</h2><span class="hlt"><span class="m">${t.hlFight}</span><span class="seg">${FIGHTS.map((n) => `<button class="${n === T ? "on" : ""}" data-act="fight" data-n="${n}">${put(t.hlSec, { n })}</button>`).join("")}</span></span></div>`;
+  html += `<p class="hint">${best ? put(t.hlYes, { h: `<b>${esc(name)}</b>`, v: `<b>${fmtInt(best)}</b>`, n: T }) : put(t.hlNo, { h: `<b>${esc(name)}</b>` })} ${put(t.hlLead, { n: HS.sl })}</p>`;
+  html += `<div class="hltab"><div class="hlr hlh"><span></span><span>${t.hlPer}</span><span>${t.hlUse}</span><span>${t.hlWho}</span><span>${put(t.hlIn, { n: T })}</span></div>`;
+  for (const [s, v] of rows) {
+    const c = s.card && CARD[s.card];
+    const h = !c && s.hero && HERO[s.hero];
+    const mine = own.includes(s);
+    const pic = h ? `<img src="${h.portrait}" alt="">` : c ? cardSym(c) : `<span class="hlm">+</span>`;
+    const title = h ? nm(W.heroes[s.hero].skills[s.skill].name) : c ? nm(c.name) : S.lang === "pt" ? "Fonte de cura" : "Healing fountain";
+    const when = put(t.hlWhen[s.when], { a: fmtNum(s.on, 1), b: fmtNum(s.when === "cd" ? s.on + s.off : s.off, 1), c: c && c.price, n: s.uses || "", h: name });
+    const was = mine && bare.find((x) => x.id === s.id);
+    const diff = (f) => (was && !same(f(was), f(s)) ? `<s>${fmtInt(f(was))}</s> ` : "");
+    const use = healUse(s);
+    const who = { self: t.hlSelf, one: t.hlOne, area: put(t.hlArea, { n: s.m }), wall: t.hlWall, near: t.hlNear }[s.who];
+    html += `<div class="hlr${mine ? " mine" : ""}" style="--c:${h ? D.types[W.heroes[s.hero].type].color : c ? cardColor(c) : "#a6f7a0"}"><span class="hln">${pic}<span><b>${esc(title)}</b>${h ? ` <span class="m">${esc(nm(h.name))}</span>` : ""}<small>${t.hlFor[s.kind]} · ${esc(when)}${s.more ? ` · ${put(t.hlWhen[s.more], { n: fmtNum(HEAL.storm, 1) })}` : ""}</small></span></span>`;
+    html += `<span data-l="${t.hlPer}">${s.rate == null ? "—" : diff((x) => x.rate) + fmtInt(s.rate)}</span><span data-l="${t.hlUse}">${use == null ? "—" : diff(healUse) + fmtInt(use)}</span><span data-l="${t.hlWho}">${who}</span>`;
+    html += `<span class="hlb" data-l="${put(t.hlIn, { n: T })}">${v == null ? `<em class="warn">${t.hlUnsure}</em>` : `<span class="hltr"><i style="width:${(v / top) * 100}%"></i></span><span><b>${fmtInt(v)}</b>${s.unsure ? `<br><em class="warn">${t.hlUnsure}</em>` : ""}</span>`}</span></div>`;
+  }
+  $("heal").innerHTML = html + `</div><p class="note">${put(t.hlNote, { h: esc(name) })}</p>`;
 }
 
 function drawMasteries() {
@@ -397,8 +441,11 @@ function refresh(parts) {
   if (parts !== "levels") drawBuild();
   drawNumbers(A, B);
   drawSkills(A, B);
+  drawHeal(A, B);
   drawMasteries();
   drawGrowth();
+  drawBuy();
+  drawCompare();
   if ($("picker").open && $("picker").paint) $("picker").paint();
   if (!document.contains(f)) {
     const to = sit ? document.querySelector(`[data-sit="${sit}"]`) : mark ? document.querySelector(inside + mark) : null;
@@ -455,6 +502,12 @@ const ACTS = {
     refresh();
   },
   sl: (d) => setLevel("sl", +d.n),
+  ...COMPARE_ACTS,
+  image: () => openHeroCard(),
+  fight: (d) => {
+    HS.fight = +d.n;
+    refresh("levels");
+  },
 };
 
 function setLevel(k, v) {
@@ -497,5 +550,6 @@ window.addEventListener("resize", () => {
   if (Math.abs(window.innerWidth - wide) < 4) return;
   wide = window.innerWidth;
   paintCharts();
+  paintCompare();
 });
 startWiki("heroes", drawAll, growthTip);

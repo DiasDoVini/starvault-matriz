@@ -50,6 +50,7 @@ const HTEXT = {
       back: "voltou à base",
       end: "terminou a rota",
       fail: "esta luta não pôde ser calculada",
+      noway: "não há caminho até: {x}",
     },
     hLeft: "vida {p}%",
     hArts: "Artefatos do time",
@@ -58,7 +59,7 @@ const HTEXT = {
     hCapP: "Segundos para capturar o portal",
     hHeal: "Segundos para encher a vida na fonte",
     hGuard: "Nível dos guardas do artefato (1 a 3)",
-    hNote: "Cada luta é a do simulador de duelo: nível, habilidades e cartas do time, artefatos já coletados e a vida que sobrou. O herói anda na velocidade dele, com cartas e artefato de velocidade. Ele para e luta com os creeps inimigos que chegam perto, e as torres inimigas atiram nele quando não há creeps na zona. Grupos de creeps lutam juntos; dano em área ainda conta em um de cada vez. A vida não volta sozinha entre as lutas, e uma habilidade usada numa luta ainda pode estar recarregando na seguinte. Quem cai volta à base e a rota dele acaba. Saltos e o atalho do portal não são contados.",
+    hNote: "Cada luta é a do simulador de duelo: nível, habilidades e cartas do time, artefatos já coletados e a vida que sobrou. O herói anda na velocidade dele, com cartas e artefato de velocidade. Ele para e luta com os creeps inimigos que chegam perto, e as torres inimigas atiram nele quando não há creeps na zona. Grupos de creeps lutam juntos; dano em área ainda conta em um de cada vez. A vida não volta sozinha entre as lutas, e uma habilidade usada numa luta ainda pode estar recarregando na seguinte. Quem cai volta à base e a rota dele acaba. Saltos, subidas e o atalho entre os portais do time contam no caminho.",
   },
   en: {
     toolRoute: "Route",
@@ -105,6 +106,7 @@ const HTEXT = {
       back: "is back at the base",
       end: "finished the route",
       fail: "this fight could not be worked out",
+      noway: "there is no way to: {x}",
     },
     hLeft: "health {p}%",
     hArts: "Team's artifacts",
@@ -113,7 +115,7 @@ const HTEXT = {
     hCapP: "Seconds to capture the portal",
     hHeal: "Seconds to fill the health at the fountain",
     hGuard: "Level of the artifact's guards (1 to 3)",
-    hNote: "Every fight is the duel simulator's: the team's level, abilities and cards, the artifacts collected so far and the health that is left. The hero walks at its own speed, with the speed cards and artifact. It stops to fight enemy creeps that come close, and enemy towers shoot it when there are no creeps in their zone. Groups of creeps fight together; area damage still counts on one at a time. Health doesn't come back by itself between fights, and an ability used in one fight may still be recharging in the next. Whoever falls goes back to the base and its route ends. Jumps and the portal's shortcut are not counted.",
+    hNote: "Every fight is the duel simulator's: the team's level, abilities and cards, the artifacts collected so far and the health that is left. The hero walks at its own speed, with the speed cards and artifact. It stops to fight enemy creeps that come close, and enemy towers shoot it when there are no creeps in their zone. Groups of creeps fight together; area damage still counts on one at a time. Health doesn't come back by itself between fights, and an ability used in one fight may still be recharging in the next. Whoever falls goes back to the base and its route ends. Jumps, climbs and the shortcut between the team's portals count on the way.",
   },
 };
 Object.assign(WTEXT.pt, HTEXT.pt);
@@ -184,7 +186,8 @@ function routeWorld(w, marks, size, heroes) {
   w.fights = [];
   w.stall = null; // a fight being worked out: the clock waits for it
   w.marks = {};
-  for (const m of marks) w.marks[m.id] = { type: m.type, art: m.art || null, p: [m.x * size.w, m.y * size.h], hp: 1, held: null, taken: null };
+  w.land = landNow(size);
+  for (const m of marks) w.marks[m.id] = { type: m.type, art: m.art || null, team: TEAM_KEYS.indexOf(m.team), p: [m.x * size.w, m.y * size.h], hp: 1, held: null, taken: null };
   w.arts = [{}, {}]; // each team's artifacts: {colour: level}
 }
 
@@ -282,6 +285,7 @@ function startFight(w, h, kind, x) {
 
 /** Ends a fight: whoever was held goes on. */
 function endFight(f) {
+  if (f.kind === "group") return; // (group.js ends its own)
   f.over = true;
   // (a fight cut short: its abilities were used about that much earlier)
   for (const [i, h] of [f.a, f.b].entries()) if (h) for (const [k, s] of Object.entries(f.r.ready[i])) h.cds[k] = f.from + Math.min(f.t, f.r.time) + s;
@@ -344,14 +348,70 @@ function stepFight(w, f, dt) {
   }
 }
 
-/** Moves a hero towards a place, up to `stop` metres from it. True once it is there. */
+/** Is a hero at a place: within `stop` metres of it, on its level (to touch it) or with it in sight (from afar)? */
+function isAt(w, h, p, stop) {
+  if (apart(h.p, p) > stop + 0.01) return false;
+  const g = w.land;
+  if (!g) return true;
+  if (stop > ROUTE.touch) return sees(g, h.p, p);
+  const top = g.H[cellAt(g, p)];
+  return top === Infinity || top - g.H[cellAt(g, h.p)] <= LAND.step;
+}
+/** The way a hero is on to a place, looked for again when the place moves or a portal opens. */
+function onWay(w, h, p) {
+  const links = portalsOf(h.team, Object.values(w.marks).map((m) => ({ type: m.type, team: m.taken ?? m.team, p: m.p })), (w.structures.find((s) => !s.tower && s.team === h.team) || {}).p);
+  const x = h.way;
+  const off = x ? apart(x.to, p) : 0;
+  if (x && x.n === links.length && (off < 0.01 || (off < 5 && w.t - x.at < 1 && x.leg < x.pts.length))) return x;
+  const up = climbOf(h.key, h.sl);
+  const r = wayOf(rScale(), h.p, p, { v: heroSpeed(w, h), up, ready: up.key ? Math.max((h.cds[up.key] || 0) - w.t, 0) : 0, links });
+  return (h.way = { to: p.slice(), at: w.t, n: links.length, pts: r.pts, whole: r.whole, leg: 1, up });
+}
+/** Moves a hero along the shortest way to a place, up to `stop` metres from it. True once it is there; `h.stuck` when
+ *  nothing it can do takes it any closer. */
 function walkTo(w, h, p, stop, dt) {
-  const d = apart(h.p, p);
-  if (d <= stop + 0.01) return true;
-  const go = Math.min(heroSpeed(w, h) * dt, d - stop);
-  h.p = [h.p[0] + ((p[0] - h.p[0]) / d) * go, h.p[1] + ((p[1] - h.p[1]) / d) * go];
+  if (isAt(w, h, p, stop)) return true;
   h.cap = 0;
+  const x = onWay(w, h, p);
+  let left = heroSpeed(w, h) * dt;
+  while (left > 1e-6) {
+    const s = x.pts[x.leg];
+    if (!s) {
+      if (x.whole) h.way = null;
+      else h.stuck = true;
+      return false;
+    }
+    if (s.t || s.up) {
+      // (the ability that climbs may still be recharging: it waits on the ground)
+      if (s.up && x.up.key && h.cds[x.up.key] > w.t) return false;
+      x.leg++;
+      h.air = { from: h.p, to: s.p, t: 0, time: s.t || x.up.wait + s.up / LAND.rise, still: !!(s.portal || s.up), key: s.up ? x.up.key : null, cd: x.up.cd };
+      return false;
+    }
+    const d = apart(h.p, s.p);
+    const last = x.whole && x.leg === x.pts.length - 1 && d > stop;
+    const go = Math.min(left, last ? d - stop : d);
+    if (d > 1e-9) h.p = h.p.map((v, k) => v + ((s.p[k] - v) / d) * go);
+    left -= go;
+    if (last && go >= d - stop - 1e-9) {
+      if (isAt(w, h, p, stop)) return false;
+      // (close, but out of sight: it goes on)
+      stop = Math.max(stop - 1, 0);
+      continue;
+    }
+    if (go >= d - 1e-9) x.leg++;
+  }
   return false;
+}
+/** A climb, a jump or a portal under way. */
+function flies(w, h, dt) {
+  const a = h.air;
+  a.t += dt;
+  const k = Math.min(a.t / a.time, 1);
+  if (k === 1 || !a.still) h.p = [0, 1].map((i) => a.from[i] + (a.to[i] - a.from[i]) * k);
+  if (k < 1) return;
+  if (a.key) h.cds[a.key] = w.t + a.cd;
+  h.air = null;
 }
 
 /** What a hero does in the next `dt` seconds. */
@@ -363,12 +423,13 @@ function heroActs(w, h, dt) {
   }
   h.fires = false;
   if (!h.acts) return;
+  if (h.air) return flies(w, h, dt);
   if (backsOff(w, h, dt)) return;
   if (h.busy) return;
   // enemy creeps close by come first
   if (h.hunt) {
     const near = w.creeps.filter((c) => c.team !== h.team && c.hp > 0 && c.p && !c.held && apart(c.p, h.p) <= ROUTE.group);
-    if (near.some((c) => apart(c.p, h.p) <= ROUTE.meet)) return void startFight(w, h, "creeps", near);
+    if (near.some((c) => apart(c.p, h.p) <= ROUTE.meet && sees(w.land, h.p, c.p))) return void startFight(w, h, "creeps", near);
   }
   if (h.mode === "done") return;
   const s = h.stops[h.i];
@@ -387,7 +448,10 @@ function heroActs(w, h, dt) {
     if (!foe || foe.hp <= 0 || foe.mode === "dead") return next("away", { h: s.id });
     // the faster one keeps the distance it likes; each one's abilities that don't get there stay out
     h.gap = s.d || liked(...(heroSpeed(w, foe) > heroSpeed(w, h) ? [foe.key, foe.sl] : [h.key, h.sl]));
-    if (!walkTo(w, h, foe.p, h.gap, dt)) return;
+    if (!walkTo(w, h, foe.p, inGroup(foe) && w.cfg.join ? Math.min(h.gap, GROUP.near) : h.gap, dt)) return;
+    const crowd = inGroup(foe) ? (w.cfg.join ? [h] : []) : crowdOf(w, [h, foe]);
+    if (inGroup(foe)) return void (crowd.length && rally(w, [foe, h]));
+    if (crowd.length > 2) return void rally(w, crowd);
     if (foe.busy && foe.busy.kind === "foe") return;
     if (foe.busy) endFight(foe.busy);
     return void startFight(w, h, "foe", foe);
@@ -423,7 +487,13 @@ function heroActs(w, h, dt) {
   }
   if (s.k === "titan") {
     if (m.taken != null) return next("fell", { m: s.m });
-    if (walkTo(w, h, m.p, Math.min(liked(h.key, h.sl), ROUTE.siege), dt) && !m.held) startFight(w, h, "titan", m);
+    if (!walkTo(w, h, m.p, Math.min(liked(h.key, h.sl), ROUTE.siege), dt)) return;
+    // rivals close by are beaten first, and teammates on the same errand go together
+    const crowd = crowdOf(w, [h]);
+    if (crowd.some((x) => x.team !== h.team)) return void rally(w, crowd);
+    const mates = crowd.filter((x) => x === h || (x.stops[x.i] && x.stops[x.i].k === "titan"));
+    if (mates.length > 1) return void rally(w, mates, m);
+    if (!m.held) startFight(w, h, "titan", m);
     return;
   }
   // a tower or the core: the hero's own damage by second, while the tower shoots on the waves' side of the clock
@@ -464,6 +534,13 @@ function backsOff(w, h, dt) {
     out = WAVE.zone + ROUTE.edge;
   if (d >= out - 0.05 || !exposed(w, h, s, st)) return false;
   if (h.busy) endFight(h.busy);
+  // straight out, or the way home when something is in the way
+  if (w.land && !clearWalk(w.land, h.p, h.p.map((v, k) => v + ((v - st.p[k]) * (out - d)) / (d || 1)))) {
+    walkTo(w, h, h.home, 0.3, dt);
+    h.stuck = false;
+    return true;
+  }
+  h.way = null;
   const go = Math.min(heroSpeed(w, h) * dt, out - d) / (d || 1);
   h.p = h.p.map((v, k) => v + (v - st.p[k]) * go);
   return true;
@@ -471,18 +548,34 @@ function backsOff(w, h, dt) {
 
 /** The next `dt` seconds of every hero on a route, after the creeps and the towers have had theirs. */
 function stepHeroes(w, dt) {
-  for (const f of w.fights) if (!f.over) stepFight(w, f, dt);
+  for (const f of w.fights) {
+    if (f.over || w.stall) continue;
+    // (a third hero close to a battle of two makes it a group's)
+    const crowd = f.kind === "foe" ? crowdOf(w, [f.a, f.b]) : [];
+    if (f.kind === "group") stepGroup(w, f, dt);
+    else if (crowd.length < 3 || !rally(w, crowd)) w.stall || stepFight(w, f, dt);
+  }
   for (const h of w.heroes) {
     if (h.hp > 1e-4 && h.mode !== "dead") continue;
     h.hp = 0;
     if (h.mode === "dead") continue;
     if (h.busy) endFight(h.busy);
     const s = backIn(w, h);
-    Object.assign(h, { mode: "dead", backAt: w.t + s });
+    Object.assign(h, { mode: "dead", backAt: w.t + s, way: null, air: null });
     logOf(w, h, "dead", { s });
   }
   w.fights = w.fights.filter((f) => !f.over);
-  for (const h of w.heroes) if (!w.stall) heroActs(w, h, dt);
+  for (const h of w.heroes) {
+    if (w.stall) break;
+    heroActs(w, h, dt);
+    const s = h.stuck && h.stops[h.i];
+    if (s) {
+      // (a point of the route that can't be stepped on is passed by; anything else is given up)
+      if (s.k !== "go") logOf(w, h, "noway", s.k === "foe" ? { h: s.id } : { m: s.m });
+      Object.assign(h, { i: h.i + 1, cap: 0, hit: 0, way: null });
+    }
+    h.stuck = false;
+  }
 }
 
 /** Nothing left to see: no waves on the way and every route at its end. */
@@ -501,6 +594,8 @@ function squadNow() {
   const at = (p) => [p[0] * size.w, p[1] * size.h];
   const ids = new Set(Object.keys(PL.routes));
   for (const list of Object.values(PL.routes)) for (const s of list) if (s.k === "foe") ids.add(s.id);
+  // (anyone may be drawn into a battle)
+  if (WV.cfg.join && Object.values(PL.routes).some((l) => l.some((s) => s.k === "foe" || s.k === "titan"))) tokIds().forEach((id) => ids.add(id));
   const homes = basePositions();
   return [...ids].map((id) => {
     const team = PL.teams[+id[0]];
@@ -557,6 +652,34 @@ function actName(m) {
   return t.hActs[k === "cap" || k === "tower" ? m.type : k] || t.hActs.go;
 }
 
+/** The way of a hero's whole route from where it stands: {pts (0–1), len, time, climbs, bad: stops it can't walk to}. */
+function routeWay(id) {
+  const size = rScale();
+  const list = PL.routes[id] || [];
+  const team = +id[0];
+  const h = heroOf(id);
+  const at = (p) => [p[0] * size.w, p[1] * size.h];
+  const marks = M.marks.map((m) => ({ id: m.id, type: m.type, team: TEAM_KEYS.indexOf(m.team), p: at([m.x, m.y]) }));
+  const core = marks.find((m) => m.type === "core" && m.team === team);
+  const v = heroSpeed({ arts: [{}, {}] }, { team, key: h.hero, cards: kitCards(PL.teams[team], h), hp: 1 });
+  const up = climbOf(h.hero, PL.teams[team].sl);
+  const out = { pts: [stepNow().pos[id]], len: 0, time: 0, climbs: 0, bad: [], v, up };
+  let a = at(out.pts[0]);
+  list.forEach((s, i) => {
+    const p = stopAt(s);
+    if (!p) return;
+    const r = wayOf(size, a, at(p), { v, up, ready: 0, links: portalsOf(team, marks, core && core.p) });
+    out.pts.push(...r.pts.slice(1).map((x) => [x.p[0] / size.w, x.p[1] / size.h]));
+    for (const k of ["len", "time", "climbs"]) out[k] += r[k];
+    a = r.pts[r.pts.length - 1].p;
+    if (!r.whole && ["art", "cap", "heal"].includes(s.k) && apart(a, at(p)) > ROUTE.touch) out.bad.push(i);
+    // (a portal captured on the way is open from then on)
+    const m = s.k === "cap" && marks.find((x) => x.id === s.m);
+    if (m) m.team = team;
+  });
+  return out;
+}
+
 /** The stops as the list shows them: points one after another are a single walk. */
 function stopGroups(list) {
   const out = [];
@@ -594,7 +717,7 @@ function drawHeroRoutes(draft) {
     const on = id === PL.sel;
     const color = SIDE_HEX_MAP(+id[0]);
     const list = PL.routes[id] || [];
-    const pts = [stepNow().pos[id]].concat(list.map(stopAt).filter(Boolean));
+    const pts = routeWay(id).pts;
     if (pts.length > 1) svg += line(pts, on ? "now" : "other", color);
     if (on && draft) svg += line([pts[pts.length - 1]].concat(draft), "now draft", color);
     if (!on) continue;
@@ -644,7 +767,10 @@ function drawHeroRun() {
       tok.classList.toggle("down", h.mode === "dead");
     }
     const f = h.busy;
-    if (f && f.a === h) {
+    if (f && f.kind === "group") {
+      const to = aimInGroup(f, h);
+      if (to) beam(h.p, to, h.team);
+    } else if (f && f.a === h) {
       const to = f.kind === "foe" ? [f.b] : f.kind === "creeps" ? f.x.filter((c) => c.hp > 0) : [f.x];
       for (const x of to) beam(h.p, x.p, h.team);
     }
@@ -812,13 +938,11 @@ function routeSide() {
     html += `<div class="pteam" style="--tm:${SIDE_HEX_MAP(+id[0])}"><b class="ptname">${esc(put(t.hRouteOf, { h: heroName(id) }))}</b>`;
     if (!list.length) html += `<p class="m">${t.hEmpty}</p>`;
     else {
-      const size = rScale();
-      const pts = [stepNow().pos[id]].concat(list.map(stopAt).filter(Boolean)).map((p) => [p[0] * size.w, p[1] * size.h]);
-      const len = pts.slice(1).reduce((a, p, i) => a + apart(pts[i], p), 0);
-      const v = heroSpeed({ arts: [{}, {}] }, { team: +id[0], key: h.hero, cards: kitCards(PL.teams[+id[0]], h), hp: 1 });
-      html += `<span class="m">${put(t.hWalk, { m: fmtInt(len), s: clock(len / v), v: fmtNum(v, 1) })}</span><ol class="hstops">`;
+      const way = routeWay(id);
+      html += `<span class="m">${put(t.hWalk, { m: fmtInt(way.len), s: clock(way.time), v: fmtNum(way.v, 1) })}${way.climbs ? " · " + put(t.hClimbs[way.climbs > 1 ? 1 : 0], { n: way.climbs }) : ""}</span><ol class="hstops">`;
       groups.forEach((g, n) => {
         html += `<li><span class="hn">${n + 1}</span><span class="pn">${esc(g.go ? put(t.hPoints, { n: g.to - g.from }) : stopLabel(g.s))}</span>${btn("up", n, "↑", t.up, !n)}${btn("down", n, "↓", t.down, n === groups.length - 1)}${btn("cut", n, "✕", t.remove)}`;
+        if (way.bad.includes(g.from)) html += `<span class="warn hbad">${t.hNoWay}</span>`;
         if (g.s.k === "foe") html += `<label class="wnum" data-tip="text" data-text="${esc(put(t.hDistTip, { n: ROUTE.far }))}"><span>${t.hDist}</span><input type="number" min="1" max="100" placeholder="${t.hDistAuto}" value="${g.s.d ?? ""}" data-hd="${g.from}"></label>`;
         const m = g.s.k === "tower" && M.marks.find((x) => x.id === g.s.m);
         if (m && m.type === "torre") html += `<label class="check mini"><input type="checkbox" data-hw="${g.from}"${g.s.w === false ? "" : " checked"}><span>${t.hWait}</span></label>`;
@@ -826,13 +950,17 @@ function routeSide() {
       });
       html += `</ol>`;
     }
+    if (terrainNow().length) {
+      const up = climbOf(h.hero, PL.teams[+id[0]].sl);
+      html += `<label class="wnum" data-tip="text" data-text="${esc(t.upTip)}"><span>${t.upTitle}${up.name && up.h ? ` <span class="m">(${esc(put(t.upBy, { a: nm(up.name) }))})</span>` : ""}</span><input type="number" min="0" max="100" step="0.5" value="${up.h}" data-up="${h.hero}"></label>`;
+    }
     html += `<label class="check mini"><input type="checkbox" data-hunt${PL.calm.includes(id) ? "" : " checked"}><span>${t.hHunt}</span></label>`;
     html += `<div class="mrow"><button class="small" data-h="undo"${HR.past.length ? "" : " disabled"}>${t.hUndo}</button><button class="small" data-h="clear"${list.length ? "" : " disabled"}>${t.hClear}</button></div></div>`;
   }
   html += `<div id="hrout" class="sgout"></div>`;
   const num = (f, label, min, max) => `<label class="wnum"><span>${label}</span><input type="number" min="${min}" max="${max}" value="${WV.cfg[f]}" data-wf="${f}"></label>`;
   html += `<div class="wbox"><h3 class="ph">${t.hCfg}</h3>${num("guard", t.hGuard, 1, 3)}${num("capV", t.hCapV, 1, 120)}${num("capP", t.hCapP, 1, 120)}${num("heal", t.hHeal, 1, 120)}`;
-  html += `<details><summary class="m">${t.wHow}</summary><p class="hint">${t.hNote}</p></details></div>`;
+  html += `<label class="check mini" data-tip="text" data-text="${esc(put(t.gJoinTip, { n: GROUP.near }))}"><input type="checkbox" data-wf="join"${WV.cfg.join ? " checked" : ""}><span>${t.gJoin}</span></label><details><summary class="m">${t.wHow}</summary><p class="hint">${t.hNote}</p><p class="hint">${t.gNote}</p></details></div>`;
   $("mside").innerHTML = html;
   const hunt = $("mside").querySelector("[data-hunt]");
   if (hunt)
@@ -842,6 +970,17 @@ function routeSide() {
       heroesChanged();
       drawHeroLog();
     };
+  $("mside")
+    .querySelectorAll("[data-up]")
+    .forEach(
+      (el) =>
+        (el.onchange = () => {
+          if (el.value === "") delete TR.up[el.dataset.up];
+          else TR.up[el.dataset.up] = clamp(+el.value || 0, 0, 100);
+          saveMap();
+          keepRoutes();
+        })
+    );
   $("mside").querySelectorAll("[data-hd]").forEach((el) => (el.onchange = () => changeHeroRoute(() => (PL.routes[id][+el.dataset.hd].d = el.value === "" ? null : +el.value))));
   $("mside").querySelectorAll("[data-hw]").forEach((el) => (el.onchange = () => changeHeroRoute(() => (PL.routes[id][+el.dataset.hw].w = el.checked))));
   wireWaveSide();
@@ -850,7 +989,7 @@ function routeSide() {
 /** One line of what happened to a hero. */
 function evText(e) {
   const t = X();
-  const of = { n: e.n, a: e.a ? t.artNames[e.a].toLowerCase() : "", x: e.m ? markName(e.m).toLowerCase() : "", h: e.h ? heroName(e.h) : "", s: e.s != null ? fmtNum(e.s, 1) : "", d: e.d != null ? fmtNum(e.d, e.d < 10 ? 1 : 0) : "", p: e.p != null ? fmtNum(e.p * 100, 0) : "" };
+  const of = { n: e.n, a: e.a ? t.artNames[e.a].toLowerCase() : "", x: e.m ? markName(e.m).toLowerCase() : "", h: e.h ? heroName(e.h) : "", s: e.s != null ? fmtNum(e.s, 1) : "", l: e.l ? e.l.map(heroName).join(", ") : "", v: e.v ? fmtInt(e.v) : "", d: e.d != null ? fmtNum(e.d, e.d < 10 ? 1 : 0) : "", p: e.p != null ? fmtNum(e.p * 100, 0) : "" };
   const text = t.hEv[e.k];
   return put(Array.isArray(text) ? text[e.n > 1 ? 1 : 0] : text, of).replace("  ", " ");
 }
@@ -864,9 +1003,9 @@ function drawHeroLog() {
   if (WV.bad) html = `<p class="warn">${t.wNoCore}</p>`;
   else if (!w || !w.heroes.length) html = anyRoute() ? `<p class="m">${t.hLogEmpty}</p>` : "";
   else {
-    const good = ["foe", "art", "tower", "cap", "titan"],
-      bad = ["dead", "lost"],
-      plain = bad.concat("back", "heal", "fell", "away", "taken");
+    const good = ["foe", "art", "tower", "cap", "titan", "gwin"],
+      bad = ["dead", "lost", "noway", "glost"],
+      plain = bad.concat("back", "heal", "fell", "away", "taken", "gheal");
     html = `<h3 class="ph">${t.hLog}</h3>`;
     if (w.stall) html += `<p class="m">${t.hCalc}</p>`;
     for (const h of w.heroes.filter((x) => x.acts || x.log.length).sort((a, b) => (b.id === PL.sel) - (a.id === PL.sel))) {
