@@ -65,6 +65,8 @@ As duas páginas usam sempre os valores originais (o que foi editado na matriz n
 - **Mapa visto de cima** com marcações de core, torres, Titã, torres de visão, artefatos (verde, roxo ou laranja), portais, Rito do cristal, fontes de cura e plataformas de salto, por time. Passe o mouse ou toque numa marcação para ver um balão com a imagem e a descrição. Aproxime com a roda do mouse ou com os botões.
 - **Editar**: põe, move, renomeia e tira marcações; elas ficam no navegador, e dá para copiar e colar a lista.
 - **Guia do mapa**: o que cada coisa faz, com os números conhecidos.
+- **Estratégia** (5 contra 5): escolha os heróis, o nível, as habilidades, os créditos e o kit de cartas de cada time, arraste os heróis pelo mapa e desenhe setas das jogadas, em etapas que dá para animar. **Copiar link** abre a mesma estratégia em outro navegador (os dados vão depois do `#`).
+- **Cerco**: no modo Estratégia, clique numa torre ou num core para ver em quanto tempo o time inimigo o derruba. Cada herói luta como no duelo, contra a estrutura; a torre atira nos creeps pelo tempo informado e depois num herói por vez, na ordem da lista, até derrubá-lo. Não conta defensores nem cura de aliados.
 
 ## Salvar e compartilhar
 

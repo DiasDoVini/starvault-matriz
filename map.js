@@ -282,11 +282,14 @@ function markHtml(m) {
 function drawMarks() {
   $("mlayer").innerHTML = M.marks.filter((m) => !M.hide.includes(m.type)).map(markHtml).join("");
   $("min").classList.toggle("editing", M.edit);
+  drawPlan();
 }
 
 function drawBar() {
   const t = X();
-  let html = `<div class="mrow"><button class="small${M.edit ? " on" : ""}" data-m="edit" aria-pressed="${M.edit}">✎ ${M.edit ? t.editing : t.edit}</button><span class="seg"><button data-m="out" title="${t.zoomOut}" aria-label="${t.zoomOut}">−</button><button data-m="fit">${t.fit}</button><button data-m="in" title="${t.zoomIn}" aria-label="${t.zoomIn}">+</button></span><span class="m">${put(t.count, { n: M.marks.length })}</span></div>`;
+  // the switch to the strategy board (plan.js); editing the marks is for the marks' side only
+  const edit = PL.on ? "" : `<button class="small${M.edit ? " on" : ""}" data-m="edit" aria-pressed="${M.edit}">✎ ${M.edit ? t.editing : t.edit}</button>`;
+  let html = `<div class="mrow">${modeSwitch()}${edit}<span class="seg"><button data-m="out" title="${t.zoomOut}" aria-label="${t.zoomOut}">−</button><button data-m="fit">${t.fit}</button><button data-m="in" title="${t.zoomIn}" aria-label="${t.zoomIn}">+</button></span><span class="m">${put(t.count, { n: M.marks.length })}</span></div>`;
   // what to show: one switch per kind of mark
   html += `<div class="mrow mkinds"><span class="m">${t.show}:</span>${Object.keys(KINDS_MAP)
     .map((k) => `<button class="kbtn${M.hide.includes(k) ? "" : " on"}" data-m="hide" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${!M.hide.includes(k)}">${esc(t.types[k])}</button>`)
@@ -299,12 +302,14 @@ function drawBar() {
       .map((k) => `<button class="${M.team === k ? "on" : ""}" data-m="team" data-k="${k}" style="color:${TEAM_HEX[k]}">${t.teams[k]}</button>`)
       .join("")}</span><span class="sp"></span><button class="small" data-m="copy">${t.copy}</button><button class="small" data-m="paste">${t.paste}</button><button class="small" data-m="reset">${t.reset}</button></div>`;
   }
-  html += `<p class="hint">${M.edit ? t.placeHint : t.viewHint}</p>`;
+  if (PL.on) html += drawPlanBar();
+  html += `<p class="hint">${PL.on ? t.planHint : M.edit ? t.placeHint : t.viewHint}</p>`;
   $("mbar").innerHTML = html;
 }
 
 /** The box beside the map: the selected mark, to read about (or change, while editing). */
 function drawSide() {
+  if (PL.on) return drawPlanSide();
   const t = X();
   const m = M.marks.find((x) => x.id === M.sel);
   if (!m) return void ($("mside").innerHTML = `<p class="m">${t.nothing}</p>`);
