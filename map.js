@@ -283,12 +283,13 @@ function drawMarks() {
   $("mlayer").innerHTML = M.marks.filter((m) => !M.hide.includes(m.type)).map(markHtml).join("");
   $("min").classList.toggle("editing", M.edit);
   drawPlan();
+  drawRange();
 }
 
 function drawBar() {
   const t = X();
   // the switch to the strategy board (plan.js); editing the marks is for the marks' side only
-  const edit = PL.on ? "" : `<button class="small${M.edit ? " on" : ""}" data-m="edit" aria-pressed="${M.edit}">✎ ${M.edit ? t.editing : t.edit}</button>`;
+  const edit = PL.on || RG.on ? "" : `<button class="small${M.edit ? " on" : ""}" data-m="edit" aria-pressed="${M.edit}">✎ ${M.edit ? t.editing : t.edit}</button>`;
   let html = `<div class="mrow">${modeSwitch()}${edit}<span class="seg"><button data-m="out" title="${t.zoomOut}" aria-label="${t.zoomOut}">−</button><button data-m="fit">${t.fit}</button><button data-m="in" title="${t.zoomIn}" aria-label="${t.zoomIn}">+</button></span><span class="m">${put(t.count, { n: M.marks.length })}</span></div>`;
   // what to show: one switch per kind of mark
   html += `<div class="mrow mkinds"><span class="m">${t.show}:</span>${Object.keys(KINDS_MAP)
@@ -303,13 +304,15 @@ function drawBar() {
       .join("")}</span><span class="sp"></span><button class="small" data-m="copy">${t.copy}</button><button class="small" data-m="paste">${t.paste}</button><button class="small" data-m="reset">${t.reset}</button></div>`;
   }
   if (PL.on) html += drawPlanBar();
-  html += `<p class="hint">${PL.on ? t.planHint : M.edit ? t.placeHint : t.viewHint}</p>`;
+  if (RG.on) html += drawRangeBar();
+  html += `<p class="hint">${PL.on ? t.planHint : RG.on ? t.rangeHint : M.edit ? t.placeHint : t.viewHint}</p>`;
   $("mbar").innerHTML = html;
 }
 
 /** The box beside the map: the selected mark, to read about (or change, while editing). */
 function drawSide() {
   if (PL.on) return drawPlanSide();
+  if (RG.on) return drawRangeSide();
   const t = X();
   const m = M.marks.find((x) => x.id === M.sel);
   if (!m) return void ($("mside").innerHTML = `<p class="m">${t.nothing}</p>`);

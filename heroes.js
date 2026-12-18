@@ -192,6 +192,7 @@ function skillHtml(k, i, A, B) {
     return `<tr class="${cls || ""}"><th>${name}</th>${flat ? `<td colspan="5" class="flat">${unit(v[0], u)}</td>` : v.map((x, n) => `<td class="${n + 1 === HS.sl ? "now" : ""}">${unit(x, u)}</td>`).join("")}</tr>`;
   };
   const row = h.rows.find((r) => r.slot === slot && !h.values[r.value].during);
+  const spared = row && (row.spares || h.values[row.value].spares);
   const now = row && h.values[row.value];
   const was = row && BASE[h.key].values[row.value];
   let body = "";
@@ -214,7 +215,7 @@ function skillHtml(k, i, A, B) {
     else body += line(esc(nm(p.n)), v, p.u);
   }
   return `<article class="skill" style="--c:${SLOT_HEX[slot]}"><div class="skh"><span class="badge${h.icons && h.icons[i] ? " pic" : ""}">${skillIcon(h, i, "bimg") || SLOT_TAG[slot]}</span><span class="ht"><b>${esc(nm(k.name))}</b><span class="m">${t.slotNames[slot]}</span></span></div>
-    <p>${wikiText(k.text)}</p><p class="how"><b>${t.how}:</b> ${esc(nm(k.how))}</p>
+    <p>${wikiText(k.text)}</p><p class="how"><b>${t.how}:</b> ${esc(nm(k.how))}</p>${spared ? `<p class="how">⚠ ${spared.length > 1 ? t.spareAll : t.spareCore}</p>` : ""}
     <div class="ptw"><table class="ptab"><thead><tr><th></th>${[1, 2, 3, 4, 5].map((n) => `<th class="${n === HS.sl ? "now" : ""}"><button data-act="sl" data-n="${n}">${put(t.lv, { n })}</button></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></article>`;
 }
 
@@ -233,6 +234,9 @@ function drawSkills(A, B) {
     add(nm(r.name), 1, put(r.minimum ? t.atLeast : t.perSec, { n: fmtNum(1 / r.every[HS.sl - 1], 1) }));
     // the bow: 1 s between arrows is enough to draw it all the way
     if (v.bow) add(t.drawn, R.bowMax, put(t.perSec, { n: 1 }));
+    // the sword: swung too fast, it deals half
+    if (v.swing) add(t.fastSwing, SWING_CUT, t.fastPace);
+    if (r.spares) forms.push(`<tr><td colspan="3" class="m">${esc(nm(r.name))}: ${r.spares.length > 1 ? t.spareAll : t.spareCore}</td></tr>`);
   }
   let html = `<h2>${t.skills}</h2><div class="skills"><article class="skill" style="--c:${SLOT_HEX[0]}"><div class="skh"><span class="badge">P</span><span class="ht"><b>${t.primary}</b><span class="m">${esc(nm(D.types[w.type].name))}</span></span></div><p>${wikiText(w.primary)}</p>${w.passives ? `<p class="pas"><b>${t.passiveT}:</b> ${wikiText(w.passives)}</p>` : ""}<table class="ptab forms"><tbody>${forms.join("")}</tbody></table></article>`;
   html += w.skills.map((k, i) => skillHtml(k, i, A, B)).join("");

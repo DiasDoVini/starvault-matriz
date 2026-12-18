@@ -284,9 +284,11 @@ const DTEXT = {
     eBusy: "{l}: não dá para reagir a {x}, ainda usando outra habilidade",
     bDot: "{l} (dano/s)",
     bHot: "{l} (cura/s)",
-    nOnce: "{l}: sem recarga nos dados; usada uma vez",
+    nOnce: "{l}: recarga desconhecida; usada uma vez",
     hitCol: "Acertos",
-    nMissing: "{l}: um efeito sem número nos dados; ignorado",
+    nMissing: "{l}: um efeito sem valor conhecido; ignorado",
+    nSpared: "{l}: não causa dano {w}, então não é usado",
+    nSparedW: { tower: "na torre", core: "no core" },
     nAlways: "Mira, esquiva e cobertura entram só pela chance de acertar; a distância é a mesma durante toda a luta.",
     nGuess: "São estimativas desta página, não números do jogo: as chances de acerto, o tempo de reação, os 3 m do corpo a corpo e a parte dos projéteis da espingarda que acerta a cada distância.",
     cShare: "cura {v}% da vida + escudo/s",
@@ -549,9 +551,11 @@ const DTEXT = {
     eBusy: "{l}: cannot react to {x}, still using another ability",
     bDot: "{l} (dmg/s)",
     bHot: "{l} (heal/s)",
-    nOnce: "{l}: no cooldown in the data; used once",
+    nOnce: "{l}: unknown cooldown; used once",
     hitCol: "Landed",
-    nMissing: "{l}: an effect with no number in the data; skipped",
+    nMissing: "{l}: an effect with no known value; skipped",
+    nSpared: "{l}: deals no damage {w}, so it is not used",
+    nSparedW: { tower: "to the tower", core: "to the core" },
     nAlways: "Aim, dodging and cover only count through the chance to hit; the distance is the same for the whole fight.",
     nGuess: "These are estimates of this page, not the game's numbers: the chances to hit, the reaction time, the 3 m of melee attacks and the share of the shotgun's pellets that hits at each distance.",
     cShare: "heal {v}% of health + shield/s",
@@ -616,7 +620,7 @@ const ACC = { p: 70, a: 80 };
 const BAR_FROM = 25;
 /** What being slow, still, fast or blinded does to the chance, in points, and how long a fighter takes to react. */
 const RULES = { slow: 20, still: 95, haste: 10, blind: 50, react: 0.2 };
-/** Metres a melee form of the primary attack reaches (an estimate: the data has no number). */
+/** Metres a melee form of the primary attack reaches (an estimate). */
 const MELEE = { "apex-9": [null, 3], caleo: [null, 3], marte: [3, null] };
 /** Conditions of use: what each one starts with. */
 const CONDS = {
@@ -658,7 +662,7 @@ const valBase = (v, sl, hl) => (v.skill ? v.base[clamp(sl, 1, 5) - 1] : v.base[c
 const actAims = (a) => (a.do === "damage" || a.do === "dot" ? true : a.do === "mode" ? false : !a.me);
 const purgeable = (s) => s === "stun" || s === "mute" || s === "slow" || s === "root";
 
-/** One thing a kit does, with its numbers at these levels (null = no number in the data). An amount that is
+/** One thing a kit does, with its numbers at these levels (null = unknown). An amount that is
  *  one of the matrix's damage values is read from there, so changed base values count; `own` = also follow
  *  the hits, gaps and durations changed there. */
 function resolve(a, sl, hl, hero, own) {
@@ -754,6 +758,7 @@ function prepareKit(kit, sl, hl, hero, label, own, notes, live) {
     acts,
     aims: acts.some(actAims) && !kit.nextHit,
     nextHit: !!kit.nextHit,
+    spares: kit.spares || null,
   };
 }
 
@@ -903,12 +908,12 @@ function primaryForms(side, p, dist) {
   for (const row of rows) {
     const v = hero.values[row.value];
     if (row === main) {
-      forms.push({ name: row.name, base: valBase(v, sl, hl) * p.primaryMult, type: v.type, bow: !!v.bow, every: p.interval, fire: p.fire, energy: p.energy, procs: [] });
+      forms.push({ name: row.name, base: valBase(v, sl, hl) * p.primaryMult, type: v.type, bow: !!v.bow, swing: !!v.swing, every: p.interval, fire: p.fire, energy: p.energy, procs: [], spares: row.spares || null });
       continue;
     }
     const at = `rows.${hero.rows.indexOf(row)}.every`;
     const every = Math.max(changes.filter((f) => f.path === at).reduce((x, f) => x * f.v, row.every[sl - 1] ?? 1), 0.05);
-    forms.push({ name: row.name, base: valBase(v, sl, hl), type: v.type, bow: false, every, fire: every, energy: row.energy ? row.energy.slice() : null, procs: [] });
+    forms.push({ name: row.name, base: valBase(v, sl, hl), type: v.type, bow: false, every, fire: every, energy: row.energy ? row.energy.slice() : null, procs: [], spares: row.spares || null });
   }
   (K.heroes[side.hero] || { skills: [] }).skills.forEach((kit, i) => {
     if (!kit.more || !kit.more.variant) return;
@@ -957,6 +962,23 @@ function dice(seed) {
 /** The duel: sides = [{hero, level, sl, hp (0–1), cards, mast, plan}, …], cfg = {dist, maxTime, abilities, web}.
  *  cfg.live = the rules of the page's fight: {rules, seed, quiet, shared}. Attacks may miss, states change the chance
  *  to hit, abilities follow conditions, areas can be left. Without it every attack lands (the reference). */
+/** Against a tower or the core, what leaves it unhurt is not used (players' word: some ultimates, ApeX-9's punch). */
+function spareBuildings(prep, notes) {
+  prep.forEach((p, i) => {
+    const foe = prep[1 - i].structure;
+    if (!foe || p.structure) return;
+    const off = (x) => !!(x.spares && x.spares.includes(foe));
+    for (const it of p.items.filter(off)) notes.push(put(X().nSpared, { l: it.label, w: X().nSparedW[foe] }));
+    p.items = p.items.filter((it) => !off(it));
+    if (!p.forms || !p.forms.some(off)) return;
+    for (const f of p.forms.filter(off)) notes.push(put(X().nSpared, { l: nm(f.name), w: X().nSparedW[foe] }));
+    p.forms = p.forms.filter((f) => !off(f));
+    p.forms.forEach((f, k) => (f.k = k));
+    if (p.forms.length && !p.forms.some((f) => f.weight > 0)) p.forms[0].weight = 100;
+  });
+  return prep;
+}
+
 function simulate(sides, cfg) {
   const live = cfg.live || null;
   const quiet = !!live && !!live.quiet;
@@ -965,7 +987,7 @@ function simulate(sides, cfg) {
   const t_ = X();
   const shared = live && live.shared;
   const notes = shared && shared.notes ? shared.notes.slice() : [];
-  const prep = shared && shared.prep ? shared.prep : [prepare(sides[0], cfg, notes), prepare(sides[1], cfg, notes)];
+  const prep = shared && shared.prep ? shared.prep : spareBuildings([prepare(sides[0], cfg, notes), prepare(sides[1], cfg, notes)], notes);
   if (shared && !shared.prep) {
     shared.prep = prep;
     shared.notes = notes.slice();
@@ -1163,27 +1185,32 @@ function simulate(sides, cfg) {
     const mode = modeOf(a, t);
     let base = amount,
       ty = type || value.type,
-      bow = false;
+      bow = false,
+      swing = false;
     if (form) {
       base = form.base;
       ty = form.type;
       bow = form.bow;
+      swing = !!form.swing;
     } else if (primary) {
       base = valBase(value, sides[a].sl, sides[a].level);
       ty = value.type;
       bow = !!value.bow;
+      swing = !!value.swing;
       if (mode) {
         if (mode.damage != null) {
           base = mode.damage;
-          bow = false;
+          bow = swing = false;
         }
         if (mode.type) ty = mode.type;
       }
     }
-    // Artheya's bow: Power Draw from the time since the previous arrow (the first one gets the full bonus)
+    // Artheya's bow: Power Draw from the time since the previous arrow (the first one gets the full bonus);
+    // Niederhorn's sword: half damage when swung less than 0.5 s after the previous swing
     let pull = 1;
-    if (primary && bow) {
-      pull = tension(fs[a].lastPrimary == null ? Infinity : t - fs[a].lastPrimary);
+    if (primary && (bow || swing)) {
+      const since = fs[a].lastPrimary == null ? Infinity : t - fs[a].lastPrimary;
+      pull = bow ? tension(since) : swingMult(since);
       fs[a].lastPrimary = t;
     }
     let v = aggregate(

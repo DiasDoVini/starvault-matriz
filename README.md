@@ -67,6 +67,7 @@ As duas páginas usam sempre os valores originais (o que foi editado na matriz n
 - **Guia do mapa**: o que cada coisa faz, com os números conhecidos.
 - **Estratégia** (5 contra 5): escolha os heróis, o nível, as habilidades, os créditos e o kit de cartas de cada time, arraste os heróis pelo mapa e desenhe setas das jogadas, em etapas que dá para animar. **Copiar link** abre a mesma estratégia em outro navegador (os dados vão depois do `#`).
 - **Cerco**: no modo Estratégia, clique numa torre ou num core para ver em quanto tempo o time inimigo o derruba. Cada herói luta como no duelo, contra a estrutura; a torre atira nos creeps pelo tempo informado e depois num herói por vez, na ordem da lista, até derrubá-lo. Não conta defensores nem cura de aliados.
+- **Alcance**: coloque heróis no mapa e veja, em escala, até onde vai cada ataque: linha para tiros e projéteis, círculo, retângulo ou cone para áreas. As maestrias escolhidas mudam o alcance e a área. Arraste a mira para apontar; passe o mouse num ataque da lista para destacá-lo ou clique para ver só ele. Linhas na mesma direção ficam lado a lado, com a distância na ponta. “≈” marca distâncias aproximadas.
 
 ## Salvar e compartilhar
 

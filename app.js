@@ -379,7 +379,7 @@ function cellTip(i, j) {
   const { hero, row } = shown.rows[i];
   const tgt = shown.cols[j];
   const m = cmeta[i][j];
-  if (m.c.skip) return "";
+  if (m.c.skip) return m.c.immune ? `<b>${esc(nm(hero.name))} · ${esc(nm(row.name))}</b><br><span class="m">${t.spared.replace("{what}", t[m.c.immune])}</span>` : "";
   const info = shown.cmp;
   if (!info) return tipBody(hero, row, tgt, m.c);
   const name = (k) => (k < info.n ? letter(k) : t.now);
@@ -443,6 +443,7 @@ function tipBody(hero, row, tgt, c) {
   if (curView() === "delta" && c.base) html += `<br><span class="m">${t.withoutCards}: ${c.base.hits == null ? t.noKill : c.base.hits + " " + t.hits}</span>`;
   for (const [n, v] of c.phases) html += `<br><span class="m">${t.phases} ${n}: ${fmtInt(v)}</span>`;
   if (value.bow) html += `<br><span class="m">${fill(t.bowFirst)}</span>`;
+  if (value.swing) html += `<br><span class="m">${t.swingFirst}</span>`;
   return html;
 }
 

@@ -353,10 +353,12 @@ function wirePlan() {
 
 // ------------------------------------------------------------------ the bar and the side box
 
-/** The switch between the marks and the strategy board (first in the bar). */
+/** The switch between the marks, the strategy board and the range view (first in the bar). */
 const modeSwitch = () => {
   const t = X();
-  return `<span class="seg"><button class="${PL.on ? "" : "on"}" data-p="mode" data-k="0">${t.modeMarks}</button><button class="pbeta${PL.on ? " on" : ""}" data-p="mode" data-k="1">${t.modePlan}<span class="beta" title="${t.betaTip}">Beta</span></button></span>`;
+  const k = PL.on ? 1 : RG.on ? 2 : 0;
+  const beta = `<span class="beta" title="${t.betaTip}">Beta</span>`;
+  return `<span class="seg"><button class="${k === 0 ? "on" : ""}" data-p="mode" data-k="0">${t.modeMarks}</button><button class="pbeta${k === 1 ? " on" : ""}" data-p="mode" data-k="1">${t.modePlan}${beta}</button><button class="pbeta${k === 2 ? " on" : ""}" data-p="mode" data-k="2">${t.modeRange}${beta}</button></span>`;
 };
 
 /** The strategy's rows of the bar: tools and steps. */
@@ -586,10 +588,12 @@ const PACTS = {
   mode: (d) => {
     stopPlay();
     PL.on = d.k === "1";
-    if (PL.on) M.edit = false;
+    RG.on = d.k === "2";
+    if (PL.on || RG.on) M.edit = false;
     PL.sel = null;
     M.sel = null;
     savePlan();
+    saveRange();
     drawAll();
   },
   tool: (d) => {

@@ -962,3 +962,56 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
 .seg button.pbeta { position: relative; }
 .pbeta .beta { position: absolute; top: -11px; right: -8px; padding: 1px 6px; border-radius: 999px; background: var(--gold); color: #1a1405; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.4; box-shadow: 0 1px 4px #000a; pointer-events: none; }
 .pbeta .beta::after { content: ""; position: absolute; left: 8px; bottom: -3px; border: 3px solid transparent; border-top-color: var(--gold); border-bottom: 0; }
+/* the range view of the map page */
+.rlayer { position: absolute; inset: 0; pointer-events: none; }
+.rareas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.rareas * { vector-effect: non-scaling-stroke; }
+.rareas .rarea { fill: var(--c); fill-opacity: 0.1; stroke: var(--c); stroke-opacity: 0.5; stroke-width: 1.5; }
+.rareas .rarea.on { fill-opacity: 0.16; stroke-opacity: 1; stroke-width: 2; }
+.rareas .rring { fill: none; stroke: var(--c); stroke-opacity: 0.5; stroke-width: 3; }
+.rareas .rring.on { stroke-opacity: 1; stroke-width: 4; }
+.rareas .rline { stroke: var(--c); stroke-opacity: 0.55; stroke-width: 2.5; stroke-linecap: round; }
+.rareas .rline.on { stroke-opacity: 1; stroke-width: 4; filter: drop-shadow(0 0 2px #000); }
+.rareas .far, .rareas .far.on { stroke-dasharray: 2 11; stroke-width: 2; }
+.rareas .rarea.far { fill-opacity: 0.06; }
+.rareas .rreach { fill: none; stroke: var(--c); stroke-opacity: 0.5; stroke-width: 1.2; stroke-dasharray: 6 11; }
+.rareas .rreach.on { stroke-opacity: 0.9; }
+.rareas .rfar { fill: var(--c); fill-opacity: 0.06; stroke: var(--c); stroke-opacity: 0.5; stroke-width: 1.2; stroke-dasharray: 6 9; }
+.rareas .rfar.on { fill-opacity: 0.12; stroke-opacity: 1; }
+.rareas .rpath { stroke: var(--c); stroke-opacity: 0.7; stroke-width: 1.2; stroke-dasharray: 3 9; }
+.rareas .raimline { stroke: #fff; stroke-opacity: 0.35; stroke-width: 0.75; stroke-dasharray: 2 9; }
+.rpin { position: absolute; width: 36px; height: 36px; transform: translate(-50%, calc(-100% - 9px)); border-radius: 50%; border: 3px solid #e9edf7; background: #0b0f1a; pointer-events: auto; cursor: grab; touch-action: none; box-shadow: 0 3px 10px #000d; z-index: 3; }
+.rpin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; pointer-events: none; }
+.rpin::after { content: ""; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); border: 7px solid transparent; border-top: 8px solid #e9edf7; border-bottom: 0; }
+.rpin::before { content: ""; position: absolute; left: 50%; bottom: -15px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #000a; }
+.rpin.on { border-color: var(--gold); z-index: 4; }
+.rpin.on::after { border-top-color: var(--gold); }
+.raim { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid #fff; background: radial-gradient(circle, #fff 0 2px, transparent 3px); pointer-events: auto; cursor: crosshair; touch-action: none; box-shadow: 0 0 0 2px #000a; z-index: 5; }
+.raim::before, .raim::after { content: ""; position: absolute; background: #fff; }
+.raim::before { left: 50%; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; }
+.raim::after { top: 50%; left: -6px; right: -6px; height: 2px; margin-top: -1px; }
+.rsel { background: var(--well); border: 1px solid var(--line2); color: var(--text); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; max-width: 100%; }
+.rport { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); }
+.ratks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ratks button { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 8px; align-items: start; width: 100%; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ratks button:hover { background: #ffffff0d; }
+.ratks button[aria-pressed="true"] { border-color: var(--c); background: #ffffff12; }
+.ratks i { width: 10px; height: 10px; margin-top: 4px; border-radius: 3px; background: var(--c); }
+.ratks button > span { display: grid; gap: 1px; min-width: 0; }
+.ratks button.off { opacity: 0.4; }
+.rlist { display: flex; flex-wrap: wrap; gap: 6px; }
+.rchip { padding: 0; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line2); background: #0b0f1a; overflow: hidden; cursor: pointer; }
+.rchip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rchip.on { border-color: var(--gold); }
+.rtag { position: absolute; transform: translate(-50%, -50%); height: 18px; padding: 0 6px; border-radius: 9px; border: 1px solid #000a; background: var(--c); color: #0b0f1a; font-size: 11.5px; font-weight: 700; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 2; }
+.rlayer .ra, .rtag { transition: opacity 0.12s; }
+.rlayer.focus .ra:not(.hot), .rlayer.focus .rtag:not(.hot) { opacity: 0.12; }
+.rnote { font-size: 11px; }
+.rby { font-size: 11.5px; color: var(--gold); }
+.rmasts { display: grid; gap: 6px; margin-bottom: 4px; }
+.ph + .rnote { margin: 0 0 6px; }
+.rpair { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; font-size: 12px; }
+.rmast { height: 100%; padding: 5px 7px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--muted); font: inherit; font-size: 12px; line-height: 1.25; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.rmast:hover { background: var(--panel3); color: var(--text); }
+.rmast i { font-style: normal; color: var(--cyan); }
+.rmast.on { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel2)); }

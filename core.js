@@ -71,6 +71,10 @@ const TEXT = {
     attacks: "ataca »",
     footer: "Ferramenta de fã, não oficial. Valores aproximados; itens não entram.",
     bowFirst: "1º tiro com Tensão cheia (+{bow}%)",
+    swingFirst: "1º golpe cheio; golpes com menos de 0,5 s entre si dão metade",
+    spared: "Não causa dano {what}",
+    sparedAll: "em torres nem no core",
+    sparedCore: "no core (só nas torres)",
     withoutCards: "sem cartas",
     copies: "cópias",
     credits: "créditos",
@@ -138,6 +142,10 @@ const TEXT = {
     attacks: "attacks »",
     footer: "Fan-made, unofficial tool. Approximate values; items are not included.",
     bowFirst: "1st arrow at full Power Draw (+{bow}%)",
+    swingFirst: "1st swing full; swings less than 0.5 s apart deal half",
+    spared: "Deals no damage {what}",
+    sparedAll: "to towers or the core",
+    sparedCore: "to the core (only to towers)",
     withoutCards: "no cards",
     copies: "copies",
     credits: "credits",
@@ -541,6 +549,15 @@ function tension(since) {
   return 1 + 4 * (R.bowMax - 1) * (h - h * h);
 }
 
+/** Niederhorn's sword, as players simplify it: a swing less than 0.5 s after the previous one deals half (the first one is full). */
+const SWING_GAP = 0.5,
+  SWING_CUT = 0.5;
+const swingMult = (since) => (since < SWING_GAP - 1e-9 ? SWING_CUT : 1);
+/** A primary hit's multiplier from the seconds since the previous one: Artheya's bow, Niederhorn's sword. */
+const paceMult = (value, since) => (value.bow ? tension(since) : value.swing ? swingMult(since) : 1);
+/** Does this attack (a row or a value) leave that building unhurt? (players' word: some ultimates, ApeX-9's punch) */
+const spares = (x, tgt) => !!(tgt && tgt.structure && x && x.spares && x.spares.includes(tgt.structure));
+
 /** The game's sum of modifiers on one value. */
 function aggregate(base, mods) {
   let add = 0,
@@ -733,7 +750,7 @@ function hitDamage(value, P, ast, tst) {
   if (ast.tags.has("far") && P.dist > R.rangeM) v *= R.range;
   // Siege Protocol: more damage against the tower and the core
   if (tst.structure) v *= ast.get("siege");
-  if (tst.tags.has("invincible")) v = 0;
+  if (tst.tags.has("invincible") || spares(value, tst)) v = 0;
   return v;
 }
 
@@ -747,7 +764,10 @@ function hitsCell(att, row, tgt, P) {
   const use = row.slot > 0 ? useOf(value, P.sl, att) : [1, 0, 0];
   const cap = use ? use[0] + use[2] : Infinity;
   const pool = h + s;
-  const bonus = value.bow ? tension(Infinity) : 1;
+  // the bow's first arrow is fully drawn; the sword's first swing is full, the next ones come too fast
+  const every = row.every ? row.every[P.sl - 1] : null;
+  const bonus = paceMult(value, Infinity),
+    steady = value.bow ? 1 : paceMult(value, every ?? Infinity);
   const out = { hits: null, first: v * bonus, pool, phases: [], cap, counted: row.slot > 0 && isFinite(cap) && (cap > 1 || !!value.perSecond) };
   if (v <= 0) return out;
   const maxpool = Math.max(tst.maxh + tst.maxs, 1);
@@ -764,8 +784,8 @@ function hitsCell(att, row, tgt, P) {
       pv = hitDamage(after ? value.follow : value, P, ast, tgtStats(tgt, P, share, null, att));
       cache.set(key, pv);
     }
-    const dv = n === 0 ? pv * bonus : pv;
-    if (last !== null && Math.abs(last - dv) > 1e-9 && n > 0 && !(n === 1 && bonus > 1)) out.phases.push([n + 1, dv]);
+    const dv = pv * (n === 0 ? bonus : steady);
+    if (last !== null && Math.abs(last - dv) > 1e-9 && n > 0 && !(n === 1 && bonus !== steady)) out.phases.push([n + 1, dv]);
     last = dv;
     const [sl, hl] = hitOnce(dv, h, s, tst.shieldFirst);
     if (sl + hl <= 1e-9) break;
@@ -836,7 +856,8 @@ const windows = (t) => R.timed.reduce((acc, w, k) => (mod(t, w.every) < w.on ? a
 /** Seconds to kill: every source fires at 0 s and then on its clock; a use of an ability lands its hits one
  *  after the other (damage per second: once a second), then its follow-up damage. */
 function timeCell(att, row, tgt, P) {
-  const src = sources(att, row, P);
+  // an ability that leaves this building unhurt is not used against it
+  const src = sources(att, row, P).filter((so) => so.primary || !spares(att.values[so.value], tgt));
   const rep = { time: null, uses: src.map(() => 0), damage: src.map(() => 0), sources: src };
   if (!src.length) return Object.assign(rep, { none: true });
   const st0 = tgtStats(tgt, P, P.hp, null, att);
@@ -907,10 +928,10 @@ function timeCell(att, row, tgt, P) {
       v = hitDamage(after ? att.values[so.value].follow : att.values[so.value], P, attStats(att, P, t), tgtStats(tgt, P, share, t, att));
       cache.set(key, v);
     }
-    if (!isTick && so.primary && att.values[so.value].bow) {
+    if (!isTick && so.primary && (att.values[so.value].bow || att.values[so.value].swing)) {
       const since = bowLast[i] < 0 ? Infinity : t - bowLast[i];
       bowLast[i] = t;
-      v *= tension(since);
+      v *= paceMult(att.values[so.value], since);
     }
     const [sl, hl] = hitOnce(v, h, s, st0.shieldFirst);
     h -= hl;
@@ -1082,7 +1103,7 @@ function deltaOf(c, base, row) {
 }
 
 function cellView(c, row) {
-  if (c.skip) return ["", "var(--panel2)"];
+  if (c.skip) return [c.immune ? "✕" : "", "var(--panel2)"];
   switch (curView()) {
     case "hits":
       return c.hits == null ? ["—", "var(--panel2)"] : [String(c.hits), heat((c.hits / (c.scale || 1) - 3) / 30), c.counted && c.hits > c.cap ? `×${Math.ceil(c.hits / c.cap)}` : ""];
@@ -1141,6 +1162,8 @@ function matrixModel() {
       cols.map((tgt) => {
         // a building against a building: nothing to show
         if (hero.structure && tgt.structure) return { skip: true, hits: null, first: 0, pool: 0, phases: [], cap: Infinity, time: { time: null, none: true, uses: [], damage: [], sources: [] }, base: { hits: null } };
+        // an attack that leaves this building unhurt
+        if (spares(row, tgt) || spares(hero.values[row.value], tgt)) return { skip: true, immune: (row.spares || hero.values[row.value].spares).length > 1 ? "sparedAll" : "sparedCore", hits: null, first: 0, pool: 0, phases: [], cap: Infinity, time: { time: null, none: true, uses: [], damage: [], sources: [] }, base: { hits: null } };
         const c = hitsCell(hero, row, tgt, P);
         if (tgt.structure) c.scale = Math.max((tgt.health[P.lt - 1] + tgt.shield[P.lt - 1]) / heroPool, 1);
         if (view === "time") c.time = timeCell(hero, row, tgt, P);
