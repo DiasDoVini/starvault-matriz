@@ -685,7 +685,7 @@ function drawMenu() {
   const who = PL.sel;
   const opt = (k, label, sub) => `<button class="hopt" data-h="do" data-k="${k}"><b>${esc(label)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</button>`;
   let html = `<div class="hmtop"><b>${esc(m ? m.label || t.types[m.type] : heroName(at.id))}</b><button class="small xbtn" data-h="close" aria-label="×">✕</button></div>`;
-  html += `<span class="m">${t.hNeedWho}</span><div class="hwho">${whoHtml(at.id ? (id) => id[0] !== at.id[0] : null)}</div>`;
+  html += `<span class="m">${t.hNeedWho}</span><div class="rwho">${whoHtml(at.id ? (id) => id[0] !== at.id[0] : null)}</div>`;
   if (who && at.id) html += at.id[0] === who[0] ? "" : opt("foe", put(t.hActs.foe, { h: heroName(at.id) }), t.hSub.foe);
   else if (who) {
     const k = STOP_OF[m.type];
@@ -721,7 +721,7 @@ function placeMenu() {
 function whoHtml(only) {
   return tokIds()
     .filter((id) => !only || only(id))
-    .map((id) => `<button class="hface${PL.sel === id ? " on" : ""}${PL.routes[id] ? " has" : ""}" data-h="who" data-id="${id}" style="--tm:${SIDE_HEX_MAP(+id[0])}" title="${esc(heroName(id))}" aria-label="${esc(heroName(id))}" aria-pressed="${PL.sel === id}"><img src="${HERO[heroOf(id).hero].portrait}" alt=""></button>`)
+    .map((id) => `<button class="rface${PL.sel === id ? " on" : ""}${PL.routes[id] ? " has" : ""}" data-h="who" data-id="${id}" style="--tm:${SIDE_HEX_MAP(+id[0])}" title="${esc(heroName(id))}" aria-label="${esc(heroName(id))}" aria-pressed="${PL.sel === id}"><img src="${HERO[heroOf(id).hero].portrait}" alt=""></button>`)
     .join("");
 }
 
@@ -803,7 +803,7 @@ function routeSide() {
   const t = X();
   const id = PL.sel;
   const btn = (act, n, sign, label, off) => `<button class="small" data-h="${act}" data-n="${n}" title="${label}" aria-label="${label}"${off ? " disabled" : ""}>${sign}</button>`;
-  let html = `<h3 class="ph">${t.hWho}</h3><div class="hwho">${whoHtml()}</div>`;
+  let html = `<h3 class="ph">${t.hWho}</h3><div class="rwho">${whoHtml()}</div>`;
   if (!id) html += `<p class="m">${t.hPick}</p>`;
   else {
     const h = heroOf(id);

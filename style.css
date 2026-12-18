@@ -1074,12 +1074,12 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
 .hmenu { position: absolute; z-index: 9; width: 236px; max-width: calc(100% - 8px); box-sizing: border-box; display: grid; gap: 6px; padding: 8px 10px 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px #000c; font-size: 13px; cursor: default; }
 .hmenu[hidden] { display: none; }
 .hmtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.hwho { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; }
-.hface { position: relative; width: 34px; height: 34px; padding: 0; border: 2px solid var(--tm); border-radius: 50%; background: #0b0f1a; cursor: pointer; opacity: 0.7; }
-.hface img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
-.hface:hover, .hface.on { opacity: 1; }
-.hface.on { outline: 2px solid #fff; outline-offset: 1px; }
-.hface.has::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 1px solid #0b0f1a; }
+.rwho { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; }
+.rface { position: relative; width: 34px; height: 34px; padding: 0; border: 2px solid var(--tm); border-radius: 50%; background: #0b0f1a; cursor: pointer; opacity: 0.7; }
+.rface img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.rface:hover, .rface.on { opacity: 1; }
+.rface.on { outline: 2px solid #fff; outline-offset: 1px; }
+.rface.has::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 1px solid #0b0f1a; }
 .hopt { display: grid; gap: 1px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .hopt:hover { background: var(--panel3); border-color: var(--gold); }
 .hopt span { font-size: 11.5px; color: var(--muted); }
