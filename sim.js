@@ -263,6 +263,8 @@ const DTEXT = {
     aVamp: "roubo de vida",
     // what a mastery changes
     mFaster: "ataque primário {p}% mais rápido",
+    mPace: "um golpe a cada {v} s, em vez de {b} s",
+    mBoth: "as bolas de fogo que acertam a até 5 m também curam quem as lança",
     mSlower: "ataque primário {p}% mais lento",
     mPrimary: "dano do primário ×{v}",
     mCooldown: "recarga {v} s",
@@ -577,6 +579,8 @@ const DTEXT = {
     aHealTaken: "healing received",
     aVamp: "life steal",
     mFaster: "primary attack {p}% faster",
+    mPace: "one hit every {v} s, instead of {b} s",
+    mBoth: "fireballs that hit within 5 m also heal their user",
     mSlower: "primary attack {p}% slower",
     mPrimary: "primary damage ×{v}",
     mCooldown: "cooldown {v} s",
@@ -2593,6 +2597,15 @@ function masteryLines(side, tier, opt) {
       if (text && !(f === "range_add" && c.v != null)) out.push(`${skill(c.slot)}: ${text}`);
     }
   }
+  // the pace of the other forms of the primary attack (Mars's axe, thrown)
+  const own = (hero.masteries[tier] || [])[opt];
+  hero.rows.forEach((row, n) => {
+    if (row.slot !== 0 || row === mainRow(hero)) return;
+    const mult = ((own && own.fx) || []).filter((f) => f.k === "mul" && f.path === `rows.${n}.every`).reduce((x, f) => x * f.v, 1);
+    const base = row.every[clamp(side.sl, 1, 5) - 1];
+    if (mult !== 1 && base) out.push(`${nm(row.name)}: ${put(t.mPace, { v: fmtNum(base * mult, 2), b: fmtNum(base, 2) })}`);
+  });
+  if (tier === 2 && opt === 0) hk.skills.forEach((kit, n) => kit.more && kit.more.mend && out.push(`${skill(n)}: ${t.mBoth}`));
   for (const m of WALK.mastery(side, tier, opt)) {
     if (m.speed) out.push(put(t.mSpeed, { p: fmtNum((m.speed - 1) * 100, 0) }));
     else if (m.reach) out.push(`${m.slot ? skill(m.slot - 1) : nm(mainRow(hero).name)}: ${put(t.mReach, { v: fmtNum(m.reach, 1) })}`);

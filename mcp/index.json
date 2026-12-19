@@ -1,6 +1,6 @@
 {
  "api": 1,
- "version": "73662c2a",
+ "version": "e362e5c6",
  "pages": {
   "tools": [
    "mcp/tools.js"
@@ -242,7 +242,7 @@
   "range-data.js": "8f5ecc452b1d3fdb18ca248a096f14382c80ba3b979c709de8f24bada6f05239",
   "range.js": "f0a18e449ce44e3919bf14269c46e898f3c09181ada93350c24be9252302a6f4",
   "siege-worker.js": "5c831fc4e8bab761cd8dba715e04a65413eeead0e2f92a1b4d4109a4fb36b254",
-  "sim.js": "19c44313263e190494ed121b435d9adde944d71c08c945f7219f2d5ae8bdfcf5",
+  "sim.js": "06b7c9f3cb85f4541f729ff96fe456a380e09c73217852077c59e9517c876678",
   "teams.js": "80c458b780f4446d040529445bb6f1c860d25ce1ac05b6fcf0f58e8ccf49ea20",
   "terrain.js": "a990b48f2b6226566b55d8de94cf33456d5a736890f1e49eef003ef0a5b3634e",
   "waves.js": "9cca201b84a3b40e58e3714d0e77703b55c40f5ca1d2e7790fea1ad8dbab623e",
