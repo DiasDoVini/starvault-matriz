@@ -230,6 +230,8 @@ const DEFAULT_MARKS = [
   { id: "j6", type: "jumppad", team: "neutro", x: 0.8109, y: 0.4879 },
   { id: "j7", type: "jumppad", team: "neutro", x: 0.8013, y: 0.0372 },
   { id: "j8", type: "jumppad", team: "neutro", x: 0.9806, y: 0.1501 },
+  { id: "j9", type: "jumppad", team: "neutro", x: 0.7742, y: 0.6481 },
+  { id: "j10", type: "jumppad", team: "neutro", x: 0.2214, y: 0.354 },
 ];
 
 // own = the person changed the marks: theirs are kept; otherwise the page's (which may get better) are shown
@@ -252,7 +254,7 @@ function loadMap() {
   M.own = !!mine && (saved.own ?? true) && !sameMarks(mine, cleanMarks(DEFAULT_MARKS));
   M.marks = M.own ? mine : defaults();
   RT.own = cleanRoutes(saved && saved.routes);
-  TR.own = cleanTerrain(saved && saved.terrain);
+  TR.own = ownTerrain(saved && saved.terrain);
   TR.up = cleanUp(saved && saved.up);
   TR.show = !(saved && saved.landOff);
   if (saved && Array.isArray(saved.hide)) M.hide = saved.hide.filter((k) => KINDS_MAP[k]);

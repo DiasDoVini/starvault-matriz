@@ -348,11 +348,12 @@ function stepFight(w, f, dt) {
   }
 }
 
-/** Is a hero at a place: within `stop` metres of it, on its level (to touch it) or with it in sight (from afar)? */
-function isAt(w, h, p, stop) {
+/** Is a hero at a place: within `stop` metres of it, on its level (to touch it) or with it in sight (from afar, unless
+ *  `blind`)? */
+function isAt(w, h, p, stop, blind) {
   if (apart(h.p, p) > stop + 0.01) return false;
   const g = w.land;
-  if (!g) return true;
+  if (!g || blind) return true;
   if (stop > ROUTE.touch) return sees(g, h.p, p);
   const top = g.H[cellAt(g, p)];
   return top === Infinity || top - g.H[cellAt(g, h.p)] <= LAND.step;
@@ -360,17 +361,20 @@ function isAt(w, h, p, stop) {
 /** The way a hero is on to a place, looked for again when the place moves or a portal opens. */
 function onWay(w, h, p) {
   const links = portalsOf(h.team, Object.values(w.marks).map((m) => ({ type: m.type, team: m.taken ?? m.team, p: m.p })), (w.structures.find((s) => !s.tower && s.team === h.team) || {}).p);
+  // (a tower still standing shoots whoever lands in its zone: those jumps are left alone)
+  const shun = w.structures.filter((s) => s.tower && s.team !== h.team && s.hp > 0).map((s) => ({ p: s.p, r: WAVE.zone }));
+  const n = links.length * 100 + shun.length;
   const x = h.way;
   const off = x ? apart(x.to, p) : 0;
-  if (x && x.n === links.length && (off < 0.01 || (off < 5 && w.t - x.at < 1 && x.leg < x.pts.length))) return x;
+  if (x && x.n === n && (off < 0.01 || (off < 5 && w.t - x.at < 1 && x.leg < x.pts.length))) return x;
   const up = climbOf(h.key, h.sl);
-  const r = wayOf(rScale(), h.p, p, { v: heroSpeed(w, h), up, ready: up.key ? Math.max((h.cds[up.key] || 0) - w.t, 0) : 0, links });
-  return (h.way = { to: p.slice(), at: w.t, n: links.length, pts: r.pts, whole: r.whole, leg: 1, up });
+  const r = wayOf(rScale(), h.p, p, { v: heroSpeed(w, h), up, ready: up.key ? Math.max((h.cds[up.key] || 0) - w.t, 0) : 0, links, shun });
+  return (h.way = { to: p.slice(), at: w.t, n, pts: r.pts, whole: r.whole, leg: 1, up });
 }
 /** Moves a hero along the shortest way to a place, up to `stop` metres from it. True once it is there; `h.stuck` when
- *  nothing it can do takes it any closer. */
-function walkTo(w, h, p, stop, dt) {
-  if (isAt(w, h, p, stop)) return true;
+ *  nothing it can do takes it any closer. `blind`: seeing the place doesn't matter. */
+function walkTo(w, h, p, stop, dt, blind) {
+  if (isAt(w, h, p, stop, blind)) return true;
   h.cap = 0;
   const x = onWay(w, h, p);
   let left = heroSpeed(w, h) * dt;
@@ -394,7 +398,7 @@ function walkTo(w, h, p, stop, dt) {
     if (d > 1e-9) h.p = h.p.map((v, k) => v + ((s.p[k] - v) / d) * go);
     left -= go;
     if (last && go >= d - stop - 1e-9) {
-      if (isAt(w, h, p, stop)) return false;
+      if (isAt(w, h, p, stop, blind)) return false;
       // (close, but out of sight: it goes on)
       stop = Math.max(stop - 1, 0);
       continue;
@@ -500,7 +504,7 @@ function heroActs(w, h, dt) {
   const st = w.structures.find((x) => x.mark === s.m);
   if (!st || st.team === h.team) return next();
   if (st.hp <= 0) return next(h.hit > 0 ? "tower" : "fell", { m: s.m });
-  if (exposed(w, h, s, st)) return void walkTo(w, h, st.p, WAVE.zone + ROUTE.edge, dt);
+  if (exposed(w, h, s, st)) return void walkTo(w, h, waitSpot(w, h, st), ROUTE.touch, dt, true);
   if (!walkTo(w, h, st.p, liked(h.key, h.sl), dt)) return;
   const r = siegeNow(w, h);
   if (!r) return;
@@ -508,6 +512,18 @@ function heroActs(w, h, dt) {
   st.hp -= Math.max(dealtBy(r, h.hit + dt) - dealtBy(r, h.hit), 0);
   h.hit += dt;
   h.fires = true;
+}
+/** Where a hero waits for its team's creeps to walk into a tower's zone: on their path, just before the zone of every
+ *  enemy tower still standing, so that it sees them come and fights beside them. */
+function waitSpot(w, h, st) {
+  const on = st.on.find((x) => w.cfg.who[LANES[x.lane]][h.team]);
+  const lane = w.lanes[on.lane];
+  const up = w.structures.filter((x) => x.tower && x.team !== h.team && x.hp > 0);
+  for (let s = on.s; s > 0 && s < lane.len; s += h.team ? 2 : -2) {
+    const p = alongLane(lane, s).slice(0, 2);
+    if (up.every((x) => apart(x.p, p) >= WAVE.zone + ROUTE.edge)) return p;
+  }
+  return alongLane(lane, h.team ? lane.len : 0).slice(0, 2);
 }
 /** Is it time for a hero to be out of a tower's zone? The team's creeps in it keep the tower busy for some seconds, and
  *  the hero can take a few shots; with less than the way out needs (or the way in and out, from outside), it is. */
@@ -665,15 +681,17 @@ function routeWay(id) {
   const up = climbOf(h.hero, PL.teams[team].sl);
   const out = { pts: [stepNow().pos[id]], len: 0, time: 0, climbs: 0, bad: [], v, up };
   let a = at(out.pts[0]);
+  let shun = marks.filter((m) => m.type === "torre" && m.team === 1 - team).map((m) => ({ id: m.id, p: m.p, r: WAVE.zone }));
   list.forEach((s, i) => {
     const p = stopAt(s);
     if (!p) return;
-    const r = wayOf(size, a, at(p), { v, up, ready: 0, links: portalsOf(team, marks, core && core.p) });
+    const r = wayOf(size, a, at(p), { v, up, ready: 0, links: portalsOf(team, marks, core && core.p), shun });
     out.pts.push(...r.pts.slice(1).map((x) => [x.p[0] / size.w, x.p[1] / size.h]));
     for (const k of ["len", "time", "climbs"]) out[k] += r[k];
     a = r.pts[r.pts.length - 1].p;
     if (!r.whole && ["art", "cap", "heal"].includes(s.k) && apart(a, at(p)) > ROUTE.touch) out.bad.push(i);
-    // (a portal captured on the way is open from then on)
+    // (a portal captured on the way is open from then on, and a tower taken down shoots no more)
+    shun = shun.filter((z) => s.k !== "tower" || z.id !== s.m);
     const m = s.k === "cap" && marks.find((x) => x.id === s.m);
     if (m) m.team = team;
   });

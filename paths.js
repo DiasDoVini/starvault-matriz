@@ -172,10 +172,11 @@ function heapOf() {
 }
 
 /** The quickest way from a to b: {pts:[{p, up? (metres climbed), t? (seconds of a jump or portal)}], time, climbs, len, whole}.
- *  `who` = {v (m/s), up (climbOf), ready (s until the climb's ability is back), links (portals)}. When b can't be reached,
+ *  `who` = {v (m/s), up (climbOf), ready (s until the climb's ability is back), links (portals), shun ([{p, r}]: zones it
+ *  doesn't jump into, those of the enemy towers still standing)}. When b can't be reached,
  *  `whole` is false and the way goes to the closest place that can. */
 function findWay(g, a, b, who) {
-  const links = (g ? g.links : []).concat(who.links || []);
+  const links = (g ? g.links : []).filter((l) => !(who.shun || []).some((z) => apart(l.b, z.p) <= z.r)).concat(who.links || []);
   const straight = { pts: [{ p: a.slice() }, { p: b.slice() }], time: apart(a, b) / who.v, len: apart(a, b), climbs: 0, whole: true };
   if (!g || (clearWalk(g, a, b) && links.every((l) => Math.max(apart(a, l.a) - l.r, 0) / who.v + l.t >= straight.time))) return straight;
   const { n, m, H } = g;
@@ -284,7 +285,7 @@ function wayOf(size, a, b, who) {
   const g = landNow(size);
   if (!g && !(who.links || []).length) return findWay(null, a, b, who);
   const round = (p) => p.map((v) => +v.toFixed(1));
-  const key = JSON.stringify([g ? g.key : 0, round(a), round(b), +who.v.toFixed(2), who.up.h, who.up.cd, Math.round(who.ready || 0), who.links || 0]);
+  const key = JSON.stringify([g ? g.key : 0, round(a), round(b), +who.v.toFixed(2), who.up.h, who.up.cd, Math.round(who.ready || 0), who.links || 0, g && who.shun ? who.shun.map((z) => round(z.p)) : 0]);
   let r = WAYS.get(key);
   if (!r) {
     if (WAYS.size > 400) WAYS.clear();
