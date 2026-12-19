@@ -87,6 +87,14 @@ As duas páginas usam sempre os valores originais (o que foi editado na matriz n
 - **Gravar vídeo**: grava a simulação (ou as etapas, quando não há rota) num vídeo de até 2 minutos, feito no próprio navegador, para baixar ou enviar. O formato é MP4, ou WebM nos navegadores que não gravam MP4.
 - **Alcance**: coloque heróis no mapa e veja, em escala, até onde vai cada ataque: linha para tiros e projéteis, círculo, retângulo ou cone para áreas. As maestrias escolhidas mudam o alcance e a área. Arraste a mira para apontar; passe o mouse num ataque da lista para destacá-lo ou clique para ver só ele. Linhas na mesma direção ficam lado a lado, com a distância na ponta. “≈” marca distâncias aproximadas.
 
+## MCP (`mcp.html`)
+
+As ferramentas desta página para agentes de IA (Claude, Codex e outros): tabela de golpes, duelos, builds, times, mapa, alcances, cercos, ondas e jogadas, com imagens e animações.
+
+- O botão **MCP**, no topo de todas as páginas, leva aos instaladores do Claude para Windows e Mac e aos comandos do Claude Code e do Codex.
+- O programa instalado baixa os arquivos desta página (listados em `mcp/index.json`, com a soma de verificação de cada um) e roda tudo no computador da pessoa. Quando a página muda, as ferramentas mudam junto.
+- `mcp/tools.js` descreve as ferramentas e `mcp/agent-*.js` chama as funções de cada página.
+
 ## Salvar e compartilhar
 
 - **Salvos** (nas duas páginas): guarde com um nome a matriz ou o duelo da tela, com os valores base alterados, e depois abra, atualize, renomeie ou apague. Fica só no navegador de quem salvou.
