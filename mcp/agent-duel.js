@@ -73,9 +73,11 @@ globalThis.AGENT = (() => {
     const side = syncPlan({ hero, level, sl: f.ability_level ?? 3, hp: f.start_health ?? 100, cards: cardsOf(f.cards, warn), mast: [null, null, null], plan: [], acc: { p: acc.primary ?? sure ?? ACC.p, a: acc.abilities ?? sure ?? ACC.a }, creeps: f.creeps_hold_seconds });
     if (f.creeps_hold_seconds != null && hero !== "torre") warn.push("creeps_hold_seconds is only for the defense tower");
     (f.attack_reach || []).forEach((m, k) => m != null && (side.reach[k] = m));
+    (f.attack_from || []).forEach((m, k) => (side.from[k] = m));
     if (f.stun_shot_always != null) side.proc = f.stun_shot_always;
     if (isUnit(hero)) return side;
-    if (f.second_attack_share != null) side.mix = f.second_attack_share;
+    if (f.second_attack_share != null) [side.mix, side.pick] = [f.second_attack_share, "mix"];
+    if (f.movement != null || f.wanted_distance != null) side.move = { k: { close_in: "in", keep_distance: "keep", stand_still: "stay" }[f.movement] || "auto", at: f.wanted_distance ?? null };
     side.mast = AB.mast(f.masteries, side.level, hero, warn);
     return side;
   }
@@ -111,7 +113,7 @@ globalThis.AGENT = (() => {
       planOf(sides[0], sides[1], a.a.strategy);
       planOf(sides[1], sides[0], a.b.strategy);
       const r = a.rules || {};
-      const rules = { slow: r.slow_target_bonus, still: r.still_target_chance, haste: r.fast_target_penalty, blind: r.blinded_penalty, react: r.reaction_seconds };
+      const rules = { slow: r.slow_target_bonus, still: r.still_target_chance, haste: r.fast_target_penalty, blind: r.blinded_penalty, react: r.reaction_seconds, back: r.backing_away_speed };
       for (const k of Object.keys(rules)) rules[k] = rules[k] ?? RULES[k];
       duel = cleanDuel({ sides, dist: a.distance, maxTime: a.time_limit, abil: a.use_abilities, rules }) || fail("At least one of the two has to be a hero");
     }
@@ -145,6 +147,10 @@ globalThis.AGENT = (() => {
         return `${name}: ${p.when.length ? p.when.map((g) => g.map((c) => sayCond(i, p.key, c)).join(" + ")).join(" | ") : X().ready}`;
       });
   }
+  function movement(s) {
+    const p = prepare(specOf(s), LIVE(), []);
+    return { does: { in: "closes in", keep: "keeps its distance", stay: "stands still" }[p.want.k], to_m: round(p.want.at ?? null) ?? undefined, speed_m_s: p.speed ? round(p.speed[0]) : undefined };
+  }
   function fighter(i) {
     const s = DS.sides[i];
     const st = stats(HERO[s.hero], s.level, s.cards.filter(([k]) => !isActive(k)), s.hp / 100, { oppLevel: DS.sides[1 - i].level, t: 0, actives: false, tower: false, sl: s.sl });
@@ -158,6 +164,7 @@ globalThis.AGENT = (() => {
       shield: Math.round(st.get("shield")),
       start_health_percent: s.hp,
       chance_to_hit: { primary: s.acc.p, abilities: s.acc.a },
+      movement: isUnit(s.hero) ? undefined : movement(s),
       cards: named(s.cards),
       credits: priceOf(s.cards),
       masteries: s.mast.map((m, t) => (m == null ? null : nm(HERO[s.hero].masteries[t][m].name))),
@@ -183,6 +190,7 @@ globalThis.AGENT = (() => {
       typical: SEED === FIGHTS.typical,
       winner: whoOf(r.winner, r.both),
       seconds: round(r.time),
+      distance_m: r.gap.slice(0, 40).map(([t, d]) => `${round(t)}s: ${round(d)} m`).join(", "),
       sides: Object.fromEntries(
         [0, 1].map((i) => [
           "ab"[i],
@@ -233,7 +241,8 @@ globalThis.AGENT = (() => {
       ability_level: a.ability_level,
       health: Math.round(st.get("hp")),
       shield: Math.round(st.get("shield")),
-      primary_attack: p.forms.map((f, i) => ({ name: nm(f.name), damage: Math.round(f.base), damage_type: f.type, seconds_between_hits: round(f.every, 3), used_up_to_m: f.reach, share_of_time_percent: f.weight, second_attack: i === 1 || undefined })),
+      primary_attack: p.forms.map((f, i) => ({ name: nm(f.name), damage: Math.round(f.base), damage_type: f.type, seconds_between_hits: round(f.every, 3), used_up_to_m: f.reach, damage_falls_with_distance: f.cone || undefined, second_attack: i === 1 || undefined })),
+      movement: { speed_m_s: p.speed && round(p.speed[0]), usually: p.want.k === "in" ? "closes in" : "keeps its distance", to_m: round(p.want.at) },
       abilities: side.plan.map((x) => {
         const k = p.skills[+x.key.slice(1)];
         const r = readyForUse(Object.assign({}, k), x);
@@ -340,7 +349,8 @@ globalThis.AGENT = (() => {
 
   function duel(a) {
     const warn = open(a);
-    return { a: fighter(0), b: fighter(1), distance_m: DS.dist, ...odds(), shown_fight: fight(), warnings: AB.warned(warn) };
+    DS.sides.forEach((s, i) => FIGHTS.idle[i] && !isUnit(s.hero) && warn.push(`${sideNames()[i]} never gets to attack: check its movement, attack_reach and the distance`));
+    return { a: fighter(0), b: fighter(1), starting_distance_m: DS.dist, ...odds(), shown_fight: fight(), warnings: AB.warned(warn) };
   }
 
   const WHO = { a: 0, b: 1, nobody: "none", any: "all" };
@@ -457,7 +467,7 @@ globalThis.AGENT = (() => {
         best = withCards(best, buyCards(best.cards.flatMap(([k, q]) => Array(q).fill(k)), a.credits));
         top = score(best, few)[0];
       }
-      for (const k of kitsFor(Object.assign(copy(best), { cards: [] }), foes[0].hero, DS.dist, a.credits)) if (!late()) take(withCards(best, k.cards));
+      for (const k of kitsFor(Object.assign(copy(best), { cards: [] }), foes[0].hero, settleOf(specOf(best), specOf(foes[0]), cfg()), a.credits)) if (!late()) take(withCards(best, k.cards));
       grow();
       // swaps: without one of the cards, is there something better for its credits?
       for (const [key] of copy(best.cards)) {

@@ -80,8 +80,11 @@ globalThis.TOOLS = (() => {
         cards,
         masteries,
         strategy: list(use, 12, { description: "Abilities in order of priority. What is left out keeps its usual use, after these" }),
-        second_attack_share: say(percent, "For heroes with two forms of primary attack: % of the time on the second one (see hero_details)"),
+        second_attack_share: say(percent, "For heroes with two forms of primary attack: % of the time on the second one (see hero_details). Left out = at each moment, the one with the most damage per second at that distance"),
         attack_reach: list(either(num(0, 60), { type: "null" }), 2, { description: "Metres up to which each form of the primary attack is used (null = no limit)" }),
+        attack_from: list(num(0, 60), 2, { description: "Metres from which each form of the primary attack is used, e.g. [10, 0] with attack_reach [null, 3] = the first one from 10 m on, the second up to 3 m. Default 0" }),
+        movement: one(["auto", "close_in", "keep_distance", "stand_still"], { description: "What it does about the distance. auto (default): a hero that lives on a short attack closes in, the others stay where everything they have reaches" }),
+        wanted_distance: num(0, 60, { description: "Metres it closes in to, or stays at. Left out = chosen from its attacks" }),
         stun_shot_always: flag("For a second attack that stuns: fire it whenever its stun is ready, even at 0% of the time. Default true"),
         creeps_hold_seconds: num(0, 300, { description: "Only for the tower: seconds in which it shoots the creeps instead of the hero" }),
       },
@@ -92,13 +95,13 @@ globalThis.TOOLS = (() => {
     a: fighter("Fighter A (needed unless there is a link)"),
     b: fighter("Fighter B (needed unless there is a link). One of the two can be a tower, the core, a creep or the Titan"),
     link: text(21000, "A duel link from the StarVault page, in place of a, b and the settings below"),
-    distance: num(0, 60, { default: 8, description: "Metres between the two, the same for the whole fight. Cards and some attacks change at 10 m; melee reaches about 3 m" }),
+    distance: num(0, 60, { default: 20, description: "Metres between the two at the start; each one then moves as its movement says, at its hero's speed. The range cards change at 10 m; melee reaches about 3 m" }),
     time_limit: num(20, 300, { default: 120 }),
     use_abilities: flag(null, true),
     rules: obj(
-      { slow_target_bonus: percent, still_target_chance: percent, fast_target_penalty: percent, blinded_penalty: percent, reaction_seconds: num(0, 3) },
+      { slow_target_bonus: percent, still_target_chance: percent, fast_target_penalty: percent, blinded_penalty: percent, reaction_seconds: num(0, 3), backing_away_speed: percent },
       null,
-      { description: "How states change the chance to hit, in points (defaults 20, 95, 10, 50), and the reaction time in s (0.2). Assumptions, not game numbers" }
+      { description: "How states change the chance to hit, in points (defaults 20, 95, 10, 50), the reaction time in s (0.2), and the speed when backing away in % (60). Assumptions, not game numbers" }
     ),
     ...changes,
     language,
@@ -331,7 +334,7 @@ globalThis.TOOLS = (() => {
     call: (name, args) => run[name](args),
     instructions: `Everything the StarVault page (${HOST.site}) does for the VR game STARVAULT: hits and time to kill, hero builds, healing, teams, 1v1 duels, card kits, the map with travel times and attack ranges, sieges, creep waves and 5v5 strategies, with shareable pictures.
 Start with list_heroes / list_cards / map_info to get names and ids. "Who wins": simulate_duel. "Which cards": compare_card_kits or optimize_fighter. One fight: list_fights then show_fight, with the link simulate_duel gave. A hero's numbers: hero_build. A line-up: team_report. A plan on the map: map_info (or map_image), then strategy_board or simulate_play; show it with play_image or play_animation.
-Say this when giving advice: a duel is 1v1 at a fixed distance, with no cover, dodging, allies or creeps; the chance to hit is an assumption (70% primary, 80% abilities unless the user says otherwise), so ask about or vary it when the result is close. Values are approximate and unofficial, and the simulated match has estimates (heights, capture times, creep pace, tower fury). Differences under about 6 points between win rates are within the noise of 300 fights.
+Say this when giving advice: a duel is 1v1 over open ground (each fighter closes in, keeps a distance or stands still), with no cover, dodging, allies or creeps; the chance to hit is an assumption (70% primary, 80% abilities unless the user says otherwise), so ask about or vary it when the result is close. Values are approximate and unofficial, and the simulated match has estimates (heights, capture times, creep pace, tower fury). Differences under about 6 points between win rates are within the noise of 300 fights.
 Many answers carry a link that opens the same thing on the StarVault page: give it to the user.`,
   };
 })();

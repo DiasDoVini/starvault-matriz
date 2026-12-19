@@ -12,7 +12,7 @@ const CTEXT = {
     byEach: "Depois desta compra: {w} dos duelos, {c} créditos gastos.",
     byUse: "Equipar esta lista",
     byMast: "Maestrias que mais ajudaram: {m}.",
-    byNote: "Duelos 1x1 simulados a 8 m, com 70% de acerto no primário e 80% nas habilidades. Quem luta de longe ou vive de apoiar o time vale mais numa partida do que aparece aqui.",
+    byNote: "Duelos 1x1 simulados em campo aberto, começando a 20 m, com 70% de acerto no primário e 80% nas habilidades. Quem luta de longe ou vive de apoiar o time vale mais numa partida do que aparece aqui.",
     cpTitle: "Comparar heróis",
     cpLead: "Escolha até 4. Números sem cartas, no herói nível {l} e habilidades {s}.",
     cpRows: {
@@ -44,7 +44,7 @@ const CTEXT = {
     byEach: "After this purchase: {w} of duels, {c} credits spent.",
     byUse: "Equip this list",
     byMast: "Masteries that helped the most: {m}.",
-    byNote: "1v1 duels simulated at 8 m, with 70% of primary shots and 80% of abilities hitting. Heroes who fight from afar or live to support the team are worth more in a match than it shows here.",
+    byNote: "1v1 duels simulated over open ground, starting 20 m apart, with 70% of primary shots and 80% of abilities hitting. Heroes who fight from afar or live to support the team are worth more in a match than it shows here.",
     cpTitle: "Compare heroes",
     cpLead: "Pick up to 4. Numbers without cards, at hero level {l} and ability level {s}.",
     cpRows: {

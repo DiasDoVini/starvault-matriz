@@ -6,15 +6,18 @@ self.window = self;
 const MEM = {};
 // (the page's own saved settings are not needed here: the heroes' numbers are the game's)
 self.localStorage = { getItem: (k) => (k in MEM ? MEM[k] : null), setItem: (k, v) => (MEM[k] = String(v)), removeItem: (k) => delete MEM[k] };
-importScripts(...["data.js", "duel-data.js", "builds.js", "core.js", "sim.js"].map((f) => f + self.location.search));
+importScripts(...["data.js", "duel-data.js", "builds.js", "core.js", "range-data.js", "approach.js", "sim.js"].map((f) => f + self.location.search));
 
 const DONE = new Map();
 
 /** One hero, with its level, ability level and cards: its damage against a structure second by second, and the shots
  *  of a tower it takes. */
 function siegeOf(job) {
-  const side = (hero, o) => syncPlan(Object.assign({ hero, level: job.level, sl: job.sl, hp: 1, cards: [], mast: [null, null, null], plan: [] }, o || {}));
-  const cfg = { dist: 8, maxTime: 900, abilities: true, web: true, live: { rules: RULES, seed: 1 } };
+  const side = (hero, o) => syncPlan(Object.assign({ hero, level: job.level, sl: job.sl, hp: 1, cards: [], mast: [null, null, null], plan: [], move: { k: "stay" } }, o || {}));
+  // from where everything it aims at a building gets there, up to 8 m
+  const p = prepare(side(job.hero), { dist: 8, abilities: true, web: true, live: { rules: RULES } }, []);
+  const near = Math.min(8, ...p.forms.filter((f) => p.forms.length < 2).concat(p.items.filter((it) => it.aims)).map((x) => x.reach).filter((x) => x != null));
+  const cfg = { dist: Math.max(near, WALK.GUESS.touch), maxTime: 900, abilities: true, web: true, live: { rules: RULES, seed: 1 } };
   const core = simulate([side(job.hero, { cards: job.cards }), side("core", { level: 1 })], cfg);
   const full = core.maxPool[1];
   // the core's health over the fight, turned into damage dealt; a point per change is plenty
@@ -58,7 +61,7 @@ function fightOf(job) {
 /** The two sides of a job, ready for the simulator. */
 function sidesOf(job, cfg) {
   return [job.a, job.b].map((s) => {
-    const side = syncPlan({ hero: s.hero, level: s.level, sl: s.sl || 1, hp: s.hp, cards: (s.cards || []).slice(), mast: [null, null, null], plan: [], pack: s.pack || 1, ready: s.ready });
+    const side = syncPlan({ hero: s.hero, level: s.level, sl: s.sl || 1, hp: s.hp, cards: (s.cards || []).slice(), mast: [null, null, null], plan: [], move: { k: "stay" }, pack: s.pack || 1, ready: s.ready });
     if (!s.reach) return side;
     // what is aimed at the enemy and doesn't get that far stays out of the fight
     if (s.reach.primary != null) side.reach = { 0: s.reach.primary };

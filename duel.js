@@ -25,12 +25,14 @@ function loadDuel() {
   });
   // a building, a creep or the Titan fights a hero, never another of them
   if (DS.sides.every((s) => unitOf(HERO[s.hero]))) DS.sides[1] = newSide(second);
+  // (until version 3 the distance was fixed and started at 8 m)
+  if (!(DS.v >= 3) && DS.dist === 8) DS.dist = DUEL_DEFAULTS.dist;
   DS.dist = clamp(+DS.dist || 0, 0, 60);
   DS.maxTime = clamp(+DS.maxTime || 120, 20, 300);
   DS.credits = clamp(+DS.credits || 14000, 1000, 24000);
   DS.rules = Object.assign({}, RULES, DS.rules);
   for (const k of Object.keys(RULES)) DS.rules[k] = clamp(isFinite(+DS.rules[k]) ? +DS.rules[k] : RULES[k], 0, k === "react" ? 3 : 100);
-  DS.v = 2;
+  DS.v = 3;
   if (!Array.isArray(DS.filter) || DS.filter.length !== 4) DS.filter = DUEL_DEFAULTS.filter.slice();
 }
 const saveDuel = () => localStorage.setItem("sv_duel", JSON.stringify(DS));
@@ -68,18 +70,24 @@ function formLine(side, f, row) {
 }
 
 /** The primary attack: its forms, how much each is used and how far it reaches. */
-function primaryHtml(side, p) {
+function primaryHtml(side, p, metres) {
   const t = X();
   const row = mainRow(p.hero);
-  const d = fmtNum(DS.dist, 0);
-  if (p.forms.length < 2) return `<p class="pline"><b>${esc(nm(row.name))}</b> <span class="m">· ${formLine(side, p.forms[0], row)}</span></p>`;
+  const d = fmtNum(metres, 1);
+  if (p.forms.length < 2) {
+    const f = p.forms[0];
+    return `<p class="pline"><b>${esc(nm(row.name))}</b> <span class="m">· ${formLine(side, f, row)}${f.reach != null ? ` · ${t.upTo} ${fmtNum(f.reach, 1)} m` : ""}</span>${reaches(f, metres) ? "" : ` <span class="warn">${put(t.outOfReach, { d })}</span>`}</p>`;
+  }
   const [a, b] = p.forms;
-  let html = `<div class="mix"><span><b>${esc(nm(a.name))}</b> <output data-mix="0">${100 - side.mix}%</output></span><input type="range" data-k="mix" min="0" max="100" step="5" value="${side.mix}" style="--p:${side.mix}%" aria-label="${esc(t.mixHint)}"><span><output data-mix="1">${side.mix}%</output> <b>${esc(nm(b.name))}</b></span></div><p class="hint">${t.mixHint}</p>`;
+  let html = `<div class="pickf"><span>${t.pick}</span><div class="seg">${["best", "mix"].map((k) => `<button data-act="pick" data-v="${k}" class="${side.pick === k ? "on" : ""}" aria-pressed="${side.pick === k}">${t.picks[k]}</button>`).join("")}</div></div>`;
+  if (side.pick === "best") html += `<p class="hint">${t.pickHint}</p>`;
+  else html += `<div class="mix"><span><b>${esc(nm(a.name))}</b> <output data-mix="0">${100 - side.mix}%</output></span><input type="range" data-k="mix" min="0" max="100" step="5" value="${side.mix}" style="--p:${side.mix}%" aria-label="${esc(t.mixHint)}"><span><output data-mix="1">${side.mix}%</output> <b>${esc(nm(b.name))}</b></span></div><p class="hint">${t.mixHint}</p>`;
   for (const f of p.forms) {
-    html += `<div class="form${f.inReach ? "" : " far"}"><div><b>${esc(nm(f.name))}</b> <span class="m">· ${formLine(side, f, row)}</span>`;
-    if (f.share) html += `<br><span class="m">${put(t.pellets, { d, p: fmtNum(f.share * 100, 0) })}</span>`;
-    if (!f.inReach) html += ` <span class="warn">${put(t.outOfReach, { d })}</span>`;
-    html += `</div><label class="reach">${t.reach} <input type="number" data-act="reach" data-f="${f.k}" min="0" max="60" step="1" value="${f.reach == null ? "" : fmtPlain(f.reach)}" placeholder="${t.reachAny}"> m</label></div>`;
+    const here = reaches(f, metres);
+    html += `<div class="form${here ? "" : " far"}"><div><b>${esc(nm(f.name))}</b> <span class="m">· ${formLine(side, f, row)}</span>`;
+    if (f.cone && here) html += `<br><span class="m">${put(t.pellets, { d, p: fmtNum(pelletShare(metres) * 100, 0) })}</span>`;
+    if (!here) html += ` <span class="warn">${put(t.outOfReach, { d })}</span>`;
+    html += `</div><label class="reach">${t.from} <input type="number" data-act="from" data-f="${f.k}" min="0" max="60" step="1" value="${fmtPlain(f.from)}" aria-label="${esc(nm(f.name))}: ${t.from}"> ${t.upTo} <input type="number" data-act="reach" data-f="${f.k}" min="0" max="60" step="1" value="${f.reach == null ? "" : fmtPlain(f.reach)}" placeholder="${t.reachAny}" aria-label="${esc(nm(f.name))}: ${t.upTo}"> m</label></div>`;
     if (f.procEvery) {
       const kit = K.heroes[side.hero];
       const tier = kit.masteries.findIndex((pair) => pair.some((o) => o.some((c) => c.c === "add" && c.act.st === "stun" && kit.skills[c.slot].more && kit.skills[c.slot].more.variant)));
@@ -88,8 +96,19 @@ function primaryHtml(side, p) {
       else if (tier >= 0) html += `<p class="hint">${esc(put(t.procNeeds, { m: nm(p.hero.masteries[tier][opt].name), s: fmtNum(f.procEvery, 0) }))}</p>`;
     }
   }
-  if (!p.forms.some((f) => f.inReach && (f.weight > 0 || f.first))) html += `<p class="warn">${put(t.noForm, { d })}</p>`;
+  if (!p.forms.some((f) => reaches(f, metres) && (side.pick === "best" || f.weight > 0 || f.first))) html += `<p class="warn">${put(t.noForm, { d })}</p>`;
   return html;
+}
+
+/** What the fighter does about the distance: the way, the metres, and what that means in words. */
+function moveHtml(side, p) {
+  const t = X();
+  const w = p.want;
+  let html = `<div class="movef"><div class="seg">${MOVES.map((k) => `<button data-act="move" data-v="${k}" class="${side.move.k === k ? "on" : ""}" aria-pressed="${side.move.k === k}">${t.moves[k]}</button>`).join("")}</div>`;
+  if (side.move.k !== "stay") html += `<label class="reach">${t.moveAt[side.move.k]} <input type="number" data-act="moveAt" min="0" max="60" step="1" value="${side.move.at == null ? "" : fmtPlain(side.move.at)}" placeholder="${fmtPlain(Math.round(w.at * 10) / 10)}"> m</label>`;
+  html += `</div><p class="hint">${esc(put(t.moveSays[w.k], { d: fmtNum(w.at ?? 0, 1) }))}`;
+  if (w.k !== "stay" && p.speed) html += ` ${esc(put(t.moveSpeed, { v: fmtNum(p.speed[0], 1) }))}`;
+  return html + "</p>";
 }
 
 /** Will this condition never hold, because nobody uses what it waits for? */
@@ -183,7 +202,8 @@ function fighterHtml(i) {
   html += slider("level", t.level, 1, D.maxLevel, side.level) + slider("sl", t.skill, 1, 5, side.sl) + slider("hp", t.hp0, 1, 100, side.hp, "%");
   html += `<h3>${t.aim}</h3>${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`;
   html += `<div class="cardsh">${t.cards}</div><div class="cards"></div>`;
-  html += `<h3>${t.primary}</h3>${primaryHtml(side, ready[i])}`;
+  html += `<h3>${t.primary}</h3>${primaryHtml(side, ready[i], WALK.settle(ready[0], ready[1], DS.dist))}`;
+  html += `<h3>${t.move}</h3>${moveHtml(side, ready[i])}`;
   // masteries
   html += `<h3>${t.masteries}</h3>`;
   (hero.masteries || []).forEach((pair, tier) => {
@@ -392,8 +412,30 @@ function drawFighter(i) {
       run();
     };
     // the numbers on the cards of this panel follow the levels: redraw it when the slider is let go
-    r.onchange = () => drawFighter(i);
+    r.onchange = () => {
+      drawFighter(i);
+      // (where the fight happens depends on both)
+      drawFighter(1 - i);
+    };
   });
+  const own = (act) => [...el.querySelectorAll(`[data-act="${act}"]`)].filter((x) => !x.closest(".scard"));
+  own("pick").forEach((b) => (b.onclick = () => {
+    side.pick = b.dataset.v;
+    refresh();
+  }));
+  own("move").forEach((b) => (b.onclick = () => {
+    // a distance chosen for one way of moving means something else in another
+    if (side.move.k !== b.dataset.v) side.move = { k: b.dataset.v, at: null };
+    refresh();
+  }));
+  own("moveAt").forEach((x) => (x.onchange = () => {
+    side.move.at = x.value.trim() === "" ? null : clamp(+x.value || 0, 0, 60);
+    refresh();
+  }));
+  own("from").forEach((x) => (x.onchange = () => {
+    side.from[x.dataset.f] = clamp(+x.value || 0, 0, 60);
+    refresh();
+  }));
   el.querySelectorAll(".scard").forEach((rowEl) => {
     const idx = +rowEl.dataset.i;
     const p = side.plan[idx];
@@ -483,7 +525,7 @@ function drawFighter(i) {
 function rulesHtml() {
   const t = X();
   const f = (k, label, unit, max, step) => `<label class="rule"><span>${label}</span><span class="cnum"><input type="number" data-rule="${k}" min="0" max="${max}" step="${step}" value="${DS.rules[k]}"> ${unit}</span></label>`;
-  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${t.rulesHint}</p><div class="rgrid">${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}</div></details>`;
+  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${t.rulesHint}</p><div class="rgrid">${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}${f("back", t.rBack, "%", 100, 5)}</div></details>`;
 }
 
 function drawSettings() {
@@ -556,8 +598,32 @@ function drawScore() {
   const pc = (k) => fmtNum((f.wins[k] / f.count) * 100, 0) + "%";
   const bar = [[f.wins[0], SIDE_HEX[0]], [f.none, "#4a5376"], [f.wins[1], SIDE_HEX[1]]].map(([n, c]) => (n ? `<i style="flex:${n};--c:${c}"></i>` : "")).join("");
   $("score").innerHTML = `${tile(HERO[DS.sides[0].hero])}<b style="color:${SIDE_HEX[0]}">${pc(0)}</b><span class="sbar">${bar}</span><b style="color:${SIDE_HEX[1]}">${pc(1)}</b>${tile(HERO[DS.sides[1].hero])}`;
+  drawIdle(names);
   $("score").setAttribute("aria-label", `${names[0]} ${pc(0)}, ${names[1]} ${pc(1)}`);
 }
+/** Says so when a fighter never gets to attack, with the way out. */
+function drawIdle(names) {
+  const t = X();
+  const el = $("idle");
+  const ready = DS.sides.map((s) => prepare(specOf(s), LIVE(), []));
+  const d = WALK.settle(ready[0], ready[1], DS.dist);
+  el.innerHTML = DS.sides
+    .map((s, i) => {
+      if (!FIGHTS.idle[i] || unitOf(HERO[s.hero])) return "";
+      const p = ready[i];
+      const any = p.forms.some((f) => reaches(f, d) && (s.pick === "best" || f.weight > 0 || f.first)) || p.items.some((it) => (it.aims || it.shots) && reaches(it, d));
+      return `<p><span>${esc(put(any ? t.idleLate : t.idle, { name: names[i], d: fmtNum(d, 1) }))}</span>${any ? "" : `<button class="small" data-i="${i}">${t.idleFix}</button>`}</p>`;
+    })
+    .join("");
+  el.querySelectorAll("button").forEach(
+    (b) =>
+      (b.onclick = () => {
+        DS.sides[+b.dataset.i].move = { k: "in", at: null };
+        refresh();
+      })
+  );
+}
+
 function showFight(seed) {
   SEED = seed;
   REP = FIGHTS.show(seed);
@@ -624,6 +690,26 @@ function lanesHtml(r, side, names) {
   return `<div class="lane"><div class="lname" style="color:${SIDE_HEX[side]}">${esc(put(t.lanes, { name: names[side] }))}</div><div class="ltrack" style="height:${Math.max(rows.length, 1) * 19 + 1}px">${html}</div></div>`;
 }
 
+/** The distance between the two over the fight, on the chart's clock. Nothing when it never changes. */
+function gapHtml(r) {
+  const t = X();
+  const list = r.gap;
+  const top = Math.max(...list.map((p) => p[1]));
+  if (list.every((p) => Math.abs(p[1] - list[0][1]) < 0.05)) return "";
+  const end = Math.max(r.time, 1);
+  const y = (v) => 6 + (1 - v / top) * 36;
+  const label = ([, v], side) => `<em class="${side}" style="top:${clamp(y(v) - 8, 0, 32)}px">${fmtNum(v, v < 10 ? 1 : 0)} m</em>`;
+  return `<div class="lane"><div class="lname">${t.gapT}</div><div class="ltrack gapl"><svg viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><polyline points="${list.map((p) => `${((p[0] / end) * 1000).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}"/></svg>${label(list[0], "l")}${label(list[list.length - 1], "r")}</div></div>`;
+}
+/** The distance at second t of the fight shown. */
+function gapAt(list, t) {
+  const k = list.findIndex((p) => p[0] > t);
+  if (k < 0) return list[list.length - 1][1];
+  if (!k) return list[0][1];
+  const [a, b] = [list[k - 1], list[k]];
+  return a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]);
+}
+
 let CHART = null;
 
 function drawResult() {
@@ -643,7 +729,7 @@ function drawResult() {
       <div class="kpi"><span>${t.healed}</span><b style="color:#50dc8c">${fmtInt(healed)}</b></div>
       <div class="kpi"><span>${t.left}</span><b style="color:${left > 0.5 ? "#50dc8c" : "#f05078"}">${fmtInt(left)}</b><small>${put(t.of, { n: fmtInt(r.maxPool[i]) })}</small></div></div>`;
   }
-  html += `</div><div class="chart" id="chart"></div><p class="hint">${put(t.chartNote, { low: fmtNum(R.lowHp * 100, 0) })}</p><div class="lanes">${lanesHtml(r, 0, names)}${lanesHtml(r, 1, names)}</div>`;
+  html += `</div><div class="chart" id="chart"></div><p class="hint">${put(t.chartNote, { low: fmtNum(R.lowHp * 100, 0) })}</p><div class="lanes">${gapHtml(r)}${lanesHtml(r, 0, names)}${lanesHtml(r, 1, names)}</div>`;
   $("result").innerHTML = html;
   if ($("another")) $("another").onclick = () => showFight((SEED % FIGHTS.count) + 1);
   if ($("typical")) $("typical").onclick = () => showFight(FIGHTS.typical);
@@ -889,7 +975,7 @@ function duelTip(e, sheet) {
     if (px >= CHART.x0 && px <= CHART.x1) {
       const at = ((px - CHART.x0) / (CHART.x1 - CHART.x0)) * CHART.end;
       const names = sideNames();
-      html = `<b>${fmtNum(at, 1)} s</b>` + [0, 1].map((i) => `<br><span style="color:${SIDE_HEX[i]}">${esc(names[i])}</span>: ${fmtInt(seriesAt(REP.series[i], at))}`).join("");
+      html = `<b>${fmtNum(at, 1)} s</b>` + [0, 1].map((i) => `<br><span style="color:${SIDE_HEX[i]}">${esc(names[i])}</span>: ${fmtInt(seriesAt(REP.series[i], at))}`).join("") + `<br>${X().gapT}: ${fmtNum(gapAt(REP.gap, at), 1)} m`;
       if (cross) {
         cross.setAttribute("x1", px);
         cross.setAttribute("x2", px);

@@ -401,7 +401,9 @@ async function duelPicture(o) {
   const paint = (p) => {
     const g = p.g;
     p.brand(M, 56, x.brand);
-    const facts = [`${fmtNum(DS.dist, 0)} m`, DS.abil ? null : t.noAbil, FIGHTS.count > 1 ? say(t.fights, { n: FIGHTS.count }) : null].filter(Boolean).join("  ·  ");
+    // (where it starts, and where the fight on the picture ends up)
+    const last = r.gap[r.gap.length - 1][1];
+    const facts = [`${fmtNum(DS.dist, 0)} m${Math.abs(last - DS.dist) < 0.5 ? "" : ` → ${fmtNum(last, last < 10 ? 1 : 0)} m`}`, DS.abil ? null : t.noAbil, FIGHTS.count > 1 ? say(t.fights, { n: FIGHTS.count }) : null].filter(Boolean).join("  ·  ");
     p.text(facts, W - M, 55, { size: 17, color: INK.muted, align: "right" });
     let y = 92;
     if (o.title) {
