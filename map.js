@@ -59,11 +59,11 @@ const MTEXT = {
     },
     about: {
       core: "O objetivo da partida: destruir o core inimigo dá a vitória. Não ataca.",
-      torre: "Protege a rota. Abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, 2.400 de dano por ataque, um por segundo. Deixe os creeps da onda entrarem primeiro: a torre mira neles e não em você.",
+      torre: "Protege a rota. Abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, 2.400 de dano por ataque, um por segundo. Deixe os creeps da onda entrarem primeiro: a torre mira neles e não em você. Quando a vida dela chega a 75% e a 25%, entra em fúria por 6 segundos: gira, alcança bem mais longe e, a cada 2 segundos, solta 3 projéteis em cada alvo ao alcance. Eles explodem numa área grande, mas são lentos: dá para desviar.",
       tita: "Fica no meio da arena. Quem o derrota pode controlá-lo: o Titã mata heróis e creeps com um golpe e causa dano enorme em torres.",
       visao: "Dá visão da região em volta para o time que a controla.",
       artefato: "Guardado por creeps. Derrotar os guardas dá ao time um bônus que sobe de nível: velocidade e ataque, tempo de volta menor ou escudo e regeneração.",
-      portal: "Pode ser capturado. Leva da base para a rota.",
+      portal: "Só funciona para o time que o capturou: leva da base até ele.",
       rito: "Evento que acontece de tempos em tempos na partida: dois portais se abrem no meio do mapa. O time que derrotar mais creeps especiais do rito e coletar mais moedas douradas ganha, por um tempo, um bônus de ataque e defesa nos seus creeps.",
       cura: "Recupera a vida de quem fica perto.",
       jumppad: "Lança o herói longe, para atravessar o mapa mais rápido.",
@@ -130,11 +130,11 @@ const MTEXT = {
     },
     about: {
       core: "The goal of the match: destroying the enemy core wins it. It doesn't attack.",
-      torre: "Guards the lane. It opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, 2,400 damage per attack, one a second. Let the creep wave walk in first: the tower aims at them and not at you.",
+      torre: "Guards the lane. It opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, 2,400 damage per attack, one a second. Let the creep wave walk in first: the tower aims at them and not at you. When its health comes down to 75% and to 25%, it goes into a fury for 6 seconds: it spins, reaches much further and, every 2 seconds, throws 3 projectiles at each target in range. They blow up over a wide area, but they are slow: you can dodge them.",
       tita: "Stands in the middle of the arena. Whoever defeats it can control it: the Titan kills heroes and creeps in one hit and deals huge damage to towers.",
       visao: "Gives the team that holds it sight of the area around it.",
       artefato: "Guarded by creeps. Defeating the guards gives the team a bonus that levels up: speed and attack, shorter respawn, or shield and regeneration.",
-      portal: "Can be captured. Takes you from the base to the lane.",
+      portal: "Only works for the team that captured it: it takes them from the base to it.",
       rito: "An event that happens every so often in the match: two portals open in the middle of the map. The team that defeats more of the rite's special creeps and collects more golden coins gets, for a while, an attack and defense bonus on its creeps.",
       cura: "Restores the health of whoever stays near it.",
       jumppad: "Throws the hero far, to cross the map faster.",
@@ -167,10 +167,12 @@ const ARTS = ["green", "purple", "orange"];
 /** The colour of each artifact, for the edge of its crystal. */
 const ART_HEX = { green: "#45e06a", purple: "#b46bff", orange: "#ff8a1f" };
 
+/** What a team captures: nobody's until then, and in its team's colour after. */
+const CAUGHT = ["visao", "portal"];
 /** A mark's sign: its shape filled with its colour, ringed in the team's colour (an artifact is a yellow crystal edged in its own colour). */
 function shapeSvg(type, team, size, art) {
-  const k = KINDS_MAP[type];
   const ring = TEAM_HEX[team] || TEAM_HEX.neutro;
+  const k = CAUGHT.includes(type) && (team === "azul" || team === "vermelho") ? { ...KINDS_MAP[type], color: ring } : KINDS_MAP[type];
   const s = size || 24;
   const body = {
     circle: `<circle cx="12" cy="12" r="9.6" fill="color-mix(in srgb, ${k.color} 34%, #0b0f1a)" stroke="${ring}" stroke-width="2.4"/>`,
@@ -232,6 +234,8 @@ const DEFAULT_MARKS = [
   { id: "j8", type: "jumppad", team: "neutro", x: 0.9806, y: 0.1501 },
   { id: "j9", type: "jumppad", team: "neutro", x: 0.7742, y: 0.6481 },
   { id: "j10", type: "jumppad", team: "neutro", x: 0.2214, y: 0.354 },
+  { id: "p1", type: "portal", team: "neutro", x: 0.6869, y: 0.648 },
+  { id: "p2", type: "portal", team: "neutro", x: 0.3293, y: 0.3505 },
 ];
 
 // own = the person changed the marks: theirs are kept; otherwise the page's (which may get better) are shown
@@ -257,9 +261,11 @@ function loadMap() {
   TR.own = ownTerrain(saved && saved.terrain);
   TR.up = cleanUp(saved && saved.up);
   TR.show = !(saved && saved.landOff);
+  TZ.own = cleanZones(saved && saved.zones);
+  TZ.show = !(saved && saved.zonesOff);
   if (saved && Array.isArray(saved.hide)) M.hide = saved.hide.filter((k) => KINDS_MAP[k]);
 }
-const saveMap = () => localStorage.setItem("sv_map", JSON.stringify(Object.assign({ hide: M.hide }, M.own ? { own: true, marks: M.marks } : {}, Object.keys(RT.own).length ? { routes: RT.own } : {}, TR.own ? { terrain: TR.own } : {}, Object.keys(TR.up).length ? { up: TR.up } : {}, TR.show ? {} : { landOff: true })));
+const saveMap = () => localStorage.setItem("sv_map", JSON.stringify(Object.assign({ hide: M.hide }, M.own ? { own: true, marks: M.marks } : {}, Object.keys(RT.own).length ? { routes: RT.own } : {}, TR.own ? { terrain: TR.own } : {}, Object.keys(TR.up).length ? { up: TR.up } : {}, TR.show ? {} : { landOff: true }, TZ.own ? { zones: TZ.own } : {}, TZ.show ? {} : { zonesOff: true })));
 /** The marks were changed here: from now on they are the person's own. */
 function changed() {
   M.own = true;
@@ -297,6 +303,7 @@ function drawMarks() {
   $("min").classList.toggle("editing", M.edit);
   drawRoutes();
   drawLand();
+  drawZones();
   drawPlan();
   drawWaves();
   drawRange();
@@ -310,7 +317,7 @@ function drawBar() {
   // what to show: one switch per kind of mark
   html += `<div class="mrow mkinds"><span class="m">${t.show}:</span>${Object.keys(KINDS_MAP)
     .map((k) => `<button class="kbtn${M.hide.includes(k) ? "" : " on"}" data-m="hide" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${!M.hide.includes(k)}">${esc(t.types[k])}</button>`)
-    .join("")}${terrainNow().length ? `<button class="kbtn${TR.show ? " on" : ""}" data-t2="show" style="--c:#e2e05a" aria-pressed="${TR.show}">${t.trTitle}</button>` : ""}</div>`;
+    .join("")}${terrainNow().length ? `<button class="kbtn${TR.show ? " on" : ""}" data-t2="show" style="--c:#e2e05a" aria-pressed="${TR.show}">${t.trTitle}</button>` : ""}${M.hide.includes("torre") || RG.on ? "" : `<button class="kbtn${TZ.show ? " on" : ""}" data-zshow style="--c:#e3e6ef" aria-pressed="${TZ.show}">${t.zShow}</button>`}</div>`;
   if (M.edit) {
     html += `<div class="mrow mkinds"><span class="m">${t.place}:</span>${Object.keys(KINDS_MAP)
       .map((k) => `<button class="kbtn${M.kind === k && !RT.lane && !TR.tool ? " on" : ""}" data-m="kind" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${M.kind === k && !RT.lane && !TR.tool}">${shapeSvg(k, "neutro", 18)}${esc(t.types[k])}</button>`)
@@ -342,11 +349,13 @@ function drawSide() {
     html += `<label class="mfield"><span>${t.team}</span><select data-f="team">${Object.keys(TEAM_HEX).map((x) => `<option value="${x}"${x === m.team ? " selected" : ""}>${t.teams[x]}</option>`).join("")}</select></label>`;
     if (m.type === "artefato") html += `<label class="mfield"><span>${t.whichArt}</span><select data-f="art"><option value="">${t.artUnknown}</option>${ARTS.map((a) => `<option value="${a}"${m.art === a ? " selected" : ""}>${t.artNames[a]}${CARD[a] ? " · " + esc(CARD[a].text[S.lang][0]) : ""}</option>`).join("")}</select></label>`;
     html += `<label class="mfield"><span>${t.name}</span><input data-f="label" maxlength="40" value="${esc(m.label)}"></label>`;
+    if (m.type === "torre") html += zoneFields();
     html += `<button class="small danger" data-m="del">${t.remove}</button>`;
   } else {
     html += `<p>${esc(t.about[m.type])}</p><a class="small" href="#g-${m.type}">${t.seeGuide} ↓</a>`;
   }
   $("mside").innerHTML = html;
+  wireZoneFields();
   $("mside").querySelectorAll("[data-f]").forEach(
     (el) =>
       (el.onchange = () => {
@@ -427,12 +436,13 @@ function wireMap() {
       // (the marks stay where they are: the tap goes on to show the balloon)
       M.sel = M.sel === d.id && M.edit ? null : d.id;
       $("mlayer").querySelectorAll(".mk").forEach((el) => el.classList.toggle("on", el.dataset.id === M.sel));
+      drawZones();
       if (PL.on) openMenu({ m: d.id });
       else if (d.touch && !M.edit) showTip(markTip(M.marks.find((m) => m.id === d.id)), e, true);
       return void drawSide();
     } else if (M.edit) {
       const [x, y] = spot(e);
-      const m = { id: newId(), type: M.kind, team: ["core", "torre", "portal", "visao"].includes(M.kind) ? M.team : M.kind === "tita" ? "neutro" : M.team, x, y, label: "" };
+      const m = { id: newId(), type: M.kind, team: CAUGHT.includes(M.kind) || M.kind === "tita" ? "neutro" : M.team, x, y, label: "" };
       M.marks.push(m);
       M.sel = m.id;
       changed();

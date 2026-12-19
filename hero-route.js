@@ -59,7 +59,7 @@ const HTEXT = {
     hCapP: "Segundos para capturar o portal",
     hHeal: "Segundos para encher a vida na fonte",
     hGuard: "Nível dos guardas do artefato (1 a 3)",
-    hNote: "Cada luta é a do simulador de duelo: nível, habilidades e cartas do time, artefatos já coletados e a vida que sobrou. O herói anda na velocidade dele, com cartas e artefato de velocidade. Ele para e luta com os creeps inimigos que chegam perto, e as torres inimigas atiram nele quando não há creeps na zona. Grupos de creeps lutam juntos; dano em área ainda conta em um de cada vez. A vida não volta sozinha entre as lutas, e uma habilidade usada numa luta ainda pode estar recarregando na seguinte. Quem cai volta à base e a rota dele acaba. Saltos, subidas e o atalho entre os portais do time contam no caminho.",
+    hNote: "Cada luta é a do simulador de duelo: nível, habilidades e cartas do time, artefatos já coletados e a vida que sobrou. O herói anda na velocidade dele, com cartas e artefato de velocidade. Ele para e luta com os creeps inimigos que chegam perto, e as torres inimigas atiram nele quando não há creeps na zona. Grupos de creeps lutam juntos; dano em área ainda conta em um de cada vez. A vida não volta sozinha entre as lutas, e uma habilidade usada numa luta ainda pode estar recarregando na seguinte. Quem cai volta à base e a rota dele acaba. Saltos, subidas e o atalho entre os portais do time contam no caminho. Ele dá a volta na zona das torres inimigas de pé quando há por onde; para passar por dentro, coloque um ponto da rota ali.",
   },
   en: {
     toolRoute: "Route",
@@ -115,7 +115,7 @@ const HTEXT = {
     hCapP: "Seconds to capture the portal",
     hHeal: "Seconds to fill the health at the fountain",
     hGuard: "Level of the artifact's guards (1 to 3)",
-    hNote: "Every fight is the duel simulator's: the team's level, abilities and cards, the artifacts collected so far and the health that is left. The hero walks at its own speed, with the speed cards and artifact. It stops to fight enemy creeps that come close, and enemy towers shoot it when there are no creeps in their zone. Groups of creeps fight together; area damage still counts on one at a time. Health doesn't come back by itself between fights, and an ability used in one fight may still be recharging in the next. Whoever falls goes back to the base and its route ends. Jumps, climbs and the shortcut between the team's portals count on the way.",
+    hNote: "Every fight is the duel simulator's: the team's level, abilities and cards, the artifacts collected so far and the health that is left. The hero walks at its own speed, with the speed cards and artifact. It stops to fight enemy creeps that come close, and enemy towers shoot it when there are no creeps in their zone. Groups of creeps fight together; area damage still counts on one at a time. Health doesn't come back by itself between fights, and an ability used in one fight may still be recharging in the next. Whoever falls goes back to the base and its route ends. Jumps, climbs and the shortcut between the team's portals count on the way. It goes around the zone of the enemy towers still standing when there is a way; to walk through one, put a point of the route inside it.",
   },
 };
 Object.assign(WTEXT.pt, HTEXT.pt);
@@ -361,8 +361,8 @@ function isAt(w, h, p, stop, blind) {
 /** The way a hero is on to a place, looked for again when the place moves or a portal opens. */
 function onWay(w, h, p) {
   const links = portalsOf(h.team, Object.values(w.marks).map((m) => ({ type: m.type, team: m.taken ?? m.team, p: m.p })), (w.structures.find((s) => !s.tower && s.team === h.team) || {}).p);
-  // (a tower still standing shoots whoever lands in its zone: those jumps are left alone)
-  const shun = w.structures.filter((s) => s.tower && s.team !== h.team && s.hp > 0).map((s) => ({ p: s.p, r: WAVE.zone }));
+  // (the zones of the towers still standing: it goes around them when it can)
+  const shun = w.structures.filter((s) => s.tower && s.team !== h.team && s.hp > 0).map((s) => ({ p: s.p, r: zonesNow().calm }));
   const n = links.length * 100 + shun.length;
   const x = h.way;
   const off = x ? apart(x.to, p) : 0;
@@ -521,7 +521,7 @@ function waitSpot(w, h, st) {
   const up = w.structures.filter((x) => x.tower && x.team !== h.team && x.hp > 0);
   for (let s = on.s; s > 0 && s < lane.len; s += h.team ? 2 : -2) {
     const p = alongLane(lane, s).slice(0, 2);
-    if (up.every((x) => apart(x.p, p) >= WAVE.zone + ROUTE.edge)) return p;
+    if (up.every((x) => apart(x.p, p) >= zoneNow(w, x) + ROUTE.edge)) return p;
   }
   return alongLane(lane, h.team ? lane.len : 0).slice(0, 2);
 }
@@ -529,13 +529,15 @@ function waitSpot(w, h, st) {
  *  the hero can take a few shots; with less than the way out needs (or the way in and out, from outside), it is. */
 function exposed(w, h, s, st) {
   if (!st.tower || s.w === false || !st.on.some((x) => w.cfg.who[LANES[x.lane]][h.team])) return false;
+  // (nobody stays close to a tower in a fury)
+  if (furious(w, st)) return true;
   // (it doesn't let go of a hero it aims at until they leave)
   const r = siegeNow(w, h);
   if (!r || st.aim === h) return true;
-  const busy = w.creeps.filter((c) => c.team === h.team && c.hp > 0 && c.p && apart(c.p, st.p) <= WAVE.zone).reduce((a, c) => a + Math.ceil(c.hp / st.damage), 0);
+  const busy = w.creeps.filter((c) => c.team === h.team && c.hp > 0 && c.p && apart(c.p, st.p) <= zoneNow(w, st)).reduce((a, c) => a + Math.ceil(c.hp / st.damage), 0);
   if (!busy) return true;
   const spare = Math.max(Math.floor(h.hp * (r.shots || 1)) - 2, 0);
-  const out = WAVE.zone + ROUTE.edge,
+  const out = zoneNow(w, st) + ROUTE.edge,
     near = liked(h.key, h.sl),
     d = apart(h.p, st.p);
   const way = d >= out - 0.1 ? (out - near) * 1.5 : out - d;
@@ -547,7 +549,7 @@ function backsOff(w, h, dt) {
   const st = s && s.k === "tower" && w.structures.find((x) => x.mark === s.m);
   if (!st || st.hp <= 0 || st.team === h.team || (h.busy && h.busy.kind !== "creeps")) return false;
   const d = apart(h.p, st.p),
-    out = WAVE.zone + ROUTE.edge;
+    out = zoneNow(w, st) + ROUTE.edge;
   if (d >= out - 0.05 || !exposed(w, h, s, st)) return false;
   if (h.busy) endFight(h.busy);
   // straight out, or the way home when something is in the way
@@ -681,7 +683,7 @@ function routeWay(id) {
   const up = climbOf(h.hero, PL.teams[team].sl);
   const out = { pts: [stepNow().pos[id]], len: 0, time: 0, climbs: 0, bad: [], v, up };
   let a = at(out.pts[0]);
-  let shun = marks.filter((m) => m.type === "torre" && m.team === 1 - team).map((m) => ({ id: m.id, p: m.p, r: WAVE.zone }));
+  let shun = marks.filter((m) => m.type === "torre" && m.team === 1 - team).map((m) => ({ id: m.id, p: m.p, r: zonesNow().calm }));
   list.forEach((s, i) => {
     const p = stopAt(s);
     if (!p) return;
@@ -756,7 +758,15 @@ function drawHeroRun() {
     const m = w && w.marks[mk.dataset.id];
     mk.classList.toggle("guarded", !!m && m.type === "artefato" && m.hp > 1e-4);
     mk.classList.toggle("gone", !!m && (m.type === "artefato" || m.type === "tita") && m.taken != null);
-    mk.style.outline = m && m.taken != null && (m.type === "visao" || m.type === "portal") ? `3px solid ${SIDE_HEX_MAP(m.taken)}` : "";
+    // (what a team captures takes its colour)
+    const at = M.marks.find((x) => x.id === mk.dataset.id);
+    if (!at || !CAUGHT.includes(at.type)) continue;
+    const team = m && m.taken != null ? TEAM_KEYS[m.taken] : at.team;
+    if ((mk.dataset.now || at.team) !== team) {
+      mk.innerHTML = shapeSvg(at.type, team, 26);
+      mk.style.setProperty("--tm", TEAM_HEX[team]);
+      mk.dataset.now = team;
+    }
   }
   if (!w) return void (el.innerHTML = "");
   const { w: WM, h: HM } = rScale();

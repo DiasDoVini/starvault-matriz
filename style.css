@@ -1039,6 +1039,7 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
 .wlayer { z-index: 2; }
 .wshots { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .wshots line { stroke-width: 1.5; stroke-linecap: round; opacity: 0.75; }
+.wshots .blast { fill: none; stroke-width: 1.4; opacity: 0.65; }
 .wshots line.big { stroke-width: 4.5; opacity: 1; }
 .cr { display: inline-block; position: absolute; transform: translate(-50%, -50%); width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1px solid #0b0f1a; background: linear-gradient(to bottom, #2a3146 var(--h, 0%), var(--tm, #c9d3ff) var(--h, 0%)); box-shadow: 0 0 3px #000; }
 .cr.alpha { width: 14px; height: 14px; border: 2px solid #ffd23f; }
@@ -1062,6 +1063,14 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
 .trlayer { position: absolute; inset: 0; pointer-events: none; }
 .trlayer:not(.edit) { opacity: 0.55; }
 .land-area { fill: color-mix(in srgb, var(--c) 22%, transparent); stroke: var(--c); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.zlayer { position: absolute; inset: 0; pointer-events: none; }
+.zone { fill: color-mix(in srgb, var(--tm) 7%, transparent); stroke: color-mix(in srgb, var(--tm) 60%, transparent); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.zone.far { fill: none; stroke: var(--tm); stroke-width: 2; stroke-dasharray: 9 7; }
+.zone.mad { fill: color-mix(in srgb, var(--tm) 16%, transparent); stroke: var(--tm); stroke-width: 3.5; stroke-dasharray: 26 14; animation: zspin 0.5s linear infinite; }
+@keyframes zspin { to { stroke-dashoffset: -40; } }
+@media (prefers-reduced-motion: reduce) { .zone.mad { animation: none; } }
+.zpt { pointer-events: auto; touch-action: none; width: 15px; height: 15px; }
+.zpt b { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding: 2px 5px; font: 700 11px/1.2 var(--sans, inherit); font-style: normal; color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
 .land-wall, .land-climb, .land-jump, .land-draft, .land-hit { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .land-wall { stroke-width: 4; }
 .land-climb { stroke-width: 7; stroke-dasharray: 2 8; stroke-linecap: butt; }

@@ -11,6 +11,7 @@ const LAND = {
   rise: 10, // m/s of a climb
   portal: 18, // m around the core from which a hero takes one of the team's portals
   through: 3, // s to go through it
+  shot: 8, // times longer a metre under an enemy tower counts: a way around is taken when there is one
   see: 2, // m something must be higher than both to hide one from the other
 };
 // What each hero climbs alone: metres (estimates), the ability that does it (none = its own jump, always ready), and
@@ -171,14 +172,37 @@ function heapOf() {
   };
 }
 
+/** The squares within some zones [{p, r}], remembered: the same towers stand for long. */
+function zonesOf(g, zones) {
+  const key = JSON.stringify(zones.map((z) => [z.p, z.r]));
+  if (g.zones && g.zones.key === key) return g.zones.Z;
+  const Z = new Uint8Array(g.n * g.m);
+  for (const z of zones) {
+    const r = Math.ceil(z.r / g.c);
+    const [x, y] = z.p.map((v) => Math.floor(v / g.c));
+    for (let j = Math.max(y - r, 0); j <= Math.min(y + r, g.m - 1); j++) for (let i = Math.max(x - r, 0); i <= Math.min(x + r, g.n - 1); i++) if (Math.hypot((i + 0.5) * g.c - z.p[0], (j + 0.5) * g.c - z.p[1]) <= z.r) Z[j * g.n + i] = 1;
+  }
+  g.zones = { key, Z };
+  return Z;
+}
+/** The metres of a straight walk, those under a tower counted as many more. */
+function toll(g, Z, a, b) {
+  const d = apart(a, b);
+  if (!Z) return d;
+  const l = lineCells(g, a, b);
+  return d * (1 + ((LAND.shot - 1) * l.filter((q) => Z[q]).length) / l.length);
+}
+
 /** The quickest way from a to b: {pts:[{p, up? (metres climbed), t? (seconds of a jump or portal)}], time, climbs, len, whole}.
  *  `who` = {v (m/s), up (climbOf), ready (s until the climb's ability is back), links (portals), shun ([{p, r}]: zones it
- *  doesn't jump into, those of the enemy towers still standing)}. When b can't be reached,
+ *  goes around when it can and never jumps into, those of the enemy towers still standing)}. When b can't be reached,
  *  `whole` is false and the way goes to the closest place that can. */
 function findWay(g, a, b, who) {
   const links = (g ? g.links : []).filter((l) => !(who.shun || []).some((z) => apart(l.b, z.p) <= z.r)).concat(who.links || []);
+  // the squares under those towers
+  const Z = g && (who.shun || []).length ? zonesOf(g, who.shun) : null;
   const straight = { pts: [{ p: a.slice() }, { p: b.slice() }], time: apart(a, b) / who.v, len: apart(a, b), climbs: 0, whole: true };
-  if (!g || (clearWalk(g, a, b) && links.every((l) => Math.max(apart(a, l.a) - l.r, 0) / who.v + l.t >= straight.time))) return straight;
+  if (!g || (clearWalk(g, a, b) && !(Z && lineCells(g, a, b).some((q) => Z[q])) && links.every((l) => Math.max(apart(a, l.a) - l.r, 0) / who.v + l.t >= straight.time))) return straight;
   const { n, m, H } = g;
   const from = cellAt(g, a),
     to = cellAt(g, b);
@@ -200,7 +224,8 @@ function findWay(g, a, b, who) {
   const jumpTo = (p, k) => Math.max(apart(p, links[k].a) - links[k].r - 2 * g.c, 0) / who.v;
   for (let i = 0; i < links.length; i++) links.forEach((l, k) => links.forEach((x, j) => (rest[k] = Math.min(rest[k], l.t + jumpTo(l.b, j) + rest[j]))));
   const least = (p) => links.reduce((a, l, k) => Math.min(a, jumpTo(p, k) + rest[k]), apart(p, goal) / who.v);
-  const guess = (q) => least(cellMid(g, q));
+  const far = new Float64Array(n * m).fill(-1);
+  const guess = (q) => (far[q] < 0 ? (far[q] = least(cellMid(g, q))) : far[q]);
   const heap = heapOf();
   const go = (q, o, t, r, k) => {
     if (t >= T[o] - 1e-9) return;
@@ -227,7 +252,9 @@ function findWay(g, a, b, who) {
         if ((!dx && !dy) || x + dx < 0 || x + dx >= n || y + dy < 0 || y + dy >= m) continue;
         const o = (y + dy) * n + x + dx;
         if (done[o] || H[o] === Infinity) continue;
-        const walk = (g.c * Math.hypot(dx, dy)) / who.v;
+        const walk = ((g.c * Math.hypot(dx, dy)) / who.v) * (Z && Z[o] ? LAND.shot : 1);
+        // (it is got to sooner some other way)
+        if (T[q] + walk >= T[o] - 1e-9) continue;
         const up = H[o] - H[q];
         if (stepOk(g, q, o)) go(q, o, T[q] + walk, ready[q], 0);
         else if ((!dx || !dy) && up > LAND.step && up <= who.up.h) {
@@ -253,7 +280,12 @@ function findWay(g, a, b, who) {
       pts.push({ p: pos(j).slice(), up: H[cells[j]] - H[cells[i]] });
     } else if (k) pts.push({ p: pos(j).slice(), t: links[k - 2].t, portal: !!links[k - 2].portal });
     else {
-      for (let x = i + 2; x < cells.length && !how[cells[x]]; x++) if (clearWalk(g, pos(i), pos(x))) j = x;
+      // (and no shortcut under a tower the squares went around)
+      let cost = toll(g, Z, pos(i), pos(j));
+      for (let x = i + 2; x < cells.length && !how[cells[x]]; x++) {
+        cost += toll(g, Z, pos(x - 1), pos(x));
+        if (clearWalk(g, pos(i), pos(x)) && (!Z || toll(g, Z, pos(i), pos(x)) <= cost + g.c)) j = x;
+      }
       pts.push({ p: pos(j).slice() });
     }
     if (k < 2) len += apart(pos(i), pos(j));
@@ -283,9 +315,9 @@ const flatLand = (size) => gridOf([], size, "flat");
 /** The quickest way on the map of now, remembered: the board asks for the same ones over and over. */
 function wayOf(size, a, b, who) {
   const g = landNow(size);
-  if (!g && !(who.links || []).length) return findWay(null, a, b, who);
+  if (!g && !(who.links || []).length && !(who.shun || []).length) return findWay(null, a, b, who);
   const round = (p) => p.map((v) => +v.toFixed(1));
-  const key = JSON.stringify([g ? g.key : 0, round(a), round(b), +who.v.toFixed(2), who.up.h, who.up.cd, Math.round(who.ready || 0), who.links || 0, g && who.shun ? who.shun.map((z) => round(z.p)) : 0]);
+  const key = JSON.stringify([g ? g.key : 0, round(a), round(b), +who.v.toFixed(2), who.up.h, who.up.cd, Math.round(who.ready || 0), who.links || 0, who.shun ? who.shun.map((z) => [round(z.p), z.r]) : 0]);
   let r = WAYS.get(key);
   if (!r) {
     if (WAYS.size > 400) WAYS.clear();

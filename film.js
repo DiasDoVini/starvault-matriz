@@ -83,8 +83,9 @@ function filmShot(w) {
     t: w.t,
     heroes,
     creeps: w.creeps.filter((c) => c.p).map((c) => ({ id: c.id, p: at(c.p), team: c.team, kind: c.kind, hp: c.hp / c.max })),
-    shots: w.shots.filter((x) => x.to.p).map((x) => ({ a: at(x.a), b: at(x.to.p), team: x.team, big: x.tower })),
+    shots: w.shots.filter((x) => x.to.p).map((x) => ({ a: at(x.a), b: at(x.to.p), team: x.team, big: x.tower, area: x.area ? x.area / WM : 0, k: x.tower ? clamp((w.t - x.from) / (x.until - x.from), 0, 1) : 1 })),
     towers: Object.fromEntries(w.structures.map((s) => [s.mark, s.hp / s.max])),
+    mad: w.structures.filter((s) => s.hp > 0 && furious(w, s)).map((s) => s.mark),
     gone,
     caught,
   };
@@ -99,7 +100,7 @@ async function filmPlay(alive) {
     const shots = [];
     const each = 1.1,
       rest = 0.5;
-    const now = (pos, arrows, name) => ({ t: shots.length * FILM.step, heroes: tokIds().map((id) => ({ id, p: pos(id), hp: 1, down: false, to: [] })), creeps: [], shots: [], towers: {}, gone: {}, caught: {}, arrows, name });
+    const now = (pos, arrows, name) => ({ t: shots.length * FILM.step, heroes: tokIds().map((id) => ({ id, p: pos(id), hp: 1, down: false, to: [] })), creeps: [], shots: [], towers: {}, mad: [], gone: {}, caught: {}, arrows, name });
     PL.steps.forEach((s, n) => {
       const last = PL.steps[n - 1];
       if (last)
@@ -162,10 +163,10 @@ function filmView(play) {
 
 /** Everything a film draws with: the map, the marks and the faces as pictures. */
 async function filmKit() {
-  const svg = (m) => picture("data:image/svg+xml;utf8," + encodeURIComponent(shapeSvg(m.type, m.team, 96, m.art).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif" ')));
+  const svg = (m, team) => picture("data:image/svg+xml;utf8," + encodeURIComponent(shapeSvg(m.type, team || m.team, 96, m.art).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif" ')));
   const [map, marks, faces] = await Promise.all([
     picture("img/map.jpg"),
-    Promise.all(M.marks.filter((m) => !M.hide.includes(m.type)).map(async (m) => ({ m, img: await svg(m) }))),
+    Promise.all(M.marks.filter((m) => !M.hide.includes(m.type)).map(async (m) => ({ m, img: await svg(m), won: CAUGHT.includes(m.type) ? await Promise.all([svg(m, TEAM_KEYS[0]), svg(m, TEAM_KEYS[1])]) : null }))),
     Promise.all(tokIds().map(async (id) => [id, await picture(HERO[heroOf(id).hero].portrait)])),
   ]);
   return { map, marks, faces: Object.fromEntries(faces) };
@@ -223,14 +224,29 @@ function filmFrame(p, play, kit, view, t, rate) {
     g.setLineDash([]);
     g.globalAlpha = 1;
   }
-  for (const { m, img } of kit.marks) {
+  // the towers' zones: the calm ones faint, a fury's turning
+  for (const { m } of kit.marks) {
+    const mad = a.mad.includes(m.id);
+    if (m.type !== "torre" || a.towers[m.id] === 0 || !(mad || TZ.show)) continue;
+    g.strokeStyle = TEAM_HEX[m.team];
+    g.globalAlpha = mad ? 0.95 : 0.4;
+    g.lineWidth = mad ? 4 : 1.5;
+    g.setLineDash(mad ? [22, 12] : []);
+    g.lineDashOffset = -t * 120;
+    g.beginPath();
+    g.arc(...px([m.x, m.y]), (zonesNow()[mad ? "fury" : "calm"] / rScale().w / view.s) * SIZE, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+  }
+  for (const { m, img, won } of kit.marks) {
     const [x, y] = px([m.x, m.y]);
     const s = (m.type === "artefato" ? 34 : 26) * big;
     const hp = a.towers[m.id];
     g.globalAlpha = a.gone[m.id] || hp === 0 ? 0.25 : 1;
-    if (img) g.drawImage(img, x - s / 2, y - s / 2, s, s);
+    const now = won && a.caught[m.id] != null ? won[a.caught[m.id]] : img;
+    if (now) g.drawImage(now, x - s / 2, y - s / 2, s, s);
     g.globalAlpha = 1;
-    if (a.caught[m.id] != null) p.box(x - s / 2 - 4, y - s / 2 - 4, s + 8, s + 8, 8, null, SIDE_HEX_MAP(a.caught[m.id]), 3);
     if (hp > 0 && hp < 1) bar(x, y + s / 2 + 4, 34 * big, hp, SIDE_HEX_MAP(TEAM_KEYS.indexOf(m.team)));
   }
   for (const r of a.arrows || []) {
@@ -243,7 +259,21 @@ function filmFrame(p, play, kit, view, t, rate) {
     for (const s of [2.5, -2.5]) g.lineTo(x2 + Math.cos(d + s) * 12, y2 + Math.sin(d + s) * 12);
     g.fill();
   }
-  for (const s of a.shots) line(s.a, s.b, SIDE_HEX_MAP(s.team), s.big ? 3 : 1);
+  for (const s of a.shots) {
+    if (!s.area) {
+      line(s.a, s.b, SIDE_HEX_MAP(s.team), s.big ? 3 : 1);
+      continue;
+    }
+    // (a fury's projectiles on their way, and where they land)
+    const at = (q) => [s.a[0] + (s.b[0] - s.a[0]) * q, s.a[1] + (s.b[1] - s.a[1]) * q];
+    line(at(Math.max(s.k - 0.15, 0)), at(s.k), SIDE_HEX_MAP(s.team), 4);
+    g.globalAlpha = 0.5;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(...px(s.b), (s.area / view.s) * SIZE, 0, Math.PI * 2);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
   const later = new Map(b.creeps.map((c) => [c.id, c.p]));
   for (const c of a.creeps) {
     const [x, y] = px(mix(c.p, later.get(c.id)));
