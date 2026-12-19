@@ -91,7 +91,7 @@ globalThis.AGENT = (() => {
     let list = healsOf(key, { sl: HS.sl, level: HS.level, pool: B.total, mult: B.heal, mast: HS.mast[key] });
     const own = list.length;
     for (const h of HEROES) if (h.key !== key) list = list.concat(healsOf(h.key, { sl: HS.sl, level: HS.level, pool: BASE[h.key].health[HS.level - 1] + BASE[h.key].shield[HS.level - 1] }));
-    list = list.concat(healsOfAll(key, B.dps));
+    list = list.concat(healsOfAll(key, B.dps, B.total));
     const name = nm(hero().name);
     return {
       hero: name,
@@ -103,15 +103,15 @@ globalThis.AGENT = (() => {
           const c = s.card && CARD[s.card];
           const when = put(t.hlWhen[s.when], { a: fmtNum(s.on, 1), b: fmtNum(s.when === "cd" ? s.on + s.off : s.off, 1), c: c && c.price, n: s.uses || "", h: name });
           return {
-            source: c ? nm(c.name) : s.hero ? nm(W.heroes[s.hero].skills[s.skill].name) : t.hlWhen.fountain,
+            source: c ? nm(c.name) : s.hero ? nm(W.heroes[s.hero].skills[s.skill].name) : t.hlFountain,
             from: c ? "card, any hero" : s.hero ? nm(HERO[s.hero].name) : "map",
             of_this_hero: i < own || undefined,
             gives: t.hlFor[s.kind],
-            reaches: { self: t.hlSelf, one: t.hlOne, area: put(t.hlArea, { n: s.m }), wall: t.hlWall, near: t.hlNear }[s.who],
+            reaches: { self: t.hlSelf, one: t.hlOne, area: put(t.hlArea, { n: s.m }), wall: t.hlWall, near: put(t.hlNear, { n: s.m }) }[s.who],
             per_second: round(s.rate, 0),
             per_use: round(healUse(s), 0),
             in_the_fight: round(healIn(s, T), 0),
-            use: when + (s.more ? " · " + put(t.hlWhen[s.more], { n: fmtNum(HEAL.storm, 1) }) : ""),
+            use: when + (s.more ? " · " + put(t.hlWhen[s.more], { n: HEAL.storm }) : ""),
             to_be_confirmed: s.unsure || undefined,
           };
         })

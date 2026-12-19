@@ -1,7 +1,7 @@
 // A hero's route on the strategy board: where it walks and what it does on the way (artifacts, captures, towers, the
 // Titan, an enemy hero), played on the same clock as the creep waves. Every fight is the duel's own (siege-worker.js),
-// with the team's level, abilities and cards and the health each side still has. Capture times, the guards' level and
-// the fountain's pace are estimates the person can change.
+// with the team's level, abilities and cards and the health each side still has. The person can change the capture
+// times, the guards' level and the fountain's pace.
 "use strict";
 
 const HTEXT = {
@@ -51,15 +51,16 @@ const HTEXT = {
       end: "terminou a rota",
       fail: "esta luta não pôde ser calculada",
       noway: "não há caminho até: {x}",
+      shut: "ainda não pode ser atacado (as torres de fora estão de pé): {x}",
     },
     hLeft: "vida {p}%",
     hArts: "Artefatos do time",
-    hCfg: "Tempos e guardas (estimativas)",
+    hCfg: "Tempos e guardas",
     hCapV: "Segundos para capturar a torre de visão",
     hCapP: "Segundos para capturar o portal",
     hHeal: "Segundos para encher a vida na fonte",
     hGuard: "Nível dos guardas do artefato (1 a 3)",
-    hNote: "Cada luta é a do simulador de duelo: nível, habilidades e cartas do time, artefatos já coletados e a vida que sobrou. O herói anda na velocidade dele, com cartas e artefato de velocidade. Ele para e luta com os creeps inimigos que chegam perto, e as torres inimigas atiram nele quando não há creeps na zona. Grupos de creeps lutam juntos; dano em área ainda conta em um de cada vez. A vida não volta sozinha entre as lutas, e uma habilidade usada numa luta ainda pode estar recarregando na seguinte. Quem cai volta à base e a rota dele acaba. Saltos, subidas e o atalho entre os portais do time contam no caminho. Ele dá a volta na zona das torres inimigas de pé quando há por onde; para passar por dentro, coloque um ponto da rota ali.",
+    hNote: "Cada luta é a do simulador de duelo: nível, habilidades e cartas do time, artefatos já coletados e a vida que sobrou. O herói anda na velocidade dele, com cartas e artefato de velocidade. Ele para e luta com os creeps inimigos que chegam perto, e as torres inimigas atiram nele quando não há creeps na zona. Grupos de creeps lutam juntos; dano em área ainda conta em um de cada vez. Depois de 5 s sem levar dano, a vida volta sozinha, 1,4% por segundo. Uma torre só pode ser atacada depois que as de fora da mesma rota caem; o core, depois que cai a última torre de uma rota. Uma habilidade usada numa luta ainda pode estar recarregando na seguinte. Quem cai volta à base e a rota dele acaba. Saltos, subidas e o atalho entre os portais do time contam no caminho. Ele dá a volta na zona das torres inimigas de pé quando há por onde; para passar por dentro, coloque um ponto da rota ali.",
   },
   en: {
     toolRoute: "Route",
@@ -107,15 +108,16 @@ const HTEXT = {
       end: "finished the route",
       fail: "this fight could not be worked out",
       noway: "there is no way to: {x}",
+      shut: "can't be attacked yet (the towers further out still stand): {x}",
     },
     hLeft: "health {p}%",
     hArts: "Team's artifacts",
-    hCfg: "Times and guards (estimates)",
+    hCfg: "Times and guards",
     hCapV: "Seconds to capture the vision tower",
     hCapP: "Seconds to capture the portal",
     hHeal: "Seconds to fill the health at the fountain",
     hGuard: "Level of the artifact's guards (1 to 3)",
-    hNote: "Every fight is the duel simulator's: the team's level, abilities and cards, the artifacts collected so far and the health that is left. The hero walks at its own speed, with the speed cards and artifact. It stops to fight enemy creeps that come close, and enemy towers shoot it when there are no creeps in their zone. Groups of creeps fight together; area damage still counts on one at a time. Health doesn't come back by itself between fights, and an ability used in one fight may still be recharging in the next. Whoever falls goes back to the base and its route ends. Jumps, climbs and the shortcut between the team's portals count on the way. It goes around the zone of the enemy towers still standing when there is a way; to walk through one, put a point of the route inside it.",
+    hNote: "Every fight is the duel simulator's: the team's level, abilities and cards, the artifacts collected so far and the health that is left. The hero walks at its own speed, with the speed cards and artifact. It stops to fight enemy creeps that come close, and enemy towers shoot it when there are no creeps in their zone. Groups of creeps fight together; area damage still counts on one at a time. After 5 s without taking damage, health comes back by itself, 1.4% a second. A tower can only be attacked after the ones further out on its lane have fallen; the core, after the last tower of a lane falls. An ability used in one fight may still be recharging in the next. Whoever falls goes back to the base and its route ends. Jumps, climbs and the shortcut between the team's portals count on the way. It goes around the zone of the enemy towers still standing when there is a way; to walk through one, put a point of the route inside it.",
   },
 };
 Object.assign(WTEXT.pt, HTEXT.pt);
@@ -152,7 +154,12 @@ const ROUTE = {
   group: 25, // m around the hero whose creeps join that fight
   siege: 15, // m from which the Titan is attacked, at most
   edge: 3, // m outside a tower's zone where a hero waits for the creeps
-  touch: 2, // m that count as being there
+  touch: 2, // m that count as being there (a portal's platform too)
+  seen: 9.5, // and beside a vision tower
+  spring: 5, // and beside a fountain
+  calm: 5, // s without taking damage after which health comes back by itself
+  regen: 0.014, // share of it a second
+  titan: 0.1, // and of the Titan's, left alone
   foes: 60, // fights behind the odds of a battle between heroes
   packs: 9, // and behind a fight against creeps
 };
@@ -477,7 +484,7 @@ function heroActs(w, h, dt) {
   }
   if (s.k === "cap") {
     if (m.taken !== h.team) {
-      if (!walkTo(w, h, m.p, ROUTE.touch, dt)) return;
+      if (!walkTo(w, h, m.p, m.type === "visao" ? ROUTE.seen : ROUTE.touch, dt)) return;
       h.cap += dt;
       if (h.cap < (m.type === "visao" ? w.cfg.capV : w.cfg.capP)) return;
       m.taken = h.team;
@@ -485,7 +492,7 @@ function heroActs(w, h, dt) {
     return next("cap", { m: s.m });
   }
   if (s.k === "heal") {
-    if (!walkTo(w, h, m.p, ROUTE.touch, dt)) return;
+    if (!walkTo(w, h, m.p, ROUTE.spring, dt)) return;
     h.hp = Math.min(h.hp + dt / w.cfg.heal, 1);
     return void (h.hp >= 1 && next("heal"));
   }
@@ -504,6 +511,7 @@ function heroActs(w, h, dt) {
   const st = w.structures.find((x) => x.mark === s.m);
   if (!st || st.team === h.team) return next();
   if (st.hp <= 0) return next(h.hit > 0 ? "tower" : "fell", { m: s.m });
+  if (!isOpen(w, st)) return next("shut", { m: s.m });
   if (exposed(w, h, s, st)) return void walkTo(w, h, waitSpot(w, h, st), ROUTE.touch, dt, true);
   if (!walkTo(w, h, st.p, liked(h.key, h.sl), dt)) return;
   const r = siegeNow(w, h);
@@ -594,6 +602,13 @@ function stepHeroes(w, dt) {
     }
     h.stuck = false;
   }
+  // health that comes back by itself: the heroes' some seconds after the last hit, the wild Titan's when nobody fights it
+  for (const h of w.heroes) {
+    if (h.busy || h.hp < (h.was ?? 1) - 1e-9) h.calmAt = w.t + ROUTE.calm;
+    else if (h.mode !== "dead" && h.hp > 0 && w.t >= (h.calmAt || 0)) h.hp = Math.min(h.hp + ROUTE.regen * dt, 1);
+    h.was = h.hp;
+  }
+  for (const m of Object.values(w.marks)) if (m.type === "tita" && m.taken == null && !m.held && m.hp > 0) m.hp = Math.min(m.hp + ROUTE.titan * dt, 1);
 }
 
 /** Nothing left to see: no waves on the way and every route at its end. */
@@ -1032,7 +1047,7 @@ function drawHeroLog() {
   else if (!w || !w.heroes.length) html = anyRoute() ? `<p class="m">${t.hLogEmpty}</p>` : "";
   else {
     const good = ["foe", "art", "tower", "cap", "titan", "gwin"],
-      bad = ["dead", "lost", "noway", "glost"],
+      bad = ["dead", "lost", "noway", "shut", "glost"],
       plain = bad.concat("back", "heal", "fell", "away", "taken", "gheal");
     html = `<h3 class="ph">${t.hLog}</h3>`;
     if (w.stall) html += `<p class="m">${t.hCalc}</p>`;

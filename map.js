@@ -35,15 +35,15 @@ const MTEXT = {
     nothing: "Nenhuma marcação selecionada.",
     seeGuide: "Ver no guia",
     guide: "Guia do mapa",
-    guideLead: "O que existe numa partida, além dos heróis. Números marcados com “a confirmar” ainda precisam ser conferidos no jogo.",
+    guideLead: "O que existe numa partida, além dos heróis.",
     toConfirm: "a confirmar",
     health: "Vida",
     damage: "Dano por ataque",
     rate: "Ataques",
-    perSec: "{n} por segundo",
+    each: "1 a cada {n} s",
     healthWild: "Vida, selvagem",
     healthTeam: "Vida, controlado",
-    byMinute: "{a} (início) a {b} (minuto 33)",
+    byMinute: "{a} (início) a {b} (minuto 30)",
     siege: "Protocolo de Cerco",
     siegeTxt: "+4% de dano contra ele por cópia",
     types: {
@@ -58,15 +58,29 @@ const MTEXT = {
       jumppad: "Plataforma de salto",
     },
     about: {
-      core: "O objetivo da partida: destruir o core inimigo dá a vitória. Não ataca.",
-      torre: "Protege a rota. Abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, 2.400 de dano por ataque, um por segundo. Deixe os creeps da onda entrarem primeiro: a torre mira neles e não em você. Quando a vida dela chega a 75% e a 25%, entra em fúria por 6 segundos: gira, alcança bem mais longe e, a cada 2 segundos, solta 3 projéteis em cada alvo ao alcance. Eles explodem numa área grande, mas são lentos: dá para desviar.",
-      tita: "Fica no meio da arena. Quem o derrota pode controlá-lo: o Titã mata heróis e creeps com um golpe e causa dano enorme em torres.",
-      visao: "Dá visão da região em volta para o time que a controla.",
-      artefato: "Guardado por creeps. Derrotar os guardas dá ao time um bônus que sobe de nível: velocidade e ataque, tempo de volta menor ou escudo e regeneração.",
-      portal: "Só funciona para o time que o capturou: leva da base até ele.",
-      rito: "Evento que acontece de tempos em tempos na partida: dois portais se abrem no meio do mapa. O time que derrotar mais creeps especiais do rito e coletar mais moedas douradas ganha, por um tempo, um bônus de ataque e defesa nos seus creeps.",
-      cura: "Recupera a vida de quem fica perto.",
+      core: "O objetivo da partida: destruir o core inimigo dá a vitória. Não ataca, e só pode ser atacado depois que cai a última torre de uma rota.",
+      torre: "Protege a rota. Abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, 2.400 de dano a cada 1,5 s. As torres de uma rota caem em ordem, da mais de fora para a de dentro. Deixe os creeps da onda entrarem primeiro: a torre mira neles e não em você. Quando a vida dela chega a 2/3 e a 1/3, entra em fúria: gira por 2,6 segundos, alcança bem mais longe e solta 3 rajadas, uma a cada 2 segundos, de 3 projéteis de 3.000 de dano em cada alvo ao alcance. Eles explodem numa área grande, mas são lentos: dá para desviar.",
+      tita: "Fica no meio da arena. Quem o derrota pode controlá-lo, ficando 3 segundos na zona dele: o Titã mata heróis e creeps com um golpe e causa dano enorme em torres.",
+      visao: "Dá visão da região em volta para o time que a controla, até o outro time tomá-la. Não mostra heróis invisíveis.",
+      artefato: "Guardado por três creeps do mesmo nível. Derrotar os guardas e pegar o artefato dá ao time um bônus que sobe de nível: velocidade e ataque, tempo de volta menor ou escudo e regeneração.",
+      portal: "Só funciona para o time que o capturou: liga a base a ele. Mais heróis não capturam mais rápido.",
+      rito: "Evento que acontece de tempos em tempos na partida: dois portais se abrem no meio do mapa. O time que derrotar mais creeps especiais do rito e coletar mais moedas douradas ganha um bônus de ataque e defesa nos seus creeps, também nos alfas e nos bombas. Empate: ninguém ganha.",
+      cura: "Recupera a vida de quem fica perto. A energia dela é limitada e volta aos poucos depois de 5 segundos sem uso.",
       jumppad: "Lança o herói longe, para atravessar o mapa mais rápido.",
+    },
+    facts: {
+      core: [["Recupera vida", "não"]],
+      torre: [["Zona", "44 m; em fúria, 79 m"], ["Recompensa", "1.000 de XP e 480 créditos"]],
+      tita: [["Aparece", "aos 5:00 e 4 min depois de cair"], ["Bola de fogo", "1 a cada 3,5 s; explode em 4 m"], ["Velocidade", "8 m/s; controlado, 10 m/s"], ["Tempo de controle", "até 2 min"], ["Sozinho", "recupera 10% da vida por segundo"]],
+      visao: [["Captura", "10 s, a até 9,5 m"], ["Visão", "100 m"]],
+      artefato: [["Guardas aparecem", "a 1:00 e 3 min depois de cair"], ["Vida de cada guarda", "6.050 · 10.050 · 14.050"], ["Dano de cada guarda", "400 · 600 · 1.000 a cada 1,6 s"], ["XP de cada guarda", "110 · 200 · 250"], ["Atacam", "quem chega a 10 m"]],
+      portal: [["Captura", "10 s, a até 2 m"], ["Tirar do inimigo", "5 s"]],
+      rito: [["Começa", "aos 5:00 e a cada 10 min"], ["Duração", "3 min"], ["Vitória", "40 moedas, 1 por creep"], ["Creeps do rito", "1.050 de vida, 90 de dano"], ["Duração do bônus", "2 min"]],
+      cura: [["Cura", "20% da vida por segundo"], ["Alcance", "6 m"]],
+    },
+    more: {
+      creeps: ["Creeps de rota", "Cada base manda uma onda por rota. De seis em seis ondas, o quarto creep da 2ª e da 4ª é um alfa e o da 6ª é um bomba.", [["Onda", "5 creeps a cada 27 s"], ["Vida", "{h0} (início) a {h1} (minuto 30)"], ["Dano por ataque", "{d0} a {d1}, 1 a cada 1,6 s"], ["Velocidade", "4,5 m/s"], ["Alfa", "+75% de dano nos creeps a até 16 m"], ["Bomba", "20.000 em torre e core, 5.000 no resto, 20 m"], ["Recompensa", "110 de XP e 52,8 créditos, mais um cristal de 92"]]],
+      rules: ["Regras da partida", "O que vale para todos os heróis.", [["Começo", "600 créditos e 400 de XP"], ["Créditos", "48% do XP ganho"], ["XP dividido", "com aliados a até 90 m (45 m na floresta)"], ["Vida que volta sozinha", "1,4% por segundo, depois de 5 s sem dano"], ["Habilidades 1 e 2 sobem", "nos níveis 1, 3, 5, 7 e 9"], ["Suprema sobe", "nos níveis 4, 7, 10, 13 e 16"], ["Vender uma carta", "devolve 70%"]]],
     },
     artifacts: "Os três artefatos",
     whichArt: "Qual artefato",
@@ -106,15 +120,15 @@ const MTEXT = {
     nothing: "No mark selected.",
     seeGuide: "See in the guide",
     guide: "Map guide",
-    guideLead: "What there is in a match besides the heroes. Numbers marked “to be confirmed” still need checking in the game.",
+    guideLead: "What there is in a match besides the heroes.",
     toConfirm: "to be confirmed",
     health: "Health",
     damage: "Damage per attack",
     rate: "Attacks",
-    perSec: "{n} a second",
+    each: "1 every {n} s",
     healthWild: "Health, wild",
     healthTeam: "Health, controlled",
-    byMinute: "{a} (start) to {b} (minute 33)",
+    byMinute: "{a} (start) to {b} (minute 30)",
     siege: "Siege Protocol",
     siegeTxt: "+4% damage against it per copy",
     types: {
@@ -129,15 +143,29 @@ const MTEXT = {
       jumppad: "Jump pad",
     },
     about: {
-      core: "The goal of the match: destroying the enemy core wins it. It doesn't attack.",
-      torre: "Guards the lane. It opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, 2,400 damage per attack, one a second. Let the creep wave walk in first: the tower aims at them and not at you. When its health comes down to 75% and to 25%, it goes into a fury for 6 seconds: it spins, reaches much further and, every 2 seconds, throws 3 projectiles at each target in range. They blow up over a wide area, but they are slow: you can dodge them.",
-      tita: "Stands in the middle of the arena. Whoever defeats it can control it: the Titan kills heroes and creeps in one hit and deals huge damage to towers.",
-      visao: "Gives the team that holds it sight of the area around it.",
-      artefato: "Guarded by creeps. Defeating the guards gives the team a bonus that levels up: speed and attack, shorter respawn, or shield and regeneration.",
-      portal: "Only works for the team that captured it: it takes them from the base to it.",
-      rito: "An event that happens every so often in the match: two portals open in the middle of the map. The team that defeats more of the rite's special creeps and collects more golden coins gets, for a while, an attack and defense bonus on its creeps.",
-      cura: "Restores the health of whoever stays near it.",
+      core: "The goal of the match: destroying the enemy core wins it. It doesn't attack, and it can only be attacked after the last tower of a lane falls.",
+      torre: "Guards the lane. It opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, 2,400 damage every 1.5 s. The towers of a lane fall in order, from the outermost in. Let the creep wave walk in first: the tower aims at them and not at you. When its health comes down to 2/3 and to 1/3, it goes into a fury: it spins for 2.6 seconds, reaches much further and throws 3 salvos, one every 2 seconds, of 3 projectiles of 3,000 damage at each target in range. They blow up over a wide area, but they are slow: you can dodge them.",
+      tita: "Stands in the middle of the arena. Whoever defeats it can control it by staying 3 seconds in its zone: the Titan kills heroes and creeps in one hit and deals huge damage to towers.",
+      visao: "Gives the team that holds it sight of the area around it, until the other team takes it. It doesn't show invisible heroes.",
+      artefato: "Guarded by three creeps of the same level. Defeating the guards and taking the artifact gives the team a bonus that levels up: speed and attack, shorter respawn, or shield and regeneration.",
+      portal: "Only works for the team that captured it: it links the base to it. More heroes don't capture it faster.",
+      rito: "An event that happens every so often in the match: two portals open in the middle of the map. The team that defeats more of the rite's special creeps and collects more golden coins gets an attack and defense bonus on its creeps, alphas and bombs too. In a tie, nobody wins.",
+      cura: "Restores the health of whoever stays near it. Its energy is limited and comes back little by little after 5 seconds without use.",
       jumppad: "Throws the hero far, to cross the map faster.",
+    },
+    facts: {
+      core: [["Recovers health", "no"]],
+      torre: [["Zone", "44 m; in a fury, 79 m"], ["Reward", "1,000 XP and 480 credits"]],
+      tita: [["Shows up", "at 5:00 and 4 min after falling"], ["Fireball", "1 every 3.5 s; blows up over 4 m"], ["Speed", "8 m/s; controlled, 10 m/s"], ["Time under control", "up to 2 min"], ["Left alone", "recovers 10% of its health a second"]],
+      visao: [["Capture", "10 s, within 9.5 m"], ["Sight", "100 m"]],
+      artefato: [["Guards show up", "at 1:00 and 3 min after falling"], ["Health of each guard", "6,050 · 10,050 · 14,050"], ["Damage of each guard", "400 · 600 · 1,000 every 1.6 s"], ["XP of each guard", "110 · 200 · 250"], ["They attack", "whoever comes within 10 m"]],
+      portal: [["Capture", "10 s, within 2 m"], ["Taking it from the enemy", "5 s"]],
+      rito: [["Starts", "at 5:00 and every 10 min"], ["Lasts", "3 min"], ["Victory", "40 coins, 1 per creep"], ["Rite creeps", "1,050 health, 90 damage"], ["The bonus lasts", "2 min"]],
+      cura: [["Healing", "20% of the health a second"], ["Reach", "6 m"]],
+    },
+    more: {
+      creeps: ["Lane creeps", "Each base sends a wave down each lane. Out of every six waves, the fourth creep of the 2nd and the 4th is an alpha, and that of the 6th is a bomb.", [["Wave", "5 creeps every 27 s"], ["Health", "{h0} (start) to {h1} (minute 30)"], ["Damage per attack", "{d0} to {d1}, 1 every 1.6 s"], ["Speed", "4.5 m/s"], ["Alpha", "+75% damage for the creeps within 16 m"], ["Bomb", "20,000 to towers and the core, 5,000 to the rest, 20 m"], ["Reward", "110 XP and 52.8 credits, plus a crystal of 92"]]],
+      rules: ["Match rules", "What goes for every hero.", [["Start", "600 credits and 400 XP"], ["Credits", "48% of the XP earned"], ["Shared XP", "with allies within 90 m (45 m in the forest)"], ["Health that comes back by itself", "1.4% a second, after 5 s without damage"], ["Abilities 1 and 2 level up", "at levels 1, 3, 5, 7 and 9"], ["The ultimate levels up", "at levels 4, 7, 10, 13 and 16"], ["Selling a card", "gives 70% back"]]],
     },
     artifacts: "The three artifacts",
     whichArt: "Which artifact",
@@ -584,9 +612,9 @@ function infoOf(key) {
   const tower = D.heroes.find((h) => h.structure === "tower");
   const core = D.heroes.find((h) => h.structure === "core");
   const shot = tower && tower.rows[0] ? tower.values[tower.rows[0].value].base[0] : 2400;
-  const every = tower && tower.rows[0] ? tower.rows[0].every[0] : 1;
+  const every = tower && tower.rows[0] ? tower.rows[0].every[0] : 1.5;
   const siege = [t.siege, t.siegeTxt];
-  // what grows with the match: from its first minute to the 33rd
+  // what grows with the match: from its first minute to the last one it grows in
   const grows = (key, label) => [label, put(t.byMinute, { a: fmtInt(HERO[key].health[0]), b: fmtInt(HERO[key].health[32]) })];
   // the three artifacts: their cards, with what each level gives
   const arts = ARTS
@@ -595,8 +623,8 @@ function infoOf(key) {
     .map(artLine)
     .join("");
   const info = {
-    core: { img: "img/guide/core.jpg", nums: [[t.health, fmtInt(core ? core.health[0] : 144000)], siege] },
-    torre: { img: "img/guide/torre.jpg", nums: [[t.health, fmtInt(tower ? tower.health[0] : 72000)], [t.damage, fmtInt(shot)], [t.rate, put(t.perSec, { n: fmtNum(1 / every, 1) })], siege] },
+    core: { img: "img/guide/core.jpg", nums: [[t.health, fmtInt(core ? core.health[0] : 90000)], siege] },
+    torre: { img: "img/guide/torre.jpg", nums: [[t.health, fmtInt(tower ? tower.health[0] : 72000)], [t.damage, fmtInt(shot)], [t.rate, put(t.each, { n: fmtNum(every, 1) })], siege] },
     tita: { img: "img/guide/titan.png", nums: [grows("titan", t.healthWild), grows("titan-team", t.healthTeam), siege] },
     visao: { img: "img/guide/obelisco.jpg" },
     artefato: { img: null, extra: (arts ? `<h3>${t.artifacts}</h3><ul class="dfx">${arts}</ul>` : "") + `<div class="gnpc"><img src="img/guide/woodcreep.png" alt="" loading="lazy"><img src="img/guide/stonecreep.png" alt="" loading="lazy"></div>` },
@@ -605,12 +633,27 @@ function infoOf(key) {
     cura: { img: "img/guide/cura.jpg" },
     jumppad: { img: "img/guide/jumppad.jpg" },
   };
-  return info[key] || {};
+  const i = info[key] || {};
+  return Object.assign({}, i, { nums: (i.nums || []).concat(t.facts[key] || []) });
+}
+
+/** What the map has no mark for: the lane creeps, and the rules of the match. */
+function moreOf(key) {
+  const [name, about, nums] = X().more[key];
+  const c = HERO["creep-lane"];
+  const pool = (m) => fmtInt(c.health[m] + c.shield[m]);
+  const of = { h0: pool(0), h1: pool(c.health.length - 1), d0: fmtInt(c.values[0].base[0]), d1: fmtInt(c.values[0].base[c.health.length - 1]) };
+  return { name, about, nums: nums.map(([a, b]) => [a, put(b, of)]) };
+}
+function moreHtml(key) {
+  const { name, about, nums } = moreOf(key);
+  const img = key === "creeps" ? `<div class="gnpc"><img src="img/creep-lane.png" alt="" loading="lazy"></div>` : "";
+  return `<article class="gent" id="g-${key}" style="--k:#9aa3b8"><div class="gbody"><h3 class="gname">${esc(name)}</h3><p>${esc(about)}</p>${numsHtml(nums)}${img}</div></article>`;
 }
 
 function drawGuide() {
   const t = X();
-  $("guide").innerHTML = `<h2>${t.guide}</h2><p class="hint">${t.guideLead}</p><div class="gents">${Object.keys(KINDS_MAP).map(entryHtml).join("")}</div>`;
+  $("guide").innerHTML = `<h2>${t.guide}</h2><p class="hint">${t.guideLead}</p><div class="gents">${Object.keys(KINDS_MAP).map(entryHtml).join("")}${Object.keys(t.more).map(moreHtml).join("")}</div>`;
 }
 
 function drawAll() {

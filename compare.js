@@ -125,7 +125,7 @@ function plainOf(key) {
   const own = BUILDS.heroes[key];
   // the moment of the match closest to this level
   const at = BUILDS.moments.reduce((b, m, n) => (Math.abs(m[0] - HS.level) < Math.abs(BUILDS.moments[b][0] - HS.level) ? n : b), 0);
-  return { total, hit, dps: hit / row.every[HS.sl - 1], speed: W.heroes[key].speed, reach: reach.length && !reach.includes(null) ? Math.max(...reach) : null, heal: back(["one", "area"]), self: back(["self"]), win: own ? own.power[at] : null };
+  return { total, hit, dps: (hit * steadyMult(h.values[row.value], row.every[HS.sl - 1])) / row.every[HS.sl - 1], speed: W.heroes[key].speed, reach: reach.length && !reach.includes(null) ? Math.max(...reach) : null, heal: back(["one", "area"]), self: back(["self"]), win: own ? own.power[at] : null };
 }
 
 function drawCompare() {

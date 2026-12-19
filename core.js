@@ -32,7 +32,7 @@ const TEXT = {
     minute: "Minuto da partida",
     tier: "Creep da floresta",
     tierV: "nv {n}",
-    unitsHint: "O Titã e os creeps de rota ficam mais fortes a cada minuto, até o 33. Os creeps da floresta têm três níveis. O ritmo dos ataques, o dano da bola de fogo e os números dos creeps da floresta são estimativas.",
+    unitsHint: "O Titã e os creeps de rota ficam mais fortes a cada minuto, até o 30. Os creeps da floresta têm três níveis.",
     unitMinute: "Minuto",
     unitTier: "Nível",
     unitPool: "Vida + escudo",
@@ -81,7 +81,7 @@ const TEXT = {
     attacks: "ataca »",
     footer: "Ferramenta de fã, não oficial. Valores aproximados; itens não entram.",
     bowFirst: "1º tiro com Tensão cheia (+{bow}%)",
-    swingFirst: "1º golpe cheio; golpes com menos de 0,5 s entre si dão metade",
+    swingFirst: "1º golpe cheio; os seguintes valem o tempo desde o golpe anterior (cheio com 1 s, 30% com 0,3 s)",
     spared: "Não causa dano {what}",
     sparedAll: "em torres, no core nem no Titã",
     sparedCore: "no core (só nas torres)",
@@ -113,7 +113,7 @@ const TEXT = {
     minute: "Match minute",
     tier: "Forest creep",
     tierV: "lv {n}",
-    unitsHint: "The Titan and the lane creeps get stronger every minute, until minute 33. Forest creeps have three levels. The pace of the attacks, the fireball's damage and the forest creeps' numbers are estimates.",
+    unitsHint: "The Titan and the lane creeps get stronger every minute, until minute 30. Forest creeps have three levels.",
     unitMinute: "Minute",
     unitTier: "Level",
     unitPool: "Health + shield",
@@ -162,7 +162,7 @@ const TEXT = {
     attacks: "attacks »",
     footer: "Fan-made, unofficial tool. Approximate values; items are not included.",
     bowFirst: "1st arrow at full Power Draw (+{bow}%)",
-    swingFirst: "1st swing full; swings less than 0.5 s apart deal half",
+    swingFirst: "1st swing full; the next ones are worth the time since the previous swing (full at 1 s, 30% at 0.3 s)",
     spared: "Deals no damage {what}",
     sparedAll: "to towers, the core or the Titan",
     sparedCore: "to the core (only to towers)",
@@ -577,14 +577,20 @@ function tension(since) {
   return 1 + 4 * (R.bowMax - 1) * (h - h * h);
 }
 
-/** Niederhorn's sword, as players simplify it: a swing less than 0.5 s after the previous one deals half (the first one is full). */
-const SWING_GAP = 0.5,
-  SWING_CUT = 0.5;
-const swingMult = (since) => (since < SWING_GAP - 1e-9 ? SWING_CUT : 1);
+/** Niederhorn's sword: a swing deals the share of its damage that the seconds since the previous one say, full from 1 s on
+ *  (the first one is full). */
+const SWING_FULL = 1;
+const swingMult = (since) => clamp(since / SWING_FULL, 0, 1);
+/** The share of its damage a value deals when used every `every` seconds without stopping. */
+const steadyMult = (value, every) => (value.swing ? swingMult(every) : 1);
 /** A primary hit's multiplier from the seconds since the previous one: Artheya's bow, Niederhorn's sword. */
 const paceMult = (value, since) => (value.bow ? tension(since) : value.swing ? swingMult(since) : 1);
-/** Does this attack (a row or a value) leave that building or the Titan unhurt? (players' word: some ultimates, ApeX-9's punch) */
+/** Does this attack (a row or a value) leave that building or the Titan unhurt? (some ultimates, ApeX-9's punch) */
 const spares = (x, tgt) => !!(tgt && x && x.spares && x.spares.includes(tgt.structure || tgt.npc));
+
+/** Does this modifier change the damage taken of a type? A tower's shots and the creatures' attacks are none of the
+ *  heroes' types: only what reduces every type (such as the Omni Ward) counts against them. */
+const isTaken = (m, type) => m.a === "taken." + type || (m.a === "wild" && D.types[type].structure);
 
 /** The game's sum of modifiers on one value. */
 function aggregate(base, mods) {
@@ -638,7 +644,7 @@ const HEROES = D.heroes.filter((h) => !unitOf(h));
 /** The level something's numbers are read at: the minute of the match for the Titan and the lane creeps, 1–3 for the
  *  forest creeps, the hero's own level for everything else. `x` is a fighter or one of its damage values. */
 const levelOf = (x, level, P) => (x.by === "minute" ? clamp(P.min, 1, D.maxLevel) : x.by === "tier" ? clamp(P.tier, 1, 3) : level);
-/** The heroes' damage types (a tower's shot, a creep's and the Titan's are others, that no card or resistance changes). */
+/** The heroes' damage types (a tower's shot, a creep's and the Titan's are others, that only what reduces every type changes). */
 const HERO_TYPES = Object.keys(D.types).filter((k) => !D.types[k].structure);
 
 /** A fighter's numbers: hero at a level, cards, share of health + shield, and the situation. Buildings, creeps and
@@ -779,7 +785,7 @@ function hitDamage(value, P, ast, tst) {
   const base = value.skill ? value.base[P.sl - 1] : value.base[levelOf(value, P.la, P) - 1];
   let v = aggregate(
     base,
-    tst.mods.filter((m) => m.a === "taken." + value.type)
+    tst.mods.filter((m) => isTaken(m, value.type))
   );
   v *= ast.get("attack." + value.type);
   if (ast.tags.has("berserk") && P.ahp < R.berserkBelow) v *= R.berserk;

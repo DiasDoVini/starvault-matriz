@@ -5,7 +5,8 @@
 const HEAL = {
   kali: { drain: [0.12, 0.115, 0.11, 0.105, 0.1], back: [0.03571428571, 0.03571428571, 0.03571428571, 0.03571428571, 0.03571428571] }, // energy a second, healing and resting
   nitro: [0.06666666667, 0.05714285714, 0.05, 0.04444444444, 0.04], // share of the pool a second, with the mastery
-  storm: 0.8, // s between the storm's fireballs (estimate)
+  storm: 5, // fireballs of the storm
+  fountain: { share: 0.2, time: 5, reach: 6 }, // share of the health + shield a second; s its full energy lasts (estimate); m
   patch: { total: 4000, time: 15 },
 };
 
@@ -23,7 +24,8 @@ const LTEXT = {
     hlOne: "1 aliado",
     hlArea: "todos a até {n} m",
     hlWall: "quem fica atrás",
-    hlNear: "quem fica perto",
+    hlNear: "quem fica a até {n} m",
+    hlFountain: "Fonte de cura",
     hlUnsure: "a confirmar",
     hlNo: "{h} não cura aliados. Abaixo, quem cura e o que qualquer herói pode usar.",
     hlYes: "{h} devolve até {v} em {n} s de luta a quem recebe.",
@@ -35,8 +37,8 @@ const LTEXT = {
       patch: "{c} créditos cada, até {n}; para se levar dano de jogador ou torre",
       vamp: "carta: 10% do dano do ataque primário de {h}, se acertar tudo",
       nitro: "maestria de nível 15, com a Invencibilidade",
-      storm: "conta uma bola de fogo a cada {n} s",
-      fountain: "fica no mapa; o valor ainda não foi confirmado",
+      storm: "conta as {n} bolas de fogo",
+      fountain: "fica no mapa; energia para uns {a} s de cura, que volta aos poucos",
     },
     hlNote: "Conta que tudo acerta e que a habilidade é usada assim que recarrega. Poder de cura das cartas entra na cura de {h}, não na recarga de escudo.",
   },
@@ -53,7 +55,8 @@ const LTEXT = {
     hlOne: "1 ally",
     hlArea: "everyone within {n} m",
     hlWall: "whoever stays behind it",
-    hlNear: "whoever stays close",
+    hlNear: "whoever stays within {n} m",
+    hlFountain: "Healing fountain",
     hlUnsure: "to be confirmed",
     hlNo: "{h} doesn't heal allies. Below, who does and what any hero can use.",
     hlYes: "{h} gives back up to {v} in a {n} s fight to whoever gets it.",
@@ -65,8 +68,8 @@ const LTEXT = {
       patch: "{c} credits each, up to {n}; stops on damage from a player or tower",
       vamp: "card: 10% of {h}'s primary attack damage, if everything hits",
       nitro: "level 15 mastery",
-      storm: "counts a fireball every {n} s",
-      fountain: "on the map; the value is not confirmed yet",
+      storm: "counts all {n} fireballs",
+      fountain: "on the map; energy for about {a} s of healing, which comes back little by little",
     },
     hlNote: "Assumes everything hits and the ability is used as soon as it recharges. The cards' healing power counts for {h}'s healing, not for shield recharge.",
   },
@@ -92,7 +95,7 @@ function healsOf(key, o) {
     const off = 1 / atSl(HEAL.kali.back, sl);
     return [
       { id: "kali0", hero: key, skill: 0, kind: "heal", rate: p(0, "Cura") * mult, on, off, who: "one", when: "bar" },
-      { id: "kali2", hero: key, skill: 2, kind: "heal", rate: (p(2, "Cura") / HEAL.storm) * mult, on: p(2, "Dura"), off: p(2, "Recarga") - p(2, "Dura"), who: "area", m: p(2, "Raio"), when: "cd", more: "storm", unsure: true },
+      { id: "kali2", hero: key, skill: 2, kind: "heal", rate: ((p(2, "Cura") * HEAL.storm) / p(2, "Dura")) * mult, on: p(2, "Dura"), off: p(2, "Recarga") - p(2, "Dura"), who: "area", m: p(2, "Raio"), when: "cd", more: "storm" },
     ];
   }
   if (key === "zara-lex") return [{ id: "zara0", hero: key, skill: 0, kind: "heal", rate: p(0, "Cura") * mult, on: 5, off: p(0, "Recarga") - 5, who: "area", m: p(0, "Raio"), when: "cd" }];
@@ -108,11 +111,12 @@ function healsOf(key, o) {
   }
   return [];
 }
-/** What anyone can use: the shield patch, and vampirism with a hero's primary attack (dps). */
-const healsOfAll = (key, dps) => [
+/** What anyone can use: the shield patch, vampirism with a hero's primary attack (dps), and the fountain (a share of
+ *  its health + shield). */
+const healsOfAll = (key, dps, pool) => [
   { id: "patch", card: "shield-patch", kind: "shield", rate: HEAL.patch.total / HEAL.patch.time, on: HEAL.patch.time, off: 0, uses: CARD["shield-patch"].maxQ, who: "self", when: "patch" },
   { id: "vamp", card: "vampirism", kind: "shield", rate: dps * 0.1, on: Infinity, off: 0, who: "self", when: "vamp", hero: key },
-  { id: "fountain", kind: "heal", rate: null, on: 0, off: 0, who: "near", when: "fountain", unsure: true },
+  { id: "fountain", kind: "heal", rate: HEAL.fountain.share * pool, on: HEAL.fountain.time, off: 0, uses: 1, who: "near", m: HEAL.fountain.reach, when: "fountain", unsure: true },
 ];
 const healUse = (s) => (s.total != null ? s.total : s.rate == null || s.on === Infinity ? null : s.rate * s.on);
 /** What a source gives back in a fight of T seconds, ready when it starts. */

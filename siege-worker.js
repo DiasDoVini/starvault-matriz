@@ -27,10 +27,10 @@ function siegeOf(job) {
   const tower = simulate([side(job.hero, { cards: job.cards }), side("torre", { level: 1 })], Object.assign({}, cfg, { maxTime: 300 }));
   const every = (K.heroes.torre && K.heroes.torre.interval && K.heroes.torre.interval[0]) || 1;
   const shot = HERO.torre.values[HERO.torre.rows[0].value].base[0];
-  // the tower shoots at 0, 1, 2… s: the shot that brings the hero down is the one at the end of the fight
+  // the tower shoots at 0 s and every `every` s from there: the shot that brings the hero down is the one at the end of the fight
   const shots = tower.winner === 1 ? Math.round(tower.time / every) + 1 : Math.ceil(tower.maxPool[0] / shot);
   const last = curve.length ? curve[curve.length - 1] : [0, 0];
-  return { curve, last: last[0], dealt: last[1], shots, pool: Math.round(tower.maxPool[0]), every };
+  return { curve, last: last[0], dealt: last[1], shots, shot, pool: Math.round(tower.maxPool[0]), every };
 }
 
 /** A fight of the strategy board: job.a and job.b = {hero, level, sl, hp (0–1), cards, pack, reach, ready}, at job.dist metres.

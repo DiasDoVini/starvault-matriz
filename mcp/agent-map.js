@@ -91,7 +91,8 @@ globalThis.AGENT = (() => {
         return { kind: KIND[k], name: t.types[k], what_it_does: t.about[k], numbers: i.nums && Object.fromEntries(i.nums.map(([n, v, unsure]) => [n, v + (unsure ? ` (${t.toConfirm})` : "")])), bonuses: k === "artefato" ? Object.fromEntries(ARTS.map((c) => [t.artNames[c], CARD[c].text[S.lang]])) : undefined };
       }),
       marks: M.marks.filter((m) => kinds.includes(m.type)).map((m) => ({ id: m.id, kind: KIND[m.type], team: teamOf(m), at: at4([m.x, m.y]), name: m.label || undefined, artifact: m.art, lane: lane[m.id] && lane[m.id].lane, metres_from_its_core_along_the_lane: lane[m.id] && round(lane[m.id].from, 0) })),
-      tower_zone_m: { usual: z.calm, in_a_fury: z.fury, fury: `at ${FURY_AT.map((v) => v * 100 + "%").join(" and ")} of its health, for ${cleanCfg(null).furyS} s` },
+      tower_zone_m: { usual: z.calm, in_a_fury: z.fury, fury: `at ${FURY_AT.map((v) => fmtNum(v * 100, 0) + "%").join(" and ")} of its health: ${FURY.wind} s spinning, then ${Math.round(cleanCfg(null).furyS / cleanCfg(null).furyE)} salvos, one every ${cleanCfg(null).furyE} s, of ${cleanCfg(null).furyN} projectiles of ${fmtInt(FURY.damage)} damage at each target in its zone` },
+      also: a.kind ? undefined : Object.keys(t.more).map(moreOf).map((x) => ({ name: x.name, what_it_is: x.about, numbers: Object.fromEntries(x.nums) })),
       places: a.places && a.places.map((x) => Object.assign({ place: x, height_m: heightAt(place(x)) }, whereIs(place(x)))),
       climbs_alone: a.kind ? undefined : HEROES.map((h) => [h, climbOf(h.key, 3)]).filter(([, c]) => c.h > 0).map(([h, c]) => ({ hero: nm(h.name), up_to_m: c.h, with: c.name ? nm(c.name) : "its own jump", recharge_s: c.name ? round(c.cd) : undefined })),
       link: HOST.site + "map.html",

@@ -1,6 +1,6 @@
 // The lanes of the map page: the path of each one, drawn by hand in the marks' editor; and, on the strategy board,
 // the creep waves that walk along them by themselves, fight the other team's and attack the towers and the core.
-// Health and damage by minute come from the matrix's data; pace, reach and the special creeps are estimates.
+// Health and damage by minute come from the matrix's data.
 "use strict";
 
 const VTEXT = {
@@ -34,7 +34,7 @@ const VTEXT = {
     wOver: "O core {team} caiu aos {t}.",
     wNoCore: "Faltam os dois cores no mapa: ponha um azul e um vermelho em Marcações.",
     wHow: "Como é calculado",
-    wNote: "Os heróis só entram na conta quando têm uma rota (botão “Rota”). Com os dois times mandando ondas, elas se encontram no meio e quase se anulam; desligue um lado para ver a rota sem defesa. A vida e o dano dos creeps são os do minuto em que nascem. São estimativas: o tempo entre as ondas, o ritmo e o alcance dos ataques, a zona da torre (normal e em fúria), a explosão da fúria e o quanto um herói desvia dela, quais ondas trazem o creep alfa e o bomba, e o dano da bomba.",
+    wNote: "Os heróis só entram na conta quando têm uma rota (botão “Rota”). Com os dois times mandando ondas, elas se encontram no meio e quase se anulam; desligue um lado para ver a rota sem defesa. A vida e o dano dos creeps são os do minuto em que nascem. Uma torre só perde vida com um inimigo na zona dela e depois que as de fora caem; o core, depois que cai a última torre de uma rota. A bomba também fere heróis e creeps em volta (5.000, cheio até 10 m), e não explode se o creep cair antes. São estimativas: a distância em que a bomba explode, a explosão dos projéteis da fúria e o quanto um herói desvia deles.",
     wLegend: { alpha: "alfa: +75% de ataque para os creeps em volta", bomb: "bomba: explode na torre ou no core" },
   },
   en: {
@@ -67,7 +67,7 @@ const VTEXT = {
     wOver: "The {team} core fell at {t}.",
     wNoCore: "The map needs both cores: place a blue and a red one under Marks.",
     wHow: "How it is worked out",
-    wNote: "Heroes only count when they have a route (the “Route” button). With both teams sending waves, they meet in the middle and nearly cancel out; turn one side off to see an undefended lane. Creeps have the health and damage of the minute they spawn in. These are estimates: the time between waves, the pace and reach of the attacks, the tower's zone (normal and in a fury), the fury's blast and how much of it a hero dodges, which waves bring the alpha and the bomb creep, and the bomb's damage.",
+    wNote: "Heroes only count when they have a route (the “Route” button). With both teams sending waves, they meet in the middle and nearly cancel out; turn one side off to see an undefended lane. Creeps have the health and damage of the minute they spawn in. A tower only loses health with an enemy in its zone and after the ones further out have fallen; the core, after the last tower of a lane falls. The bomb also hurts heroes and creeps around it (5,000, full within 10 m), and doesn't go off if the creep falls first. These are estimates: how close the bomb goes off, the blast of the fury's projectiles and how much of it a hero dodges.",
     wLegend: { alpha: "alpha: +75% attack for the creeps around it", bomb: "bomb: explodes on a tower or the core" },
   },
 };
@@ -234,30 +234,38 @@ function routeBar() {
 
 // ------------------------------------------------------------------ the waves: how they walk and fight
 
-/** What the waves go by besides the health and damage of the data: metres, seconds (estimates). */
+/** What the waves go by besides the health and damage of the data: metres, seconds. */
 const WAVE = {
   speed: 4.5, // m/s a creep walks
   gap: 1.5, // s between one creep and the next of the same wave
   shot: 1.6, // s between attacks of a creep
-  sight: 40, // m at which a creep starts to attack
+  sight: 80, // m at which a creep starts to attack
+  pair: 8, // m along a lane within which two towers count as side by side
+  beside: 40, // m from a lane within which a tower stands in its way
   stop: 20, // m at which it stops walking towards what it attacks
   flight: 1, // s a tower's shot takes to land
   slow: 1.8, // and those of its fury
   alpha: 1.75, // attack of the creeps around an alpha
   aura: 16, // m of its reach
-  blast: 8, // m from the structure at which the bomb creep blows up
+  blast: 8, // m from the structure at which the bomb creep blows up (estimate)
+  boom: { r: 20, full: 10, edge: 0.3, damage: 5000 }, // its blast on heroes and creeps: radius, m with all of the damage, share of it at the edge
   tough: 15, // times less damage the bomb creep takes from a tower
 };
-/** Which waves bring a special creep, over and over: the 2nd and the 4th an alpha, the 6th a bomb. */
+/** Which waves bring a special creep, over and over: the 2nd and the 4th an alpha, the 6th a bomb, always as
+ *  the fourth creep. */
 const SPECIAL = [null, "alpha", null, "alpha", null, "bomb"];
 
-/** The waves' settings, made safe (anything missing takes its usual value). */
+/** The waves' settings, made safe (anything missing takes its usual value). `v` tells which usual values they were
+ *  saved with: what was left at an older one takes the new. */
+const CFG_V = 2;
+const CFG_WAS = { capV: 8, capP: 8, heal: 10 };
 function cleanCfg(raw) {
-  const c = raw || {};
+  const c = Object.assign({}, raw);
+  if (c.v !== CFG_V) for (const k in CFG_WAS) if (c[k] === CFG_WAS[k]) delete c[k];
   const num = (v, a, b, d) => (v != null && v !== "" && isFinite(+v) ? clamp(Math.round(+v), a, b) : d);
   const who = {};
   for (const k of LANES) who[k] = [0, 1].map((i) => !(c.who && Array.isArray(c.who[k]) && c.who[k][i] === false));
-  return { start: num(c.start, 1, 33, 1), every: num(c.every, 10, 120, 27), size: num(c.size, 1, 12, 5), special: c.special !== false, bomb: num(c.bomb, 0, 200000, 20000), speed: [1, 4, 10, 30].includes(c.speed) ? c.speed : 4, who, guard: num(c.guard, 1, 3, 1), capV: num(c.capV, 1, 120, 8), capP: num(c.capP, 1, 120, 8), heal: num(c.heal, 1, 120, 10), furyS: num(c.furyS, 1, 60, 6), furyE: num(c.furyE, 1, 30, 2), furyN: num(c.furyN, 1, 10, 3), furyA: num(c.furyA, 1, 60, 12), furyD: num(c.furyD, 0, 100, 50), join: c.join !== false };
+  return { v: CFG_V, start: num(c.start, 1, 33, 1), every: num(c.every, 10, 120, 27), size: num(c.size, 1, 12, 5), special: c.special !== false, bomb: num(c.bomb, 0, 200000, 20000), speed: [1, 4, 10, 30].includes(c.speed) ? c.speed : 4, who, guard: num(c.guard, 1, 3, 1), capV: num(c.capV, 1, 120, 10), capP: num(c.capP, 1, 120, 10), heal: num(c.heal, 1, 120, 5), furyS: num(c.furyS, 1, 60, 6), furyE: num(c.furyE, 1, 30, 2), furyN: num(c.furyN, 1, 10, 3), furyA: num(c.furyA, 1, 60, 12), furyD: num(c.furyD, 0, 100, 50), join: c.join !== false };
 }
 
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -325,7 +333,7 @@ function makeWaves(marks, routes, size, cfg, heroes) {
     const near = lanes.map((l) => onLane(l, st.p));
     const nearest = near[0][1] <= near[1][1] ? 0 : 1;
     near.forEach(([s, d], i) => {
-      if (tower && (i !== nearest || d > WAVE.sight - 2)) return;
+      if (tower && (i !== nearest || d > WAVE.beside - 2)) return;
       const reach = Math.max(WAVE.stop, d + 2);
       st.on.push({ lane: i, s: tower ? s : team ? lanes[i].len : 0, stop: tower ? Math.sqrt(reach * reach - d * d) : WAVE.stop });
     });
@@ -335,6 +343,43 @@ function makeWaves(marks, routes, size, cfg, heroes) {
   return w;
 }
 
+/** Can this building lose health now? A tower only after those before it on its lane have fallen; the core, once a lane
+ *  has no tower of its team left. (one away from the lanes is always open; the two beside a core, side by side on their
+ *  lane, go in either order) */
+function isOpen(w, st) {
+  const up = w.structures.filter((x) => x.tower && x.team === st.team && x.hp > 0 && x !== st && x.on.length);
+  if (!st.tower) return !w.structures.some((x) => x.tower && x.team === st.team && x.on.length) || w.lanes.some((l, i) => !up.some((x) => x.on[0].lane === i));
+  const on = st.on[0];
+  return !on || !up.some((x) => x.on[0].lane === on.lane && (st.team ? x.on[0].s < on.s - WAVE.pair : x.on[0].s > on.s + WAVE.pair));
+}
+/** Is a tower firing: is there an enemy in its zone? (it can't be hurt otherwise) */
+function isAwake(w, st) {
+  if (!st.tower) return true;
+  const zone = zoneNow(w, st);
+  return w.creeps.concat(w.heroes).some((c) => c.team !== st.team && c.p && c.hp > 0 && c.mode !== "dead" && apart(c.p, st.p) <= zone);
+}
+/** What a bomb that goes off at p does to the other team's creeps and heroes around it: [[who, how much comes off]]. Null while
+ *  that is being worked out. */
+function bombHits(w, team, p) {
+  const b = WAVE.boom;
+  const out = [];
+  for (const c of w.creeps.concat(w.heroes)) {
+    if (c.team === team || !c.p || c.hp <= 0 || c.mode === "dead") continue;
+    const d = apart(c.p, p);
+    if (d > b.r) continue;
+    const hurt = b.damage * (d <= b.full ? 1 : 1 - ((1 - b.edge) * (d - b.full)) / (b.r - b.full));
+    // (a hero's health is a share of its own, told by how many of a tower's shots it takes)
+    if (!c.key) {
+      out.push([c, hurt / (c.kind === "bomb" ? WAVE.tough : 1)]);
+      continue;
+    }
+    const r = siegeNow(w, c);
+    if (!r) return null;
+    if (r.shots) out.push([c, hurt / (r.shots * r.shot)]);
+  }
+  return out;
+}
+
 /** An attack of a tower in a fury: some projectiles at everyone in its zone. They are slow, and land where each one stood
  *  when they were thrown: whoever has walked away by then is safe. */
 function furyShot(w, st, inZone) {
@@ -342,7 +387,7 @@ function furyShot(w, st, inZone) {
   // (what a shot takes off each hero has to be known first)
   if (!st.left || !on.length || on.some((c) => c.key && !siegeNow(w, c))) return;
   const hit = new Set();
-  for (const c of on) w.shots.push({ a: st.p, to: { p: c.p.slice() }, from: w.t, until: w.t + WAVE.slow, team: st.team, tower: true, area: w.cfg.furyA, damage: st.damage, hit });
+  for (const c of on) w.shots.push({ a: st.p, to: { p: c.p.slice() }, from: w.t, until: w.t + WAVE.slow, team: st.team, tower: true, area: w.cfg.furyA, damage: FURY.damage, hit });
   st.left--;
   st.next = w.t + w.cfg.furyE;
 }
@@ -354,7 +399,7 @@ function blastHits(w, x) {
     x.hit.add(c);
     if (!c.key) return [c, (x.damage * w.cfg.furyN) / (c.kind === "bomb" ? WAVE.tough : 1)];
     const r = siegeNow(w, c);
-    return [c, r ? (w.cfg.furyN * (1 - w.cfg.furyD / 100)) / (r.shots || 1) + 1e-6 : 0];
+    return [c, r && r.shots ? (w.cfg.furyN * x.damage * (1 - w.cfg.furyD / 100)) / (r.shots * r.shot) + 1e-6 : 0];
   });
 }
 
@@ -370,7 +415,7 @@ function stepWaves(w, dt) {
   if (t >= w.nextWave) {
     const kind = cfg.special ? SPECIAL[w.wave % SPECIAL.length] : null;
     LANES.forEach((k, lane) => {
-      for (const team of [0, 1]) if (cfg.who[k][team]) for (let n = 0; n < cfg.size; n++) w.queue.push({ at: t + n * WAVE.gap, lane, team, n, kind: n === Math.floor(cfg.size / 2) ? kind : null });
+      for (const team of [0, 1]) if (cfg.who[k][team]) for (let n = 0; n < cfg.size; n++) w.queue.push({ at: t + n * WAVE.gap, lane, team, n, kind: n === Math.min(3, cfg.size - 1) ? kind : null });
     });
     w.wave++;
     w.nextWave += cfg.every;
@@ -388,6 +433,7 @@ function stepWaves(w, dt) {
     c.p = [x + nx * c.off, y + ny * c.off];
   }
   const hits = [];
+  const awake = new Map(w.structures.map((st) => [st, st.hp > 0 && isAwake(w, st)]));
   // creeps: walk until something is near, then attack it (the other team's creeps before the buildings)
   for (const c of w.creeps) {
     // (those a hero is fighting stand and fight it)
@@ -413,11 +459,12 @@ function stepWaves(w, dt) {
     const halt = !place ? 0 : c.kind === "bomb" ? Math.min(WAVE.blast, place.stop) : place.stop;
     if (!(foe && dist <= WAVE.stop) && left > halt) c.s += dir * Math.min(WAVE.speed * dt, left - halt);
     if (c.kind === "bomb") {
-      if (wall && left <= halt + 0.5) hits.push([wall, cfg.bomb], [c, Infinity]);
+      const boom = wall && left <= halt + 0.5 && bombHits(w, c.team, c.p);
+      if (boom) hits.push([wall, cfg.bomb], [c, Infinity], ...boom);
       continue;
     }
     if (t < c.next) continue;
-    const target = foe && dist <= WAVE.sight ? foe : wall && (left <= halt + 0.5 || apart(c.p, wall.p) <= WAVE.sight) ? wall : null;
+    const target = foe && dist <= WAVE.sight ? foe : wall && awake.get(wall) && (left <= halt + 0.5 || apart(c.p, wall.p) <= WAVE.sight) ? wall : null;
     if (!target) continue;
     const led = w.creeps.some((o) => o !== c && o.kind === "alpha" && o.team === c.team && apart(o.p, c.p) <= WAVE.aura);
     hits.push([target, c.damage * (led ? WAVE.alpha : 1)]);
@@ -454,7 +501,7 @@ function stepWaves(w, dt) {
     else if (x.damage) hits.push([x.to, x.damage]);
     return false;
   });
-  for (const [who, d] of hits) who.hp -= d;
+  for (const [who, d] of hits) if (!awake.has(who) || isOpen(w, who)) who.hp -= d;
   stepHeroes(w, dt);
   for (const st of w.structures) if (st.tower && st.hp > 0) enrage(w, st);
   w.creeps = w.creeps.filter((c) => c.hp > 0);

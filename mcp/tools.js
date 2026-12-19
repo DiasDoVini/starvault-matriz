@@ -202,7 +202,7 @@ globalThis.TOOLS = (() => {
   };
   const waveSide = one(["both", "blue", "red", "none"]);
   const match = {
-    minute: int(1, 33, { default: 1, description: "Minute of the match at the start: creeps get stronger with it" }),
+    minute: int(1, 33, { default: 1, description: "Minute of the match at the start: creeps get stronger with it, until minute 30" }),
     match: obj(
       {
         seconds_between_waves: int(10, 120),
@@ -213,7 +213,7 @@ globalThis.TOOLS = (() => {
         vision_tower_capture_seconds: int(1, 120),
         portal_capture_seconds: int(1, 120),
         fountain_seconds: int(1, 120),
-        fury_seconds: int(1, 60),
+        fury_seconds: int(1, 60, { description: "Seconds attacking, after the tower has spun up" }),
         fury_seconds_between_attacks: int(1, 30),
         fury_projectiles: int(1, 10),
         fury_blast_m: int(1, 60),
@@ -221,7 +221,7 @@ globalThis.TOOLS = (() => {
         nearby_heroes_join: flag("Heroes close to a fight join it"),
       },
       null,
-      { description: "Settings of the simulated match, most of them estimates; left out = the page's" }
+      { description: "Settings of the simulated match; left out = the page's" }
     ),
   };
   const waves = (byDefault) => ({ waves: { anyOf: [waveSide, obj({ top: waveSide, bottom: waveSide })], default: byDefault, description: "Who sends creep waves, on both lanes or on each one" } });

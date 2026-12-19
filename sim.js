@@ -272,11 +272,11 @@ const DTEXT = {
     tierOf: "nível {n}",
     aimUnit: "Acerto",
     unitNote: {
-      minute: "Ele fica mais forte a cada minuto da partida, até o 33: {h} de vida + escudo e {d} de dano por ataque neste minuto. O ataque a cada {s} s é uma estimativa.",
-      tier: "{h} de vida + escudo e {d} de dano por ataque neste nível. São estimativas, assim como o ataque a cada {s} s.",
-      titan: "{h} de vida e {d} de dano por bola de fogo neste minuto; ele fica mais forte até o minuto 33. O dano da bola de fogo e o ataque a cada {s} s são estimativas. Aqui o Titã não sofre controle nem efeitos, e todo ataque contra ele acerta.",
+      minute: "Ele fica mais forte a cada minuto da partida, até o 30: {h} de vida + escudo e {d} de dano por ataque neste minuto, um ataque a cada {s} s.",
+      tier: "{h} de vida + escudo e {d} de dano por ataque neste nível, um ataque a cada {s} s.",
+      titan: "{h} de vida e {d} de dano por bola de fogo neste minuto; uma a cada {s} s; ele fica mais forte até o minuto 30. Aqui o Titã não sofre controle nem efeitos, e todo ataque contra ele acerta.",
     },
-    towerNote: "A torre abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, {d} de dano a cada {s} s. Aqui o herói fica na zona dela a luta toda. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.",
+    towerNote: "A torre abre quando um herói ou creep inimigo entra na zona dela: só então pode ser atacada, e aí atira em quem está na zona, {d} de dano a cada {s} s. Das defesas, só as que valem para todo tipo de dano (como a Sentinela Omni) reduzem os tiros dela. Aqui o herói fica na zona dela a luta toda. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.",
     coreNote: "O core não ataca: é o objetivo da partida, e destruir o core inimigo dá a vitória. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.",
     creeps: "Creeps segurando a torre",
     creepsHint: "Segundos em que a torre atira nos creeps da onda e não no herói (a torre já está aberta e pode ser atacada).",
@@ -550,11 +550,11 @@ const DTEXT = {
     tierOf: "level {n}",
     aimUnit: "Chance to hit",
     unitNote: {
-      minute: "It gets stronger every minute of the match, until minute 33: {h} health + shield and {d} damage per attack at this minute. One attack every {s} s is an estimate.",
-      tier: "{h} health + shield and {d} damage per attack at this level. These are estimates, and so is one attack every {s} s.",
-      titan: "{h} health and {d} damage per fireball at this minute; it gets stronger until minute 33. The fireball's damage and one attack every {s} s are estimates. Here the Titan takes no control or effects, and every attack on it lands.",
+      minute: "It gets stronger every minute of the match, until minute 30: {h} health + shield and {d} damage per attack at this minute, one attack every {s} s.",
+      tier: "{h} health + shield and {d} damage per attack at this level, one attack every {s} s.",
+      titan: "{h} health and {d} damage per fireball at this minute; one every {s} s; it gets stronger until minute 30. Here the Titan takes no control or effects, and every attack on it lands.",
     },
-    towerNote: "A tower opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, {d} damage every {s} s. Here the hero stays in its zone the whole fight. Buildings take no control or effects, and every attack on them lands.",
+    towerNote: "A tower opens when an enemy hero or creep walks into its zone: only then can it be attacked, and it shoots whoever is in its zone, {d} damage every {s} s. Of the defenses, only those against every type of damage (such as the Omni Ward) reduce its shots. Here the hero stays in its zone the whole fight. Buildings take no control or effects, and every attack on them lands.",
     coreNote: "The core doesn't attack: it is the goal of the match, and destroying the enemy core wins it. Buildings take no control or effects, and every attack on them lands.",
     creeps: "Creeps holding the tower",
     creepsHint: "Seconds in which the tower shoots the creep wave and not the hero (the tower is already open and can be attacked).",
@@ -987,7 +987,7 @@ function dice(seed) {
 /** The duel: sides = [{hero, level, sl, hp (0–1), cards, mast, plan}, …], cfg = {dist, maxTime, abilities, web}.
  *  cfg.live = the rules of the page's fight: {rules, seed, quiet, shared}. Attacks may miss, states change the chance
  *  to hit, abilities follow conditions, areas can be left. Without it every attack lands (the reference). */
-/** Against a tower, the core or the Titan, what leaves it unhurt is not used (players' word: some ultimates, ApeX-9's punch). */
+/** Against a tower, the core or the Titan, what leaves it unhurt is not used (some ultimates, ApeX-9's punch). */
 function spareBuildings(prep, notes) {
   prep.forEach((p, i) => {
     const foe = prep[1 - i].spared;
@@ -1018,7 +1018,8 @@ function simulate(sides, cfg) {
     shared.notes = notes.slice();
     shared.cache = [new Map(), new Map()];
   }
-  const rand = live ? dice(live.seed || 1) : null;
+  // each fighter's attacks and abilities have dice of their own: changing one chance leaves the luck of the rest as it was
+  const rand = live ? [0, 1].map((i) => ({ p: dice((live.seed || 1) * 4 + i), a: dice((live.seed || 1) * 4 + 2 + i) })) : null;
   // who goes first when both do something at the same instant: one fight each, so that neither side gains from it
   const order = live && (live.seed || 1) % 2 === 0 ? [1, 0] : [0, 1];
   const names = sides.map((s) => nm(HERO[s.hero].name));
@@ -1135,9 +1136,11 @@ function simulate(sides, cfg) {
       }
       if (has(i, "blind", t)) p -= rules.blind;
     }
+    // (the dice roll even when nothing can go wrong, so that the next attacks keep their luck)
+    const roll = rand[i][what]() * 100;
     if (p >= 100) return true;
     rep.rolled = true;
-    return rand() * 100 < p;
+    return roll < p;
   }
 
   /** A stun stops what its target was doing: an ability about to go out, or one that only goes on while its user holds
@@ -1238,7 +1241,7 @@ function simulate(sides, cfg) {
       }
     }
     // Artheya's bow: Power Draw from the time since the previous arrow (the first one gets the full bonus);
-    // Niederhorn's sword: half damage when swung less than 0.5 s after the previous swing
+    // Niederhorn's sword: the share of its damage that the time since the previous swing says
     let pull = 1;
     if (primary && (bow || swing)) {
       const since = fs[a].lastPrimary == null ? Infinity : t - fs[a].lastPrimary;
@@ -1247,7 +1250,7 @@ function simulate(sides, cfg) {
     }
     let v = aggregate(
       base,
-      bst.mods.filter((m) => m.a === "taken." + ty)
+      bst.mods.filter((m) => isTaken(m, ty))
     );
     v *= ast.get("attack." + ty);
     if (ast.tags.has("berserk") && fs[a].share() < R.berserkBelow) v *= R.berserk;
@@ -1951,6 +1954,7 @@ function fxLines(fxi, level) {
   const e = K.effects[fxi];
   const groups = new Map();
   for (const m of e.mods) {
+    if (m.a === "wild") continue;
     const v = Array.isArray(m.v) ? m.v[clamp(level, 1, m.v.length) - 1] : m.v;
     if (m.op === "add" ? Math.abs(v) < 1e-9 : m.op !== "set" && (Math.abs(v - 1) < 1e-9 || v === 0)) continue;
     const [kind, type] = m.a.startsWith("taken.") || m.a.startsWith("attack.") ? m.a.split(".") : [m.a, null];

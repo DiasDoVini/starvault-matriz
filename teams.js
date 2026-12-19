@@ -156,7 +156,7 @@ function memberOf(key) {
     cards,
     total,
     type: W.heroes[key].type,
-    dps: (value.base[level - 1] * st.get("attack." + value.type)) / row.every[sl - 1],
+    dps: (value.base[level - 1] * st.get("attack." + value.type) * steadyMult(value, row.every[sl - 1])) / row.every[sl - 1],
     heal: heals.filter((s) => s.who === "one" || s.who === "area").reduce((a, s) => a + healIn(s, 30), 0),
     control: W.heroes[key].skills.some((s) => /stun|silenc|\bmute|immobili|slows? (?:all|and|enem|them|the target)|slowed/i.test(s.text.en)),
     climb: !!CLIMBS[key],

@@ -66,7 +66,7 @@ function sheet(level, full) {
   const defense = {};
   const taken = (x, t) => aggregate(1, x.mods.filter((m) => m.a === "taken." + t));
   for (const t of HERO_TYPES) defense[t] = { resist: 1 - taken(st, t), ehp: pool * ((1 - tail) / taken(high, t) + tail / taken(low, t)) };
-  return { h, st, mult, hp: st.maxh, shield: st.maxs, total: st.maxh + st.maxs, speed: aggregate(W.heroes[HS.hero].speed, mv.speed), dmg, rate, dps: dmg * rate, heal: st.get("heal"), vamp: aggregate(0, st.mods.filter((m) => m.a === "vamp")), regen: aggregate(1, mv.regen), xp: aggregate(1, mv.xp), credit: aggregate(1, mv.credits), defense };
+  return { h, st, mult, hp: st.maxh, shield: st.maxs, total: st.maxh + st.maxs, speed: aggregate(W.heroes[HS.hero].speed, mv.speed), dmg, rate, dps: dmg * rate * steadyMult(value, 1 / rate), heal: st.get("heal"), vamp: aggregate(0, st.mods.filter((m) => m.a === "vamp")), regen: aggregate(1, mv.regen), xp: aggregate(1, mv.xp), credit: aggregate(1, mv.credits), defense };
 }
 
 /** Which situations matter for the cards in use: { key: names of the cards it turns on }. */
@@ -217,7 +217,7 @@ function skillHtml(k, i, A, B) {
     else body += line(esc(nm(p.n)), v, p.u);
   }
   return `<article class="skill" style="--c:${SLOT_HEX[slot]}"><div class="skh"><span class="badge${h.icons && h.icons[i] ? " pic" : ""}">${skillIcon(h, i, "bimg") || SLOT_TAG[slot]}</span><span class="ht"><b>${esc(nm(k.name))}</b><span class="m">${t.slotNames[slot]}</span></span></div>
-    <p>${wikiText(k.text)}</p><p class="how"><b>${t.how}:</b> ${esc(nm(k.how))}</p>${spared ? `<p class="how">⚠ ${spared.length > 1 ? t.spareAll : t.spareCore}</p>` : ""}
+    <p>${wikiText(k.text)}</p><p class="how"><b>${t.how}:</b> ${esc(nm(k.how))}</p>${spared ? `<p class="how">⚠ ${spared.includes("titan") ? t.spareTitan : t.spareAll}</p>` : ""}
     <div class="ptw"><table class="ptab"><thead><tr><th></th>${[1, 2, 3, 4, 5].map((n) => `<th class="${n === HS.sl ? "now" : ""}"><button data-act="sl" data-n="${n}">${put(t.lv, { n })}</button></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></article>`;
 }
 
@@ -236,9 +236,9 @@ function drawSkills(A, B) {
     add(nm(r.name), 1, put(r.minimum ? t.atLeast : t.perSec, { n: fmtNum(1 / r.every[HS.sl - 1], 1) }));
     // the bow: 1 s between arrows is enough to draw it all the way
     if (v.bow) add(t.drawn, R.bowMax, put(t.perSec, { n: 1 }));
-    // the sword: swung too fast, it deals half
-    if (v.swing) add(t.fastSwing, SWING_CUT, t.fastPace);
-    if (r.spares) forms.push(`<tr><td colspan="3" class="m">${esc(nm(r.name))}: ${r.spares.length > 1 ? t.spareAll : t.spareCore}</td></tr>`);
+    // the sword: full damage takes a second between swings
+    if (v.swing) add(t.fastSwing, swingMult(r.every[HS.sl - 1]), put(t.perSec, { n: fmtNum(1 / r.every[HS.sl - 1], 1) }));
+    if (r.spares) forms.push(`<tr><td colspan="3" class="m">${esc(nm(r.name))}: ${r.spares.includes("titan") ? t.spareTitan : t.spareAll}</td></tr>`);
   }
   let html = `<h2>${t.skills}</h2><div class="skills"><article class="skill" style="--c:${SLOT_HEX[0]}"><div class="skh"><span class="badge">P</span><span class="ht"><b>${t.primary}</b><span class="m">${esc(nm(D.types[w.type].name))}</span></span></div><p>${wikiText(w.primary)}</p>${w.passives ? `<p class="pas"><b>${t.passiveT}:</b> ${wikiText(w.passives)}</p>` : ""}<table class="ptab forms"><tbody>${forms.join("")}</tbody></table></article>`;
   html += w.skills.map((k, i) => skillHtml(k, i, A, B)).join("");
@@ -261,7 +261,7 @@ function drawHeal(A, B) {
     const b = BASE[h.key];
     list.push(...healsOf(h.key, { sl: HS.sl, level: HS.level, pool: b.health[HS.level - 1] + b.shield[HS.level - 1] }));
   }
-  list = list.concat(healsOfAll(HS.hero, B.dps));
+  list = list.concat(healsOfAll(HS.hero, B.dps, B.total));
   const rows = list.map((s) => [s, healIn(s, T)]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
   const top = Math.max(...rows.map((r) => r[1] || 0));
   const name = nm(hero().name);
@@ -274,13 +274,13 @@ function drawHeal(A, B) {
     const h = !c && s.hero && HERO[s.hero];
     const mine = own.includes(s);
     const pic = h ? `<img src="${h.portrait}" alt="">` : c ? cardSym(c) : `<span class="hlm">+</span>`;
-    const title = h ? nm(W.heroes[s.hero].skills[s.skill].name) : c ? nm(c.name) : S.lang === "pt" ? "Fonte de cura" : "Healing fountain";
+    const title = h ? nm(W.heroes[s.hero].skills[s.skill].name) : c ? nm(c.name) : t.hlFountain;
     const when = put(t.hlWhen[s.when], { a: fmtNum(s.on, 1), b: fmtNum(s.when === "cd" ? s.on + s.off : s.off, 1), c: c && c.price, n: s.uses || "", h: name });
     const was = mine && bare.find((x) => x.id === s.id);
     const diff = (f) => (was && !same(f(was), f(s)) ? `<s>${fmtInt(f(was))}</s> ` : "");
     const use = healUse(s);
-    const who = { self: t.hlSelf, one: t.hlOne, area: put(t.hlArea, { n: s.m }), wall: t.hlWall, near: t.hlNear }[s.who];
-    html += `<div class="hlr${mine ? " mine" : ""}" style="--c:${h ? D.types[W.heroes[s.hero].type].color : c ? cardColor(c) : "#a6f7a0"}"><span class="hln">${pic}<span><b>${esc(title)}</b>${h ? ` <span class="m">${esc(nm(h.name))}</span>` : ""}<small>${t.hlFor[s.kind]} · ${esc(when)}${s.more ? ` · ${put(t.hlWhen[s.more], { n: fmtNum(HEAL.storm, 1) })}` : ""}</small></span></span>`;
+    const who = { self: t.hlSelf, one: t.hlOne, area: put(t.hlArea, { n: s.m }), wall: t.hlWall, near: put(t.hlNear, { n: s.m }) }[s.who];
+    html += `<div class="hlr${mine ? " mine" : ""}" style="--c:${h ? D.types[W.heroes[s.hero].type].color : c ? cardColor(c) : "#a6f7a0"}"><span class="hln">${pic}<span><b>${esc(title)}</b>${h ? ` <span class="m">${esc(nm(h.name))}</span>` : ""}<small>${t.hlFor[s.kind]} · ${esc(when)}${s.more ? ` · ${put(t.hlWhen[s.more], { n: HEAL.storm })}` : ""}</small></span></span>`;
     html += `<span data-l="${t.hlPer}">${s.rate == null ? "—" : diff((x) => x.rate) + fmtInt(s.rate)}</span><span data-l="${t.hlUse}">${use == null ? "—" : diff(healUse) + fmtInt(use)}</span><span data-l="${t.hlWho}">${who}</span>`;
     html += `<span class="hlb" data-l="${put(t.hlIn, { n: T })}">${v == null ? `<em class="warn">${t.hlUnsure}</em>` : `<span class="hltr"><i style="width:${(v / top) * 100}%"></i></span><span><b>${fmtInt(v)}</b>${s.unsure ? `<br><em class="warn">${t.hlUnsure}</em>` : ""}</span>`}</span></div>`;
   }

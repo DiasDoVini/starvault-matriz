@@ -8,9 +8,9 @@ const ZTEXT = {
     zTitle: "Alcance (todas as torres)",
     zCalm: "Zona normal (m)",
     zFury: "Zona em fúria (m)",
-    zHint: "Arraste a bolinha de cada círculo, ou digite os metros: todas as torres mudam juntas. O círculo cheio é a zona normal; o tracejado, a da fúria. Os tamanhos são estimativas.",
+    zHint: "Arraste a bolinha de cada círculo, ou digite os metros: todas as torres mudam juntas. O círculo cheio é a zona normal; o tracejado, a da fúria.",
     zNow: "em fúria",
-    zSecs: "Fúria da torre: duração (s)",
+    zSecs: "Fúria da torre: segundos atacando",
     zEvery: "Fúria: segundos entre ataques",
     zShots: "Fúria: projéteis em cada alvo",
     zDodge: "Fúria: herói desvia (%)",
@@ -21,9 +21,9 @@ const ZTEXT = {
     zTitle: "Range (every tower)",
     zCalm: "Normal zone (m)",
     zFury: "Zone in a fury (m)",
-    zHint: "Drag the dot on each circle, or type the metres: every tower changes together. The full circle is the normal zone; the dashed one is the fury's. The sizes are estimates.",
+    zHint: "Drag the dot on each circle, or type the metres: every tower changes together. The full circle is the normal zone; the dashed one is the fury's.",
     zNow: "in a fury",
-    zSecs: "Tower fury: how long (s)",
+    zSecs: "Tower fury: seconds attacking",
     zEvery: "Fury: seconds between attacks",
     zShots: "Fury: projectiles at each target",
     zDodge: "Fury: a hero dodges (%)",
@@ -33,10 +33,13 @@ const ZTEXT = {
 Object.assign(WTEXT.pt, ZTEXT.pt);
 Object.assign(WTEXT.en, ZTEXT.en);
 
-/** The metres the page comes with, measured over the map by hand. */
-const DEFAULT_ZONES = { calm: 44, fury: 80 };
+/** The metres the page comes with. */
+const DEFAULT_ZONES = { calm: 44, fury: 79.2 };
 /** The shares of its health at which a tower goes into a fury, once each. */
-const FURY_AT = [0.75, 0.25];
+const FURY_AT = [2 / 3, 1 / 3];
+/** A fury: seconds it winds up before the first salvo, seconds still in it after the last one, and the damage of each
+ *  projectile. */
+const FURY = { wind: 2.6, rest: 1.3, damage: 3000 };
 // own = this person's zones (null = the page's)
 const TZ = { own: null, show: true };
 const zonesNow = () => TZ.own || DEFAULT_ZONES;
@@ -55,9 +58,11 @@ function enrage(w, st) {
   FURY_AT.forEach((k, i) => {
     if (st.raged[i] || st.hp > st.max * k) return;
     st.raged[i] = true;
-    st.fury = w.t + w.cfg.furyS;
+    // (one at a time: a tower already in a fury goes on with it)
+    if (furious(w, st)) return;
     st.left = Math.max(Math.round(w.cfg.furyS / w.cfg.furyE), 1);
-    st.next = w.t;
+    st.next = w.t + FURY.wind;
+    st.fury = st.next + (st.left - 1) * w.cfg.furyE + FURY.rest;
   });
 }
 
