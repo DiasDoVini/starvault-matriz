@@ -55,6 +55,11 @@ const WALK = (() => {
     if (reach != null) return reach + (a.anchor === "aim" && a.shape === "line" ? at(a.length, sl) || 0 : 0);
     return a.anchor === "self" || a.slot === 0 ? (at(a.radius, sl) ?? at(a.length, sl)) : null;
   }
+  /** The shapes on the ground of ability `key` (or of the primary attack, "p") with its numbers at this level. */
+  const shapes = (side, key) =>
+    attacks(side)
+      .filter((a) => a.slot === (key === "p" ? 0 : +key.slice(1) + 1))
+      .map((a) => Object.assign(a, Object.fromEntries(["reach", "radius", "length", "width", "splash"].map((k) => [k, at(a[k], side.sl)]))));
   /** How far the primary attack of a hero with a single one gets. */
   function primary(side) {
     const list = attacks(side).filter((a) => a.slot === 0);
@@ -164,5 +169,5 @@ const WALK = (() => {
     return keeping.length ? Math.min(...keeping.map((p) => p.want.at)) : dist;
   }
 
-  return { GUESS, primary, ready, speed, mastery, want, settle };
+  return { GUESS, primary, shapes, ready, speed, mastery, want, settle };
 })();

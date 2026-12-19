@@ -668,7 +668,8 @@ function sideDetails(p, i, x, y, w, o, ready) {
     line(t.aim, `${k.aimUnit} ${s.acc.p}%`);
     return y;
   }
-  line(t.aim, `${t.aimP} ${s.acc.p}%  ·  ${t.aimA} ${s.acc.a}%`);
+  if (s.ai && t.aiNames) line(t.aiLevel, `${t.whoWays[1]}: ${t.aiNames[s.ai - 1]}`);
+  else line(t.aim, `${t.aimP} ${s.acc.p}%  ·  ${t.aimA} ${s.acc.a}%`);
   // the forms of the primary attack, when more than the usual one is used
   const forms = ready[i].forms.filter((f) => f.weight > 0 || f.first);
   if (forms.length > 1 || forms.some((f) => f !== ready[i].forms[0])) line(k.primary, forms.map((f) => `${nm(f.name)} ${f.weight > 0 ? f.weight + "%" : `(${t.forStun})`}`).join("  ·  "));

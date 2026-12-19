@@ -1,6 +1,6 @@
 {
  "api": 1,
- "version": "636c0097",
+ "version": "0a09a631",
  "pages": {
   "tools": [
    "mcp/tools.js"
@@ -26,6 +26,7 @@
    "range-data.js",
    "approach.js",
    "sim.js",
+   "brain.js",
    "picture.js",
    "mcp/base.js",
    "mcp/agent-duel.js"
@@ -90,7 +91,8 @@
  },
  "files": {
   "app.js": "d6c8b5e98e177a86f7258b03f30faa92dce26f267a5ea4ca8b7df620f549b2c6",
-  "approach.js": "8edcb61e5d9f2fe28106f85fe7606f0ae274d8361fd3820ae75e2e785ebdbd39",
+  "approach.js": "4c71ce5687a55a2946e2b2a500a1ac9d59a66b320dae188798655cdd2743bfe0",
+  "brain.js": "4043bc07b87f743f2a3271614bbc2af848fce2513bf3eb79670d62a444536e45",
   "builds.js": "834fb433f429a6a07f17b9ca890e51cd8a9e02b00872b6808c124f17563195b2",
   "compare.js": "c6b31422b5154a1e97a9b9b167ae8436d4eab67fbae248581943924fd8fc09f5",
   "core.js": "57b2670b671a03650704a865945549c40f6851ed17931def81dd3f567d59783e",
@@ -103,6 +105,7 @@
   "hero-route.js": "ab56d77598d9303c7c37784fa0596c2088574d0a49c3a60103bbea2adcaee0f0",
   "heroes.js": "2042d2407b218934c949399592c149123140cff2d46e0dfb200f4192adebda9b",
   "img/apex-9.png": "948a97144d34875ac7d9af0b948ec1fa87f648360e8b490b4ec30a1ca6bfdc2e",
+  "img/arena.jpg": "b9c9a89e555928b4d910e13ec17df148739fefcc752ec9192eebcd2920da7fbe",
   "img/art/apex-9.webp": "f3eb1ba006a8695505d848874fffefadc4afbdc5370d9d841397d3dd89062e69",
   "img/art/artheya.webp": "fdd9dca32f365c14d25790248b51c336c3de6a675962c2ada3da3bfb9c3dd961",
   "img/art/caleo.webp": "6a4fc79ca241c7cd1d8ac1b50ccb4b07a5be2c58ec9c1f1509325174bf028149",
@@ -218,12 +221,12 @@
   "mcp/stub.js": "57dcdb2981c19e157a0ac9b6f0218865920da6fc35ff1d8f525ec1ca4a07f502",
   "mcp/tools.js": "7972ca93bc329f6fadabaf522ef330e3a83bdd2a9032fd79094569da2760baa0",
   "paths.js": "c6f52e49026eb7690ace015b3411d85ab33e0b62ddf98a872e25a420cf3ce981",
-  "picture.js": "390fd5fc1ee8c82d7903de245aa9791d0b7060883f8bccf885797c3e4e679a08",
+  "picture.js": "e3fa71c1794a1e4e299564e7fb8a304c95fbccb5e07764a377c9fa87fde264eb",
   "plan.js": "f7aca35f67862983daaf52bcc38f16e3d05da36e0ce25788d0ea1127ed8ad90d",
   "range-data.js": "8f5ecc452b1d3fdb18ca248a096f14382c80ba3b979c709de8f24bada6f05239",
   "range.js": "f0a18e449ce44e3919bf14269c46e898f3c09181ada93350c24be9252302a6f4",
   "siege-worker.js": "5c831fc4e8bab761cd8dba715e04a65413eeead0e2f92a1b4d4109a4fb36b254",
-  "sim.js": "d47bacd00e45bcd83249f459a72dd4483e33ddddae40f2bdd23afaebfc041981",
+  "sim.js": "e0487ca7436297675b6a707360715d9e58fc978cab2f7184f17942d61161124f",
   "teams.js": "80c458b780f4446d040529445bb6f1c860d25ce1ac05b6fcf0f58e8ccf49ea20",
   "terrain.js": "a990b48f2b6226566b55d8de94cf33456d5a736890f1e49eef003ef0a5b3634e",
   "waves.js": "9cca201b84a3b40e58e3714d0e77703b55c40f5ca1d2e7790fea1ad8dbab623e",

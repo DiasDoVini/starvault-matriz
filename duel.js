@@ -170,6 +170,52 @@ function useHtml(i, p, idx, ready) {
   return html + "</div>";
 }
 
+/** Is each fighter played by somebody with a level of skill? */
+const played = () => DS.sides.some((s) => s.ai);
+/** Both are played or neither is; a tower, a creep or the Titan plays by itself. */
+function evenPlayers() {
+  const on = played();
+  for (const s of DS.sides) {
+    if (!on || unitOf(HERO[s.hero])) delete s.ai;
+    else s.ai = clamp(Math.round(+s.ai) || 3, 1, 4);
+  }
+}
+/** How many fights of these settings are played: those of the AI go step by step over the ground. */
+const fightCount = () => (played() ? 150 : COUNT);
+
+const levelHtml = (i) => `<div class="seg lvls" role="group" aria-label="${esc(X().aiLevel)}">${X().aiNames.map((n, k) => `<button data-i="${i}" data-ai="${k + 1}" class="${DS.sides[i].ai === k + 1 ? "on" : ""}" aria-pressed="${DS.sides[i].ai === k + 1}"><span class="pips" aria-hidden="true">${[0, 1, 2, 3].map((d) => `<i class="${d <= k ? "in" : ""}"></i>`).join("")}</span>${n}</button>`).join("")}</div><p class="hint">${X().aiSays[(DS.sides[i].ai || 3) - 1]}</p>`;
+
+let LEVELS_WERE = [3, 3];
+/** Who plays: the fixed chances, or somebody with a level of skill on each side. */
+function drawWho() {
+  const t = X();
+  const on = played();
+  const names = sideNames();
+  const el = $("who");
+  el.innerHTML =
+    `<div class="whoh"><h2>${t.whoPlays}</h2><div class="seg">${t.whoWays.map((w, k) => `<button data-way="${k}" class="${!!k === on ? "on" : ""}${k ? " pbeta" : ""}" aria-pressed="${!!k === on}">${w}${k ? '<span class="beta">BETA</span>' : ""}</button>`).join("")}</div><p class="hint">${on ? t.whoHint : t.whoOff}</p></div>` +
+    (on ? `<div class="whos">${DS.sides.map((s, i) => (s.ai ? `<div style="--c:${SIDE_HEX[i]}"><b>${tile(HERO[s.hero])}${esc(names[i])}</b>${levelHtml(i)}</div>` : "")).join("")}</div>` : "");
+  el.querySelectorAll("[data-way]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        if ((b.dataset.way === "1") === played()) return;
+        if (played()) LEVELS_WERE = DS.sides.map((s, i) => s.ai || LEVELS_WERE[i]);
+        DS.sides.forEach((s, i) => (b.dataset.way === "1" ? (s.ai = LEVELS_WERE[i]) : delete s.ai));
+        refresh();
+        drawSettings();
+        $("who").querySelector(`[data-way="${b.dataset.way}"]`).focus();
+      })
+  );
+  el.querySelectorAll("[data-ai]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        DS.sides[+b.dataset.i].ai = +b.dataset.ai;
+        refresh();
+        $("who").querySelector(`[data-i="${b.dataset.i}"][data-ai="${b.dataset.ai}"]`).focus();
+      })
+  );
+}
+
 function fighterHtml(i) {
   const t = X();
   const side = DS.sides[i];
@@ -200,7 +246,8 @@ function fighterHtml(i) {
   }
   const ready = DS.sides.map((s) => prepare(specOf(s), LIVE(), []));
   html += slider("level", t.level, 1, D.maxLevel, side.level) + slider("sl", t.skill, 1, 5, side.sl) + slider("hp", t.hp0, 1, 100, side.hp, "%");
-  html += `<h3>${t.aim}</h3>${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`;
+  if (side.ai) html += `<h3>${t.aim}</h3><p class="hint">${t.aiAim}</p>`;
+  else html += `<h3>${t.aim}</h3>${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`;
   html += `<div class="cardsh">${t.cards}</div><div class="cards"></div>`;
   html += `<h3>${t.primary}</h3>${primaryHtml(side, ready[i], WALK.settle(ready[0], ready[1], DS.dist))}`;
   html += `<h3>${t.move}</h3>${moveHtml(side, ready[i])}`;
@@ -216,7 +263,7 @@ function fighterHtml(i) {
     html += "</div></div>";
   });
   // the strategy: abilities and active cards, with their conditions
-  html += `<div class="stitle"><h3>${t.plan}</h3><button class="small" data-act="resetPlan">${t.resetPlan}</button></div><p class="hint">${t.planHint}</p><div class="plan">`;
+  html += `<div class="stitle"><h3>${t.plan}</h3><button class="small" data-act="resetPlan">${t.resetPlan}</button></div><p class="hint">${side.ai ? t.aiPlan : t.planHint}</p><div class="plan">`;
   side.plan.forEach((p, idx) => (html += useHtml(i, p, idx, ready)));
   return html + "</div>";
 }
@@ -385,7 +432,7 @@ function pickHero(i) {
             // (between a hero and the rest the aim and the level start over)
             const kind = (k) => HERO[k].structure || HERO[k].by || "hero";
             const same = kind(b.dataset.key) === kind(old.hero);
-            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: same ? old.level : kind(b.dataset.key) === "tier" ? 1 : 10, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: same ? old.acc : undefined, creeps: old.creeps });
+            DS.sides[i] = syncPlan({ hero: b.dataset.key, level: same ? old.level : kind(b.dataset.key) === "tier" ? 1 : 10, sl: old.sl, hp: old.hp, cards: old.cards, mast: [null, null, null], plan: old.plan.filter((p) => p.key[0] === "c"), acc: same ? old.acc : undefined, creeps: old.creeps, ai: old.ai || DS.sides[1 - i].ai });
           }
           dlg.close();
           refresh();
@@ -525,7 +572,7 @@ function drawFighter(i) {
 function rulesHtml() {
   const t = X();
   const f = (k, label, unit, max, step) => `<label class="rule"><span>${label}</span><span class="cnum"><input type="number" data-rule="${k}" min="0" max="${max}" step="${step}" value="${DS.rules[k]}"> ${unit}</span></label>`;
-  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${t.rulesHint}</p><div class="rgrid">${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}${f("back", t.rBack, "%", 100, 5)}</div></details>`;
+  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${played() ? t.aiRules : t.rulesHint}</p><div class="rgrid">${played() ? f("blind", t.rBlind, t.ptsU, 100, 5) : `${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}`}${f("back", t.rBack, "%", 100, 5)}</div></details>`;
 }
 
 function drawSettings() {
@@ -565,7 +612,9 @@ function drawSettings() {
 /** Everything again after a change. */
 let BUILDING = null;
 function refresh() {
+  evenPlayers();
   saveDuel();
+  drawWho();
   drawFighter(0);
   drawFighter(1);
   // the kit comparison is between heroes: it comes and goes with anything else in the fight
@@ -582,7 +631,7 @@ function run() {
   if (waiting) return;
   waiting = requestAnimationFrame(() => {
     waiting = 0;
-    FIGHTS = manyFights(DS.sides.map(specOf), { dist: DS.dist, maxTime: DS.maxTime, abilities: DS.abil }, DS.rules, COUNT);
+    FIGHTS = manyFights(DS.sides.map(specOf), { dist: DS.dist, maxTime: DS.maxTime, abilities: DS.abil }, DS.rules, fightCount());
     drawScore();
     // a fight asked for (by a saved duel or a link) is shown when these are the same fights
     showFight(WANTED && FIGHTS.list.some((f) => f.seed === WANTED) ? WANTED : FIGHTS.typical);
@@ -597,9 +646,12 @@ function drawScore() {
   const names = sideNames();
   const pc = (k) => fmtNum((f.wins[k] / f.count) * 100, 0) + "%";
   const bar = [[f.wins[0], SIDE_HEX[0]], [f.none, "#4a5376"], [f.wins[1], SIDE_HEX[1]]].map(([n, c]) => (n ? `<i style="flex:${n};--c:${c}"></i>` : "")).join("");
-  $("score").innerHTML = `${tile(HERO[DS.sides[0].hero])}<b style="color:${SIDE_HEX[0]}">${pc(0)}</b><span class="sbar">${bar}</span><b style="color:${SIDE_HEX[1]}">${pc(1)}</b>${tile(HERO[DS.sides[1].hero])}`;
+  $("score").innerHTML = `<a href="#result" aria-label="${esc(`${names[0]} ${pc(0)}, ${names[1]} ${pc(1)}`)}">${tile(HERO[DS.sides[0].hero])}<b style="color:${SIDE_HEX[0]}">${pc(0)}</b><span class="sbar">${bar}</span><b style="color:${SIDE_HEX[1]}">${pc(1)}</b>${tile(HERO[DS.sides[1].hero])}</a><button class="small go" id="watch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5z"/></svg><span>${X().arWatch}</span></button>`;
+  $("watch").onclick = () => {
+    $("arena").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    ARENA.play();
+  };
   drawIdle(names);
-  $("score").setAttribute("aria-label", `${names[0]} ${pc(0)}, ${names[1]} ${pc(1)}`);
 }
 /** Says so when a fighter never gets to attack, with the way out. */
 function drawIdle(names) {
@@ -624,10 +676,11 @@ function drawIdle(names) {
   );
 }
 
-function showFight(seed) {
+/** again = somebody picked this fight: the arena plays it when one was already being watched there. */
+function showFight(seed, again) {
   SEED = seed;
   REP = FIGHTS.show(seed);
-  drawResult();
+  drawResult(again);
 }
 
 function oddsHtml(names) {
@@ -665,9 +718,11 @@ function chartSvg(r, width) {
       pts.push([ser[k + 1][0], ser[k][1]]);
     }
     if (ser.length) pts.push(ser[ser.length - 1]);
+    // who fell has nothing left, even with a shield that doesn't cover the body
+    if (ser.length && (r.both || r.winner === 1 - i)) pts.push([r.time, 0]);
     s += `<polyline points="${pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}" fill="none" stroke="${SIDE_HEX[i]}" class="pool"/>`;
   }
-  s += `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" class="cross" style="display:none"/></svg>`;
+  s += `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" class="cross" style="display:none"/><line id="head" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" class="head" style="display:none"/></svg>`;
   return { svg: s, x0: m.l, x1: W - m.r, end };
 }
 
@@ -712,15 +767,16 @@ function gapAt(list, t) {
 
 let CHART = null;
 
-function drawResult() {
+function drawResult(again) {
   const t = X();
   const r = REP;
   const names = sideNames();
   const banner = r.winner != null ? put(t.wins, { name: names[r.winner], t: fmtNum(r.time, 1) }) : put(r.both ? t.both : t.draw, { t: fmtNum(r.time, r.both ? 1 : 0) });
   const odds = oddsHtml(names);
   let html = `<h2>${t.result}</h2>${odds}`;
-  if (odds) html += `<div class="shown"><h3>${SEED === FIGHTS.typical ? t.shown : put(t.shownOther, { n: SEED })}</h3><span>${esc(banner)}</span><span class="sp"></span>${SEED === FIGHTS.typical ? "" : `<button class="small" id="typical">${t.backTypical}</button>`}<button class="small" id="another">${t.another}</button></div>${listHtml(names)}<div class="kpis">`;
-  else html += `<p class="banner" style="--c:${r.winner != null ? SIDE_HEX[r.winner] : "var(--gold)"}">${r.winner != null ? tile(HERO[DS.sides[r.winner].hero]) : ""}<b>${esc(banner)}</b></p><p class="hint">${t.sure}</p><div class="kpis">`;
+  const arena = `<div id="arena"></div>`;
+  if (odds) html += `<div class="shown"><h3>${SEED === FIGHTS.typical ? t.shown : put(t.shownOther, { n: SEED })}</h3><span>${esc(banner)}</span><span class="sp"></span>${SEED === FIGHTS.typical ? "" : `<button class="small" id="typical">${t.backTypical}</button>`}<button class="small" id="another">${t.another}</button></div>${listHtml(names)}${arena}<div class="kpis">`;
+  else html += `<p class="banner" style="--c:${r.winner != null ? SIDE_HEX[r.winner] : "var(--gold)"}">${r.winner != null ? tile(HERO[DS.sides[r.winner].hero]) : ""}<b>${esc(banner)}</b></p><p class="hint">${t.sure}</p>${arena}<div class="kpis">`;
   for (let i = 0; i < 2; i++) {
     const left = r.series[i].length ? r.series[i][r.series[i].length - 1][1] : 0;
     const healed = r.sources[i].reduce((a, s) => a + s.heal, 0);
@@ -731,12 +787,26 @@ function drawResult() {
   }
   html += `</div><div class="chart" id="chart"></div><p class="hint">${put(t.chartNote, { low: fmtNum(R.lowHp * 100, 0) })}</p><div class="lanes">${gapHtml(r)}${lanesHtml(r, 0, names)}${lanesHtml(r, 1, names)}</div>`;
   $("result").innerHTML = html;
-  if ($("another")) $("another").onclick = () => showFight((SEED % FIGHTS.count) + 1);
-  if ($("typical")) $("typical").onclick = () => showFight(FIGHTS.typical);
+  if ($("another")) $("another").onclick = () => showFight((SEED % FIGHTS.count) + 1, true);
+  if ($("typical")) $("typical").onclick = () => showFight(FIGHTS.typical, true);
   if ($("flist")) wireList();
   const box = $("chart");
   CHART = chartSvg(r, box.clientWidth);
   box.innerHTML = CHART.svg;
+  box.onclick = (e) => {
+    const px = e.clientX - box.getBoundingClientRect().left;
+    if (px >= CHART.x0 && px <= CHART.x1) {
+      ARENA.stop();
+      ARENA.seek(((px - CHART.x0) / (CHART.x1 - CHART.x0)) * CHART.end);
+    }
+  };
+  ARENA.onTime = (at) => {
+    const head = document.getElementById("head");
+    if (!head) return;
+    head.style.display = at == null ? "none" : "";
+    if (at != null) head.setAttribute("x1", CHART.x0 + (at / CHART.end) * (CHART.x1 - CHART.x0)), head.setAttribute("x2", CHART.x0 + (at / CHART.end) * (CHART.x1 - CHART.x0));
+  };
+  ARENA.mount($("arena"), r, DS.sides, SEED, again);
   // the bars of states sit under the chart's clock
   $("result").querySelector(".lanes").style.setProperty("--ml", CHART.x0 + "px");
   // damage and healing by source
@@ -799,7 +869,7 @@ function wireList() {
     (b) =>
       (b.onclick = () => {
         LIST.open = true;
-        showFight(+b.dataset.seed);
+        showFight(+b.dataset.seed, true);
         const now = $("flist").querySelector(".frow.on");
         if (now) now.focus({ preventScroll: true });
       })
@@ -850,7 +920,7 @@ function runKits() {
   const t = X();
   const turn = ++AUTO.turn;
   const about = autoKey() + DS.credits;
-  const job = kitFights(JSON.parse(JSON.stringify(DS.sides)), { dist: DS.dist, maxTime: DS.maxTime, abilities: DS.abil }, Object.assign({}, DS.rules), { credits: DS.credits, all: AUTO.all, count: AUTO.all ? 100 : 200 });
+  const job = kitFights(JSON.parse(JSON.stringify(DS.sides)), { dist: DS.dist, maxTime: DS.maxTime, abilities: DS.abil }, Object.assign({}, DS.rules), { credits: DS.credits, all: AUTO.all, count: (AUTO.all ? 100 : 200) / (played() ? 4 : 1) });
   $("aurun").disabled = true;
   const slice = () => {
     if (turn !== AUTO.turn) return;
@@ -945,7 +1015,7 @@ function drawLog() {
     html += `<div class="lrow${e.kind === "death" ? " death" : ""}"><span class="lt">${e.t.toLocaleString(S.lang === "pt" ? "pt-BR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s</span><span class="lw" style="color:${e.kind === "death" ? "var(--gold)" : SIDE_HEX[e.side]}">${esc(names[e.side])}</span><span>${esc(e.text)}</span></div>`;
   }
   html += "</div>";
-  const notes = [t.nAlways, t.nGuess].concat(r.notes);
+  const notes = (played() ? [t.nAi] : [t.nAlways, t.nGuess]).concat(r.notes);
   html += `<details class="help limits"><summary>${put(t.limits, { n: notes.length })}</summary>${notes.map((n) => `<p>• ${esc(n)}</p>`).join("")}</details>`;
   const el = $("logp");
   el.innerHTML = html;

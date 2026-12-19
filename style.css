@@ -1286,3 +1286,66 @@ aside.cdet { position: sticky; top: 10px; max-height: calc(100vh - 20px); overfl
   .mcmd code { flex: 1 1 100%; order: 3; }
   .mget .btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* the fight seen from above */
+.score > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.score .small { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+.score .small:hover { filter: brightness(1.12); }
+.score .small svg, .aplay svg, .abig svg { width: 13px; height: 13px; fill: currentColor; }
+.arena { margin: 12px 0 16px; }
+.arena:fullscreen { display: flex; flex-direction: column; margin: 0; padding: 10px; background: var(--bg); }
+.arena:fullscreen .astage { flex: 1; min-height: 0; }
+.arena:fullscreen .hint { display: none; }
+.astage { position: relative; overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; background: #0a0c13; cursor: pointer; }
+.astage:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.astage canvas { display: block; width: 100%; }
+.abig { position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 30px #000a; white-space: nowrap; }
+.abig:hover { filter: brightness(1.12); }
+.abar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.aplay { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); cursor: pointer; }
+.aplay:hover { background: var(--panel3); }
+.aline { flex: 1 1 160px; min-width: 120px; position: relative; padding: 9px 0; }
+.aline input { display: block; width: 100%; margin: 0; }
+.aticks { position: absolute; inset: 0 8px; pointer-events: none; }
+.aticks i { position: absolute; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--c); pointer-events: auto; }
+.aticks i::after { content: ""; position: absolute; inset: -3px -4px; }
+.aticks .t0 { top: 0; }
+.aticks .t1 { bottom: 0; }
+.abar output { flex: none; min-width: 92px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.abar .seg { flex: none; flex-wrap: nowrap; }
+.abar [data-a="full"] { order: 1; }
+.abar .seg button { padding: 4px 9px; font-size: 13px; }
+.chart { cursor: pointer; }
+.chart .head { stroke: var(--gold); stroke-width: 1.6; }
+@media (max-width: 760px) {
+  .abar { flex-wrap: wrap; }
+  .aline { flex-basis: calc(100% - 210px); }
+  .abar output { min-width: 78px; }
+  .abar [data-a="full"] { order: 0; }
+  .aspeed { margin-right: auto; }
+}
+@media (max-width: 520px) {
+  .score .small span { display: none; }
+  .score .small { padding: 4px 12px; }
+}
+
+/* who plays each fighter of a duel */
+.who h2 { margin: 0; }
+.whoh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.whoh .hint { flex: 1 1 320px; margin: 0; }
+.whos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-top: 14px; }
+.whos > div { border-left: 3px solid var(--c); padding-left: 12px; min-width: 0; }
+.whos b { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--c); }
+.whos b .tile { width: 24px; height: 24px; border-radius: 6px; }
+.whos .hint { margin: 8px 0 0; min-height: 2.6em; }
+.lvls button { display: inline-flex; align-items: center; gap: 7px; }
+.pips { display: inline-flex; align-items: flex-end; gap: 2px; }
+.pips i { width: 3px; height: 5px; border-radius: 1px; background: currentColor; opacity: 0.28; }
+.pips i:nth-child(2) { height: 7px; }
+.pips i:nth-child(3) { height: 9px; }
+.pips i:nth-child(4) { height: 11px; }
+.pips i.in { opacity: 1; }
+@media (max-width: 560px) {
+  .lvls { display: grid; grid-template-columns: 1fr 1fr; }
+  .lvls button { justify-content: center; }
+}

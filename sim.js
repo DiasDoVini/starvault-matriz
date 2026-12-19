@@ -926,6 +926,8 @@ function prepare(side, cfg, notes) {
       const below = (p.when || []).length === 1 && p.when[0].length === 1 && p.when[0][0].k === "meHp" ? p.when[0][0].v / 100 : null;
       pr.low = live ? null : (p.low ?? below);
       pr.key = p.key;
+      // conditions that are not the usual ones of this ability: whoever plays keeps to them
+      if (live) pr.asked = JSON.stringify(p.when || []) !== JSON.stringify(defaultUse(p.key, p.key[0] === "s" ? hk.skills[+p.key.slice(1)] : K.cards[p.key.slice(2)]).when);
       if (live) WALK.ready(side, readyForUse(pr, p));
       if (pr.cooldown == null && pr.acts.length) notes.push(put(X().nOnce, { l: pr.label }));
       if (pr.acts.length) items.push(pr);
@@ -1130,7 +1132,7 @@ function simulate(sides, cfg) {
     const used = (f) => f.weight > 0 || f.first;
     rep.sources[i].push({ label: forms.filter(used).length > 1 ? nm(forms[0].name) : t_.primary, uses: 0, damage: 0, heal: 0 });
     const formSrc = forms.map((f, k) => (k > 0 && used(f) ? rep.sources[i].push({ label: nm(f.name), uses: 0, damage: 0, heal: 0 }) - 1 : 0));
-    const itemSrc = prep[i].items.map((it) => rep.sources[i].push({ label: it.label, uses: 0, damage: 0, heal: 0 }) - 1);
+    const itemSrc = prep[i].items.map((it) => rep.sources[i].push({ key: it.key, label: it.label, uses: 0, damage: 0, heal: 0 }) - 1);
     fs[i] = {
       h,
       s,
@@ -1177,7 +1179,14 @@ function simulate(sides, cfg) {
   const event = (t, side, kind, text, use) => {
     if (!quiet && rep.events.length < 4000) rep.events.push({ t, side, kind, text, use });
   };
-  const point = (i, t) => quiet || rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+  // what arena.js needs to play the fight: who moves and how, every attack, and health and shield apart
+  const film = (rep.film = quiet || !live ? null : { path: [], acts: [], wait: [[], []], life: [0, 1].map((i) => [[0, fs[i].h, fs[i].s]]), max: fs.map((f) => [f.maxH, f.maxS]) });
+  const frame = (t, k, i, more) => film && film.acts.length < 60000 && film.acts.push(Object.assign({ t, k, i }, more));
+  const point = (i, t) => {
+    if (quiet) return;
+    rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
+    if (film) film.life[i].push([t, Math.max(fs[i].h, 0), Math.max(fs[i].s, 0)]);
+  };
   // a tower busy with the creep wave for its first seconds
   for (let i = 0; i < 2; i++) {
     const wave = prep[i].structure && prep[i].value ? fs[i].nextPrimary : 0;
@@ -1187,6 +1196,18 @@ function simulate(sides, cfg) {
     }
   }
   const still = (i, t) => controlled(i, t) || has(i, "root", t);
+  // fighters played by somebody with a level of skill (brain.js) instead of a fixed chance to hit
+  const mind =
+    live && typeof BRAIN !== "undefined" && sides.some((s, i) => s.ai && !prep[i].unit)
+      ? BRAIN.make({ prep, sides, fs, dist: cfg.dist, seed: live.seed || 1, has, still, speedAt: (i, t) => speedAt(i, t), castable: (t, i, n) => castable(t, i, n), back: rules.back / 100, blind: rules.blind / 100 })
+      : null;
+  if (mind) {
+    rep.rolled = true;
+    gap = mind.gap();
+    // (nobody fires before seeing the other)
+    for (const i of [0, 1]) if (mind.level[i]) fs[i].nextPrimary = mind.startsAt(i);
+    if (film) film.ground = { step: mind.STEP, paths: mind.past };
+  }
   // fights without an end (cfg.endless) keep, by second, what each side took, got back and used
   if (cfg.endless) Object.assign(rep, { flow: [[], []], back: [[], []], uses: [[], []] });
   const gain = (t, i, v) => cfg.endless && v > 0 && rep.back[i].push([t, v]);
@@ -1214,6 +1235,21 @@ function simulate(sides, cfg) {
     return roll < p;
   }
 
+  /** The same, whoever plays: an attack played by somebody lands when it gets to where the rival is. x = what
+   *  attacks: {form, mode} or {item}. Returns {hit, at: where it went (only when somebody plays)}. */
+  function meets(i, what, t, x) {
+    if (!mind || !mind.level[i] || prep[1 - i].solid) return { hit: lands(i, what, t), at: null };
+    return mind.strike(t, i, x);
+  }
+
+  /** The states of a fighter that `gone` picks end now. */
+  function lose(who, t, gone) {
+    fs[who].statuses = fs[who].statuses.filter((x) => {
+      if (!gone(x)) return true;
+      if (x[4]) x[4].to = Math.min(x[4].to, t);
+      return false;
+    });
+  }
   /** A stun stops what its target was doing: an ability about to go out, or one that only goes on while its user holds
    *  it (a channel). A mute stops some of them too. */
   function breakOff(t, who, st) {
@@ -1232,7 +1268,7 @@ function simulate(sides, cfg) {
       f.chan = null;
       if (h.use) Object.assign(h.use, { to: t, off: true });
       fs[1 - who].dots = fs[1 - who].dots.filter((d) => !d.held);
-      f.statuses = f.statuses.filter((x) => !x[3]);
+      lose(who, t, (x) => x[3]);
       if (f.mode && f.mode.held) f.mode = null;
       h.bands.forEach((b) => (b.to = Math.min(b.to, t)));
       event(t, who, "cast", put(t_.eInterrupted, { l: h.label }));
@@ -1249,6 +1285,7 @@ function simulate(sides, cfg) {
     const left = Math.max(m.until - t, 0) / m.whole;
     f.tank[m.tank] = [left, t];
     f.ready[m.tank] = t + Math.max(from - left, 0) * full;
+    if (film) film.wait[i].push([t, prep[i].items[m.tank].key, f.ready[m.tank]]);
     m.band.to = Math.min(m.band.to, t);
     f.mode = null;
   }
@@ -1288,10 +1325,21 @@ function simulate(sides, cfg) {
     }
     // whoever is where it wants follows the other one, as fast as it can
     for (const i of [0, 1]) if (hold[i] && !hold[1 - i]) v[i] = clamp(-v[1 - i], -pace[i], prep[i].want.k === "keep" ? pace[i] * back : 0);
+    if (film) {
+      const was = film.path[film.path.length - 1];
+      const same = (a, b) => Math.abs(a[0] - b[0]) < EPS && Math.abs(a[1] - b[1]) < EPS;
+      if (!was || !same(was.v, v) || !same(was.pace, pace)) film.path.push({ t, gap, v, pace });
+    }
     return Math.abs(v[0] + v[1]) < EPS ? 0 : v[0] + v[1];
   }
   /** The distances at which something changes: what each one wants, how far each attack gets, and the conditions. */
   const marks = !live ? [] : [...new Set(prep.flatMap((p) => [p.want && p.want.at, ...(p.forms || []).flatMap((f) => [f.reach, f.from]), ...p.items.flatMap((it) => [it.reach, it.longer, ...it.when.flat().filter((c) => c.k === "dist").map((c) => c.v)])]))].filter((x) => x != null && x >= 0).sort((a, b) => a - b);
+  /** How many of them the distance is beyond. */
+  const passed = () => {
+    let n = 0;
+    while (n < marks.length && marks[n] < gap - EPS) n++;
+    return n;
+  };
   const mark = (t) => {
     const last = rep.gap[rep.gap.length - 1];
     if (quiet || (last[0] === t && last[1] === gap)) return;
@@ -1299,7 +1347,11 @@ function simulate(sides, cfg) {
   };
   /** Brings the distance up to second t; on a mark it is exactly that (no crumbs left by the sums). */
   function moveTo(t) {
-    if (drift) {
+    if (mind) {
+      mind.advance(t);
+      gap = mind.gap();
+      mark(t);
+    } else if (drift) {
       gap = Math.max(gap + drift * (t - gapT), 0);
       const m = marks.find((x) => Math.abs(x - gap) < 1e-5);
       if (m != null) gap = m;
@@ -1319,8 +1371,11 @@ function simulate(sides, cfg) {
   function carry(t, i, item) {
     if (item.carry == null || gap <= WALK.GUESS.touch || !prep[i].want || prep[i].want.k === "stay") return;
     mark(t);
+    const was = gap;
     gap = Math.max(WALK.GUESS.touch, gap - item.carry);
+    if (mind) mind.leap(t, i, gap);
     mark(t);
+    frame(t, "leap", i, { key: item.key, from: was, to: gap, cast: item.cast });
     event(t, i, "info", put(t_.eCloser, { l: item.label, d: fmtNum(gap, 1) }));
   }
   /** Is the rival where ability or card `it` of side i gets? One that only moves or arms its user still needs it. */
@@ -1330,7 +1385,8 @@ function simulate(sides, cfg) {
     if (prep[who].solid) return void event(t, who, "state", put(t_.eBuilding, { l: label, s: t_.states[st] || st }));
     if (purgeable(st) && has(who, "controlImmune", t)) return void event(t, who, "state", put(t_.eImmune, { l: label, s: t_.states[st] }));
     const until = t + dur;
-    fs[who].statuses.push([st, until, val, held]);
+    const band = { side: who, label: t_.states[st], st, from: t, to: until };
+    fs[who].statuses.push([st, until, val, held, band]);
     if (live) {
       if (st === "stun" || st === "freeze" || st === "mute") breakOff(t, who, st);
     } else if (st === "stun" || st === "freeze") {
@@ -1342,7 +1398,7 @@ function simulate(sides, cfg) {
         event(t, who, "cast", put(t_.eInterrupted, { l: prep[who].items[c[0]].label }));
       }
     }
-    rep.bands.push({ side: who, label: t_.states[st], st, from: t, to: until });
+    rep.bands.push(band);
     event(t, who, "state", put(t_.eState, { s: t_.states[st], d: fmtNum(dur, 1), l: label }));
   }
 
@@ -1352,6 +1408,7 @@ function simulate(sides, cfg) {
     const label = rep.sources[a][src].label;
     if (has(b, "invincible", t)) {
       event(t, b, "hit", put(t_.eInvincible, { l: label }));
+      frame(t, "hurt", a, { src, v: 0, type, none: true });
       return false;
     }
     const ast = statsAt(a, t),
@@ -1409,7 +1466,9 @@ function simulate(sides, cfg) {
     fb.s -= sl;
     const dealt = sl + hl;
     rep.dealt[a] += dealt;
+    if (mind) mind.hurt(t, b, dealt);
     rep.sources[a][src].damage += dealt;
+    frame(t, "hurt", a, { src, v: dealt, s: sl, h: hl, type: ty });
     if (primary) {
       rep.hits[a]++;
       // life steal gives shield back to the attacker
@@ -1462,13 +1521,18 @@ function simulate(sides, cfg) {
       rep.healed[to] += toH + toS;
       rep.sources[healer][src].heal += toH + toS;
       point(to, t);
+      frame(t, "heal", to, { v: toH + toS, src });
       event(t, to, "heal", put(t_.eHeal, { l: rep.sources[healer][src].label, d: fmtInt(toH + toS) }));
     }
   }
 
   /** Applies the actions of `item` (used by side i) that `pick` selects. True when the enemy falls. */
-  function applyActs(t, i, item, src, pick, missed) {
+  function applyActs(t, i, item, src, pick, missed, where) {
     const j = 1 - i;
+    // an area that holds whoever is in it (Zone of fear)
+    const trap = live && mind && mind.level[j] && item.more && item.more.zoneStates && !missed ? mind.zone(t, i, item, where, t + Math.max(...item.acts.map((a) => a.dur || 0))) : null;
+    if (trap) traps.push({ zone: trap, j, until: trap.to, fx: item.acts.filter((a) => a.do === "effect" && !a.me).map((a) => a.fx) });
+    const had = trap ? new Set(fs[j].statuses) : null;
     const held = !!(live && item.more && item.more.channel);
     const bandsFrom = rep.bands.length;
     if (held) fs[i].chan = { until: t + Math.max(...item.acts.filter((a) => a.do === "dot").map((a) => a.dur)), label: item.label, muteStops: !!item.more.muteStops, pace: item.held, bands: [], use: fs[i].use };
@@ -1482,19 +1546,29 @@ function simulate(sides, cfg) {
         // several hits in a row: each one may land or not
         const each = !!live && a.hits > 1 && !item.nextHit;
         const first = a.delay > EPS ? 0 : 1;
-        for (let k = first; k < a.hits; k++) fs[i].pending.push([t + a.delay + a.every * k, a.amount, a.type, src, each]);
-        if (first === 1 && (!each || lands(i, "a", t)) && hit(t, i, a.amount, a.type, src)) return true;
+        for (let k = first; k < a.hits; k++) fs[i].pending.push([t + a.delay + a.every * k, a.amount, a.type, src, each, item]);
+        if (first === 1) {
+          const m = each ? meets(i, "a", t, { item }) : null;
+          if (m && !m.hit) frame(t, "miss", i, { src, at: m.at });
+          else if (hit(t, i, a.amount, a.type, src)) return true;
+        }
       } else if (a.do === "dot") {
         const start = t + a.delay;
         const band = { side: j, label: put(t_.bDot, { l: item.label }), st: null, from: start, to: start + a.dur };
-        const stay = live && a.zone && !a.homing && !prep[j].solid ? (item.stay ?? null) : null;
+        const ground = live && a.zone && !a.homing && !prep[j].solid;
+        // (somebody who plays walks out of it when it can)
+        const zone = ground && mind && mind.level[j] ? mind.zone(t, i, item, where, start + a.dur) : null;
+        const stay = ground && !zone ? (item.stay ?? null) : null;
         if (stay != null && stay <= EPS) continue;
-        fs[j].dots.push({ dps: a.dps, type: a.type, until: start + a.dur, next: start + a.tick, tick: a.tick, src, stay, held, poison: a.poison, band, label: item.label });
+        fs[j].dots.push({ zone, dps: a.dps, type: a.type, until: start + a.dur, next: start + a.tick, tick: a.tick, src, stay, held, poison: a.poison, band, label: item.label });
         rep.bands.push(band);
+        frame(start, "area", i, { key: item.key, band, zone: !!a.zone, ground: zone });
       } else if (a.do === "heal") heal(t, i, to, a.amount, src);
       else if (a.do === "hot") {
         fs[to].hots.push({ hps: a.share ? a.share * (fs[to].maxH + fs[to].maxS) : a.hps, until: t + a.dur, next: t + 1, src, healer: i });
-        rep.bands.push({ side: to, label: put(t_.bHot, { l: item.label }), st: null, from: t, to: t + a.dur });
+        const band = { side: to, label: put(t_.bHot, { l: item.label }), st: null, from: t, to: t + a.dur };
+        rep.bands.push(band);
+        frame(t, "aura", i, { key: item.key, band });
       } else if (a.do === "shield") {
         const f = fs[to];
         const add = Math.min(Math.max(f.maxS - f.s, 0), a.amount);
@@ -1502,6 +1576,7 @@ function simulate(sides, cfg) {
         gain(t, to, add);
         rep.sources[i][src].heal += add;
         point(to, t);
+        frame(t, "heal", to, { v: add, src });
         event(t, to, "heal", put(t_.eShield, { l: item.label, d: fmtInt(add) }));
       } else if (a.do === "effect" && prep[to].solid) {
         // a building or the Titan takes no effects
@@ -1517,25 +1592,43 @@ function simulate(sides, cfg) {
           addStatus(t, to, st, a.dur ?? cfg.maxTime, item.label, item.pace && item.pace[st]);
         }
         if (a.dur != null && !asState) rep.bands.push({ side: to, label: item.label, st: null, from: t, to: until });
+        if (a.dur != null) frame(t, a.me ? "aura" : "mark", i, { key: item.key, band: { from: t, to: until } });
       } else if (a.do === "status") {
-        const dur = live && !a.me && item.more && item.more.zoneStates && item.stay != null ? Math.min(a.dur, item.stay) : a.dur;
+        const dur = live && !trap && !a.me && item.more && item.more.zoneStates && item.stay != null ? Math.min(a.dur, item.stay) : a.dur;
         if (dur > EPS) addStatus(t, to, a.st, dur, item.label, a.val ?? (item.pace && item.pace[a.st]), held && a.me);
       } else if (a.do === "mode") {
         putAway(i, t);
         const n = live && item.gauge ? prep[i].items.indexOf(item) : -1;
         const dur = n >= 0 ? a.dur * tankAt(i, n, t) : a.dur;
         const band = { side: i, label: item.label, st: null, from: t, to: t + dur };
-        fs[i].mode = { until: t + dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held, reach: item.reach ?? null, longer: item.longer ?? null };
+        frame(t, "mode", i, { key: item.key, band, fires: a.damage != null || a.interval != null });
+        fs[i].mode = { key: item.key, until: t + dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held, reach: item.reach ?? null, longer: item.longer ?? null };
         if (n >= 0) {
           Object.assign(fs[i].mode, { tank: n, whole: a.dur, band });
           fs[i].ready[n] = t + dur + item.gauge.from * item.gauge.full;
+          if (film) film.wait[i].push([t, item.key, fs[i].ready[n]]);
         }
         rep.bands.push(band);
         if (a.interval != null) fs[i].nextPrimary = Math.min(fs[i].nextPrimary, t + a.interval);
       } else if (a.do === "cleanse") cleanse(t, to, item.label);
     }
+    if (trap) traps[traps.length - 1].states = fs[j].statuses.filter((x) => !had.has(x));
     if (held && fs[i].chan) fs[i].chan.bands = rep.bands.slice(bandsFrom).filter((b) => b.side === i || !b.st);
     return false;
+  }
+
+  /** Whoever walked out of an area that held it is free of what the area did. */
+  const traps = [];
+  function walkOut(t) {
+    for (let n = traps.length - 1; n >= 0; n--) {
+      const z = traps[n];
+      if (t < z.until - EPS && mind.inside(z.zone, z.j)) continue;
+      if (t < z.until - EPS) {
+        lose(z.j, t, (x) => z.states.includes(x));
+        fs[z.j].effects = fs[z.j].effects.filter((e) => !z.fx.includes(e[0]));
+      }
+      traps.splice(n, 1);
+    }
   }
 
   /** The part of an ability that its one roll decides (areas and volleys have their own ways). */
@@ -1543,7 +1636,8 @@ function simulate(sides, cfg) {
 
   function cleanse(t, to, label) {
     const f = fs[to];
-    f.statuses = f.statuses.filter((s) => !purgeable(s[0]));
+    lose(to, t, (s) => purgeable(s[0]));
+    frame(t, "clean", to);
     if (live) {
       f.dots.forEach((d) => d.poison && (d.band.to = Math.min(d.band.to, t)));
       f.dots = f.dots.filter((d) => !d.poison);
@@ -1562,6 +1656,7 @@ function simulate(sides, cfg) {
       // a wave on the ground takes its time to get to the rival
       if (!arrived && item.more && item.more.wave) {
         fs[i].flying.push([t + gap / lv(item.more.wave, item.sl), idx]);
+        frame(t, "wave", i, { key: item.key, to: t + gap / lv(item.more.wave, item.sl) });
         return false;
       }
       if (item.feet) {
@@ -1574,17 +1669,22 @@ function simulate(sides, cfg) {
         if (item.feet.me && !near) return false;
       }
       if (!item.nextHit) {
-        const missed = !item.sure && !(item.feet && item.feet.me) && item.acts.some(onUse) && !lands(i, "a", t);
+        const aimed = !(item.feet && item.feet.me) && item.acts.some((a) => onUse(a) || (mind && a.do === "dot" && a.zone));
+        const m = aimed && (mind || !item.sure) ? meets(i, "a", t, { item }) : null;
+        const missed = !!m && !m.hit && !item.sure && item.acts.some(onUse);
         if (missed) {
           event(t, i, "cast", put(t_.eMissed, { l: item.label }));
+          frame(t, "miss", i, { src });
           rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
         }
-        return applyActs(t, i, item, src, () => true, missed);
+        frame(t, "land", i, { key: item.key, missed, cast: item.cast, gap, at: m && m.at });
+        return applyActs(t, i, item, src, () => true, missed, m && m.at);
       }
     }
     if (item.nextHit) {
       const fell = applyActs(t, i, item, src, (a) => !actAims(a));
       fs[i].armed.push([idx, src]);
+      frame(t, "land", i, { key: item.key, missed: false, cast: item.cast, gap, armed: true });
       event(t, i, "info", put(t_.eWaits, { l: item.label }));
       return fell;
     }
@@ -1646,6 +1746,7 @@ function simulate(sides, cfg) {
   function noteUse(t, j, idx) {
     const i = 1 - j;
     const it = prep[j].items[idx];
+    if (mind) mind.seen(t, j, idx);
     const u = { idx, at: t, land: t + it.cast + (it.more && it.more.wave ? gap / lv(it.more.wave, it.sl) : 0), off: false };
     fs[j].log.push(u);
     prep[i].items.forEach((x, n) => {
@@ -1693,13 +1794,18 @@ function simulate(sides, cfg) {
   /** One primary attack of side i, in one of its forms or with a weapon mode on. True when the enemy falls. */
   function shoot(t, i, form, src) {
     rep.acted[i]++;
-    if (!lands(i, "p", t)) {
+    const mode = modeOf(i, t);
+    const how = { src, form: form ? form.k : null, mode: mode ? mode.key : null, gap };
+    const m = meets(i, "p", t, { form, mode: form || !mode ? null : mode.key });
+    if (!m.hit) {
+      frame(t, "shot", i, Object.assign(how, { missed: true, at: m.at }));
       rep.missed[i]++;
       const s = rep.sources[i][src];
       s.miss = (s.miss || 0) + 1;
       event(t, i, "hit", put(t_.eMissed, { l: s.label }));
       return false;
     }
+    frame(t, "shot", i, how);
     if (hit(t, i, null, null, src, form)) return true;
     if (form && form.procs.length && fs[i].procAt <= t + EPS) {
       fs[i].procAt = t + form.procEvery;
@@ -1714,7 +1820,8 @@ function simulate(sides, cfg) {
     if (f.ready[idx] > t + EPS || f.casting || f.busyUntil > t + EPS) return false;
     if (controlled(i, t) || has(i, "mute", t)) return false;
     if (it.low != null && f.share() >= it.low) return false;
-    if (live && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
+    const free = mind && mind.level[i] && !it.asked && !(it.feet && it.feet.me);
+    if (live && !free && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
     if (it.aims && has(1 - i, "invisible", t)) return false;
     if (it.gauge && (has(1 - i, "invisible", t) || has(i, "disarm", t))) return false;
     // an ability in course that locks the weapon (artillery, Static Storm): no other weapon mode until it ends
@@ -1728,6 +1835,7 @@ function simulate(sides, cfg) {
     rep.winner = winner;
     rep.time = t;
     mark(t);
+    if (film) film.path.push({ t, gap, v: [0, 0], pace: [0, 0] });
     for (const b of rep.bands) b.to = Math.min(b.to, t);
     if (winner != null) event(t, 1 - winner, "death", put(t_.eFell, { l: names[1 - winner] }));
     for (let i = 0; i < 2; i++) rep.series[i].push([t, Math.max(fs[i].h + fs[i].s, 0)]);
@@ -1773,7 +1881,11 @@ function simulate(sides, cfg) {
       }
       const due = f.pending.filter((p) => p[0] <= t + EPS);
       f.pending = f.pending.filter((p) => p[0] > t + EPS);
-      for (const [, amount, type, src, each] of due) if ((!each || lands(i, "a", t)) && hit(t, i, amount, type, src)) return end(i, t);
+      for (const [, amount, type, src, each, item] of due) {
+        const m = each ? meets(i, "a", t, { item }) : null;
+        if (m && !m.hit) frame(t, "miss", i, { src, at: m.at });
+        else if (hit(t, i, amount, type, src)) return end(i, t);
+      }
       // damage over time standing on side i, dealt by the other side
       const ticks = [];
       for (const d of f.dots) {
@@ -1790,7 +1902,7 @@ function simulate(sides, cfg) {
               d.band.to = Math.min(d.band.to, out);
             }
           }
-          ticks.push([d.dps * secs, d.type, d.src]);
+          if (!d.zone || mind.inside(d.zone, i)) ticks.push([d.dps * secs, d.type, d.src]);
           d.next += d.tick;
         }
       }
@@ -1812,26 +1924,31 @@ function simulate(sides, cfg) {
         f.mode = null;
       }
     }
+    if (traps.length) walkOut(t);
     // 2. what each side does now: the first ability of its plan that can go out, then the primary attack
     for (const i of order) {
       const f = fs[i];
+      const pick = mind && mind.level[i] ? mind.choose(t, i) : null;
       for (let idx = 0; idx < prep[i].items.length; idx++) {
-        if (!castable(t, i, idx)) continue;
+        if (mind && mind.level[i] ? !pick || pick.idx !== idx : !castable(t, i, idx)) continue;
         const it = prep[i].items[idx];
         f.ready[idx] = it.cooldown != null ? t + it.cooldown : Infinity;
+        if (film) film.wait[i].push([t, it.key, f.ready[idx]]);
         if (cfg.endless && isFinite(f.ready[idx])) rep.uses[i].push([it.key, t, f.ready[idx]]);
         f.busyUntil = t + it.cast;
         f.casting = [idx, t + it.cast];
         rep.sources[i][f.itemSrc[idx]].uses++;
         // how long this use keeps the fighter busy: a stun may cut it, a held ability goes on after going out
         f.use = { key: it.key, label: it.label, to: t + it.cast, off: false };
-        event(t, i, "cast", put(t_.eUses, { l: it.label }), f.use);
+        event(t, i, "cast", put(t_.eUses, { l: it.label }) + (pick ? ` (${t_.aiWhy[pick.why]})` : ""), f.use);
+        if (pick) f.use.why = pick.why;
         if (live) {
           noteUse(t, i, idx);
           if (it.aims) rep.acted[i]++;
         }
         // aiming at the enemy breaks one's own invisibility
-        if (it.aims) f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+        frame(t, "use", i, { key: it.key, cast: it.cast, use: f.use });
+        if (it.aims) lose(i, t, (s) => s[0] === "invisible");
         if (it.cast <= EPS) {
           f.casting = null;
           if (land(t, i, idx)) return end(i, t);
@@ -1842,7 +1959,7 @@ function simulate(sides, cfg) {
       if (f.mode && f.mode.tank != null && (controlled(i, t) || has(i, "disarm", t) || f.busyUntil > t + EPS || has(1 - i, "invisible", t))) putAway(i, t);
       const mode = modeOf(i, t);
       const channel = !!mode && mode.mult <= 0;
-      const canFire = !channel && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && !has(1 - i, "invisible", t);
+      const canFire = !(mind && mind.idle(t, i)) && !channel && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && !has(1 - i, "invisible", t);
       if (!canFire) continue;
       const own = !(mode && mode.interval != null);
       if (live && own && !(mode && mode.damage != null)) {
@@ -1854,7 +1971,7 @@ function simulate(sides, cfg) {
         }
         if (x.energy) f.bar[x.k][0] -= x.energy[0] * x.fire;
         f.spent[x.k] += x.fire;
-        f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+        lose(i, t, (s) => s[0] === "invisible");
         f.nextPrimary = t + x.fire;
         rep.sources[i][f.formSrc[x.k]].uses++;
         if (shoot(t, i, x, f.formSrc[x.k])) return end(i, t);
@@ -1873,7 +1990,7 @@ function simulate(sides, cfg) {
         }
         f.energy -= need;
       }
-      f.statuses = f.statuses.filter((s) => s[0] !== "invisible");
+      lose(i, t, (s) => s[0] === "invisible");
       f.nextPrimary = t + (own ? prep[i].fire : Math.max(mode.interval, 0.03));
       rep.sources[i][0].uses++;
       if (live ? shoot(t, i, null, 0) : hit(t, i, null, null, 0)) return end(i, t);
@@ -1892,6 +2009,26 @@ function simulate(sides, cfg) {
         }
       }
       for (const x of c) if (x > t + EPS && x < next) next = x;
+    }
+    if (mind) {
+      // step by step over the ground, until something happens
+      next = Math.min(next, cfg.maxTime + 2 * EPS);
+      let at = t;
+      if (at >= mind.next() - 1e-7 || at === 0) mind.tick(at);
+      const look = passed();
+      for (;;) {
+        const step = mind.next();
+        if (step >= next) {
+          t = next;
+          moveTo(Math.min(t, cfg.maxTime));
+          break;
+        }
+        t = step;
+        moveTo(t);
+        if (mind.due(t) || traps.length || passed() !== look) break;
+        mind.tick(t);
+      }
+      continue;
     }
     if (live) next = Math.min(next, steer(t));
     if (!isFinite(next)) break;
@@ -1983,7 +2120,7 @@ function kitsFor(side, rival, dist, credits) {
 const withCards = (side, cards) => syncPlan(Object.assign(JSON.parse(JSON.stringify(side)), { cards: cards.map((c) => c.slice()) }));
 
 /** The rival with the kit of a column. Another hero in its place has the same level and aim, and its usual strategy. */
-const kitRival = (side, c) => (c.hero === side.hero ? withCards(side, c.cards) : syncPlan({ hero: c.hero, level: side.level, sl: side.sl, hp: side.hp, acc: Object.assign({}, side.acc), cards: c.cards.map((x) => x.slice()), mast: [null, null, null], plan: [] }));
+const kitRival = (side, c) => (c.hero === side.hero ? withCards(side, c.cards) : syncPlan({ hero: c.hero, level: side.level, sl: side.sl, hp: side.hp, acc: Object.assign({}, side.acc), ai: side.ai, cards: c.cards.map((x) => x.slice()), mast: [null, null, null], plan: [] }));
 
 /** Fights of every kit of side 0 against every kit of side 1 (or, with `all`, against every hero carrying the game's
  *  own list). opts.extra = other kits of side 0 to try: [{key, label, cards}]. Yields how much is done (0–1) as it goes; returns {rows, cols, win: [[{a, b, none}]], count}, in % . */
@@ -2071,6 +2208,7 @@ function cleanDuel(raw) {
     }
     const side = { hero: s.hero, level: whole(s.level, 1, D.maxLevel, 10), sl: whole(s.sl, 1, 5, 3), hp: num(s.hp, 1, 100, 100), cards, mast: [0, 1, 2].map((k) => (s.mast && (s.mast[k] === 0 || s.mast[k] === 1) ? s.mast[k] : null)), plan, acc: { p: num(acc.p, 0, 100, sure ?? ACC.p), a: num(acc.a, 0, 100, sure ?? ACC.a) }, reach, from, proc: s.proc !== false };
     if (s.pick === "best" || s.pick === "mix") side.pick = s.pick;
+    if (!unitOf(HERO[s.hero]) && typeof s.ai === "number" && s.ai >= 1) side.ai = whole(s.ai, 1, 4, 3);
     if (s.move && MOVES.includes(s.move.k)) side.move = { k: s.move.k, at: typeof s.move.at === "number" ? num(s.move.at, 0, 60, null) : null };
     if (typeof s.mix === "number") side.mix = num(s.mix, 0, 100, 0);
     if (sure) side.creeps = num(s.creeps, 0, 300, 0);
@@ -2093,7 +2231,7 @@ function packDuel(d) {
     if (s.hp !== 100) out.hp = s.hp;
     if (s.cards.length) out.cards = s.cards;
     if (s.mast.some((x) => x != null)) out.mast = s.mast;
-    for (const k of ["plan", "acc", "mix", "pick", "reach", "from", "move", "proc", "creeps"]) if (!same(s[k], usual[k])) out[k] = s[k];
+    for (const k of ["plan", "acc", "mix", "pick", "reach", "from", "move", "proc", "creeps", "ai"]) if (!same(s[k], usual[k])) out[k] = s[k];
     // (a share of the time that isn't in use would bring that way of choosing back)
     if (s.pick === "best") delete out.mix;
     return out;
@@ -2106,7 +2244,7 @@ function packDuel(d) {
   return out;
 }
 
-const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan, acc: s.acc, mix: s.mix, pick: s.pick, reach: s.reach, from: s.from, move: s.move, proc: s.proc, creeps: s.creeps });
+const specOf = (s) => ({ hero: s.hero, level: s.level, sl: s.sl, hp: s.hp / 100, cards: s.cards, mast: s.mast, plan: s.plan, acc: s.acc, mix: s.mix, pick: s.pick, reach: s.reach, from: s.from, move: s.move, proc: s.proc, creeps: s.creeps, ai: s.ai });
 
 let REP = null;
 
