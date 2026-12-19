@@ -40,7 +40,7 @@ const FX = (() => {
     nemesis: { p: ["sting"], s0: { up: true }, s2: { field: "fear", at: "here", last: true } },
     "r3-prometheus": { p: ["spray"], s2: { bolt: "orb", hue: "#ffd27a" } },
     rsd: { p: ["bullet"], s0: { bolt: "grenade" }, s1: { bolt: "grenade" }, s2: { bolt: "grenade", field: "fire", at: "foe" } },
-    "ten-c-jones": { p: ["bullet"], s1: { dome: true }, s2: { bolt: "grenade" } },
+    "ten-c-jones": { p: ["bullet"], s1: { wall: true }, s2: { bolt: "grenade" } },
     "vael-um": { p: ["orb"], s2: { shot: "bigorb", grow: 1.55 } },
     "zara-lex": { p: ["bullet"], s0: { field: "heal", at: "here", last: true } },
     titan: { p: ["bigorb"], splash: 4 },
@@ -371,13 +371,67 @@ const FX = (() => {
       if (!a.missed) impact(t, aim, color);
     }
 
+    /** Where a barrier on the ground stands at second t, and what it has held. */
+    const walls = [[], []];
+    const wallAt = (w, i, s) => {
+      if (w.spot) return w.spot;
+      const me = at(i, s),
+        u = towards(me, at(1 - i, s));
+      return { at: [me[0] + u[0] * w.ahead, me[1] + u[1] * w.ahead], u, half: w.half };
+    };
+    /** The point of the rival's barrier where attack `a` stops. */
+    function onWall(a) {
+      const w = walls[1 - a.i][walls[1 - a.i].length - 1];
+      if (w) w.hits.push(a.t);
+      return a.at || (w ? wallAt(w, 1 - a.i, a.t).at : at(1 - a.i, a.t));
+    }
+    function wall(a) {
+      const { i, t } = a;
+      const w = Object.assign({ hits: [] }, a);
+      walls[i].push(w);
+      const to = Math.min(a.band.to, end + 2);
+      add(t - 0.1, to + 0.4, 0, (c) => {
+        const z = wallAt(w, i, c.t);
+        const open = clamp((c.t - t + 0.1) / 0.25, 0, 1);
+        const gone = clamp((c.t - to) / 0.4, 0, 1);
+        const life = clamp(1 - (c.t - t) / Math.max(to - t, 0.1), 0, 1);
+        const hit = w.hits.reduce((m, s) => (c.t >= s && c.t - s < 0.25 ? Math.max(m, 1 - (c.t - s) / 0.25) : m), 0);
+        const on = (x, d) => [z.at[0] - z.u[1] * x + z.u[0] * d, z.at[1] + z.u[0] * x + z.u[1] * d];
+        const g = c.g;
+        const path = (d) => {
+          g.beginPath();
+          for (let n = 0; n <= 12; n++) {
+            const x = (n / 6 - 1) * z.half * open;
+            const p = on(x, d + gone * 0.8 - 0.09 * x * x);
+            g.lineTo(c.x(p[0]), c.y(p[1]));
+          }
+        };
+        const fade = 1 - gone;
+        g.lineCap = "round";
+        path(0.1);
+        g.strokeStyle = rgba(hex[i], (0.22 + 0.2 * life + 0.35 * hit) * fade);
+        g.lineWidth = c.s * 0.75;
+        g.stroke();
+        path(0.35);
+        g.strokeStyle = rgba(hit > 0 ? "#ffffff" : hex[i], (0.7 + 0.3 * hit) * fade);
+        g.lineWidth = 2.6 + 2.4 * hit;
+        g.stroke();
+        // its cells
+        for (let n = -2; n <= 2; n++) {
+          const x = (n / 2.6) * z.half * open;
+          line(c, on(x, -0.2 - 0.09 * x * x), on(x, 0.35 - 0.09 * x * x), rgba("#ffffff", (0.2 + 0.35 * life) * fade), 1.2);
+        }
+      });
+    }
+
     /** One primary attack, or a shot of an ability that turns it into something else. */
     function shot(a) {
       const { i, t } = a;
       const mode = own(i, a.mode);
       const kind = mode.shot || look[i].p[a.form || 0] || look[i].p[0];
       const color = hex[i];
-      const aim = a.missed ? a.at || wide(i, t, a.n, 1.1 + noise(a.n + 1) * 1.1) : at(1 - i, t);
+      const aim = a.held ? onWall(a) : a.missed ? a.at || wide(i, t, a.n, 1.1 + noise(a.n + 1) * 1.1) : at(1 - i, t);
+      if (a.held) a = Object.assign({}, a, { missed: false, gap: Math.hypot(aim[0] - at(i, t)[0], aim[1] - at(i, t)[1]) });
       if (SHOT[kind].blow) return blow(a, kind, aim);
       const tower = mode.turret ? turrets[i].find((x) => x.from <= t + 1e-6 && x.to >= t - 0.5) : null;
       const from = tower ? tower.p : at(i, t);
@@ -446,18 +500,31 @@ const FX = (() => {
       });
     }
 
-    /** Mars's shield: there, past the rival, and back to the hand. */
-    function disc(a, it, spot) {
-      const { i, t } = a;
-      const back = Math.max(0, ...it.acts.filter((x) => x.do === "damage" && x.hits > 1).map((x) => x.every)) || 1.2;
-      const out = clamp(a.gap / 40, 0.12, 0.6);
-      const a0 = at(i, t - out),
-        u = towards(a0, spot);
-      const far = [spot[0] + u[0] * 5, spot[1] + u[1] * 5];
-      const t2 = t + back;
-      add(t - out, Math.min(t2, Math.max(end, t)) + out, 1, (c) => {
-        const k = (c.t - t) / back;
-        const p = k <= 0 ? mix(a0, spot, (c.t - t + out) / out) : k >= 1 ? mix(at(1 - i, t2), at(i, c.t), (c.t - t2) / out) : k < 0.5 ? mix(spot, far, Math.sin(k * Math.PI)) : mix(far, at(1 - i, c.t), 1 - Math.sin(k * Math.PI));
+    /** Mars's shield: straight on past the rival to the end of its range, and straight back to the hand. */
+    function disc(a, spot) {
+      const { i, t, leg } = a;
+      const a0 = at(i, t - leg.out),
+        u = towards(a0, spot),
+        far = [a0[0] + u[0] * leg.far, a0[1] + u[1] * leg.far];
+      const v = leg.far / Math.max(leg.turn - t + leg.out, 0.05);
+      const home = leg.back ?? leg.turn + leg.past / v;
+      const foe = leg.hit ? at(1 - i, home) : null;
+      /** Where it is at second s: out and back in straight lines, always at the same speed; null = in the hand. */
+      const where = (s) => {
+        if (s <= t) return mix(a0, spot, clamp((s - t + leg.out) / Math.max(leg.out, 0.01), 0, 1));
+        if (s <= leg.turn) return mix(spot, far, (s - t) / Math.max(leg.turn - t, 0.01));
+        if (foe && s <= home) return mix(far, foe, (s - leg.turn) / Math.max(home - leg.turn, 0.01));
+        const from = foe || far,
+          hand = at(i, s);
+        const k = ((s - (foe ? home : leg.turn)) * v) / Math.max(Math.hypot(hand[0] - from[0], hand[1] - from[1]), 0.01);
+        return k >= 1 ? null : mix(from, hand, k);
+      };
+      add(t - leg.out, leg.turn + (leg.far + 25) / v, 1, (c) => {
+        const p = where(c.t);
+        if (!p) return;
+        const q = where(Math.max(c.t - 0.09, t - leg.out)) || p;
+        line(c, q, p, rgba(hex[i], 0.45), 9 * thick(c));
+        line(c, q, p, rgba("#ffffff", 0.35), 3 * thick(c));
         const w = [Math.cos(c.t * 25) * 0.5, Math.sin(c.t * 25) * 0.5];
         ring(c, p, 0.55, "#fff", 2.4, rgba(hex[i], 0.8));
         line(c, [p[0] - w[0], p[1] - w[1]], [p[0] + w[0], p[1] + w[1]], rgba("#ffffff", 0.7), 1.5);
@@ -531,19 +598,15 @@ const FX = (() => {
       const color = L.hue || hex[i];
       const r = (S && S.radius) || null;
       const spot = a.at && (a.missed || r) ? a.at : a.missed ? wide(i, t, a.n, Math.max(1.8, Math.min((r || 0) + 1.2, 7))) : at(1 - i, t);
+      if (a.held) {
+        missed(i, t, true);
+        return fly(i, L.bolt || L.each || "orb", t, onWall(a), a.n, { most: clamp(a.cast || 0, 0.25, 0.8), color });
+      }
       if (L.each) return;
-      if (L.disc) return disc(a, it, spot);
+      if (L.disc && a.leg) return disc(a, spot);
       if (L.sky) return sky(a, spot, r || 18, color);
       if (L.ball) return ball(a, spot, r || 12);
-      if (L.dome) {
-        const me = at(i, t);
-        const u = towards(me, at(1 - i, t));
-        const w = Math.atan2(u[1], u[0]);
-        return add(t, t + 2.2, 0, (c, k) => {
-          arc(c, me, c.s * 2.4, w - 0.95, w + 0.95, rgba(color, 0.35 * (1 - k * k)), 8);
-          arc(c, me, c.s * 2.4, w - 0.95, w + 0.95, rgba("#ffffff", 0.95 * (1 - k * k)), 2.5);
-        });
-      }
+      if (L.wall) return; // (drawn for as long as it stands)
       const leap = ways.leaps.some((x) => x.i === i && Math.abs(x.at - t) < 1e-6);
       const lasts = longest(it.acts);
       if (a.missed && it.aims) dodge(i, t, a.n);
@@ -560,7 +623,7 @@ const FX = (() => {
       // what stays on the ground for as long as its effect lasts (damage over time brings its own area)
       if (L.field && L.last) {
         const me = at(i, t);
-        field(i, L.field, L.at === "me" ? (s) => at(i, s) : L.at === "here" ? me : spot, r || 6, t, a.missed ? t + 0.6 : Math.min(t + lasts, end + 2));
+        field(i, L.field, L.at === "me" ? (s) => at(i, s) : L.at === "here" ? me : spot, r || 6, t, a.missed ? t + 0.6 : Math.min(a.till ?? t + lasts, end + 2));
         if (S && S.anchor === "aim" && a.cast > 0.8) add(t - a.cast, t, 0, (c, k) => ring(c, spot, r, rgba(color, 0.25 + 0.4 * k), 1.5, null, [6, 8]));
         return;
       }
@@ -669,10 +732,10 @@ const FX = (() => {
       } else numbers.push((groups[name] = { side: heal ? i : 1 - i, by: i, heal, from: t, to: t, list: [[t, a.v]], lane: lane(heal ? i : 1 - i, ((a.src || 0) + 1) % 3, t) }));
     }
     const lastMiss = [-9, -9];
-    function missed(i, t) {
+    function missed(i, t, held) {
       if (t - lastMiss[i] < 0.7) return;
       lastMiss[i] = t;
-      numbers.push({ side: 1 - i, by: i, from: t, to: t, miss: true, list: [], lane: 1 });
+      numbers.push({ side: 1 - i, by: i, from: t, to: t, miss: true, held: !!held, list: [], lane: 1 });
     }
 
     // ---- the film, act by act
@@ -680,7 +743,7 @@ const FX = (() => {
     const PLAY = {
       shot(a) {
         shot(a);
-        if (a.missed) missed(a.i, a.t), dodge(a.i, a.t, a.n);
+        if (a.missed) missed(a.i, a.t, a.held), !a.held && dodge(a.i, a.t, a.n);
       },
       use(a) {
         const { i, t } = a;
@@ -694,6 +757,8 @@ const FX = (() => {
         if (L.hold && it) lifts[i].push({ from: t + a.cast, to: t + a.cast + longest(it.acts), stay: true });
       },
       land,
+      wall,
+      held() {},
       leap(a) {
         const { i, t } = a;
         const w = ways.leaps.find((x) => x.i === i && x.at === t);
@@ -710,6 +775,27 @@ const FX = (() => {
       },
       wave,
       area,
+      // a healing fireball thrown at the ground under its user
+      mend(a) {
+        const { i, t } = a;
+        const r = (shape(i, a.key) || {}).radius || 5;
+        const p = at(i, t);
+        add(t - 0.18, t, 1, (c, k) => {
+          const q = [p[0] + 1.1 * (1 - k), p[1] - 1.1 * (1 - k)];
+          glow(c, q, c.s * 0.8, TONE.heal, 0.9);
+          dot(c, q, c.s * 0.22, "#fff");
+        });
+        impact(t, p, TONE.heal, r * 0.6);
+        add(t, t + 0.6, 0, (c, k) => ring(c, p, r * Math.sqrt(k), rgba(TONE.heal, 0.9 * (1 - k)), 3 * (1 - k) + 0.5, rgba(TONE.heal, 0.16 * (1 - k))));
+      },
+      // a healing field shot by its user: all at once
+      burst(a) {
+        const p = a.spot.at,
+          me = at(a.i, a.t);
+        add(a.t - 0.05, a.t + 0.12, 1, (c, k) => line(c, me, p, rgba("#ffffff", 1 - k), 2 * thick(c)));
+        impact(a.t, p, TONE.heal, 2.4);
+        add(a.t, a.t + 0.7, 0, (c, k) => ring(c, p, a.spot.r * Math.sqrt(k), rgba(TONE.heal, 0.9 * (1 - k)), 4 * (1 - k) + 0.5, rgba(TONE.heal, 0.18 * (1 - k))));
+      },
       mode(a) {
         const L = own(a.i, a.key);
         const to = Math.min(a.band.to, end);

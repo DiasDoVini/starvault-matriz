@@ -311,6 +311,18 @@ const DTEXT = {
     eUses: "usa {l}",
     eFell: "{l} caiu",
     eMissed: "{l}: errou",
+    eHeld: "{w} segura {l}: {d} (restam {r})",
+    eWallGone: "{w} acabou: segurou {d} de dano",
+    cBarrier: "barreira: segura {v}",
+    cBoost: "×{v} de velocidade por até {x} s",
+    cMend: "ou cura {v} por bola de fogo",
+    ePushed: "{l}: empurra o rival {d} m",
+    eAtOnce: "{l}: atira no elemento e cura na hora",
+    nField: "{l} cura quem está perto de onde foi lançado. Com a IA, quem se afasta para de se curar, e quem joga bem atira no elemento para curar na hora 2/3 do que resta.",
+    nBoost: "{l} é usado em arrancadas de {s} s (estimativa), que gastam uma parte da barra de energia. Na chance fixa, sai quando o rival chega a menos de 10 m.",
+    nMend: "{l}: com a IA, quem joga bem (Experiente ou Profissional) lança em si mesmo as bolas de fogo de cura quando precisa. Conta {p}% da cura de cada uma, porque a bola explode no chão embaixo dela (estimativa).",
+    nPush: "{l} empurra o rival até {m} m à queima-roupa, e menos quanto mais longe (estimativa). Quem é imune a empurrão ou a controle não sai do lugar.",
+    nBarrier: "{l} é uma barreira parada no chão: segura os tiros do rival que passam por ela, perde força com o tempo e não devolve vida nem escudo. Golpes corpo a corpo e o que cai do céu passam. A largura (6 m) e a distância até quem usa (2,5 m) são estimativas.",
     eLeaves: "sai da área: {l}",
     eTooLate: "{l}: sem tempo de reagir a {x}",
     eBusy: "{l}: não dá para reagir a {x}, ainda usando outra habilidade",
@@ -321,7 +333,9 @@ const DTEXT = {
     nMissing: "{l}: um efeito sem valor conhecido; ignorado",
     nSpared: "{l}: não causa dano {w}, então não é usado",
     nSparedW: { tower: "na torre", core: "no core", titan: "no Titã" },
-    nAlways: "Mira, esquiva e cobertura entram só pela chance de acertar. Os dois se movem em linha reta, num campo aberto: não há paredes, saltos nem empurrões.",
+    nAlways: "Mira, esquiva e cobertura entram só pela chance de acertar. Os dois se movem em linha reta, num campo aberto: não há paredes nem saltos.",
+    nBack: "{l} vai reto até {r} m e volta reto para a mão, a {v} m/s (estimativa). Pode acertar uma vez na ida e outra na volta. Com a IA, a volta só acerta quem estiver no caminho; com chance fixa, cada passagem tem o seu sorteio.",
+    eBack: "{l}, na volta",
     nGuess: "São estimativas desta página, não números do jogo: as chances de acerto, o tempo de reação, os 3 m do corpo a corpo, a velocidade ao recuar, a lentidão das habilidades sem valor conhecido (30%) e a parte dos projéteis da espingarda que acerta a cada distância.",
     cShare: "cura {v}% da vida + escudo/s",
     cWeak: "ataque do rival {v}",
@@ -610,6 +624,18 @@ const DTEXT = {
     eUses: "uses {l}",
     eFell: "{l} fell",
     eMissed: "{l}: missed",
+    eHeld: "{w} holds {l}: {d} ({r} left)",
+    eWallGone: "{w} is gone: it held {d} damage",
+    cBarrier: "barrier: holds {v}",
+    cBoost: "×{v} speed for up to {x} s",
+    cMend: "or heals {v} per fireball",
+    ePushed: "{l}: pushes the rival {d} m",
+    eAtOnce: "{l}: shoots the element to heal at once",
+    nField: "{l} heals whoever is near the place it was thrown at. With the AI, who walks away stops healing, and good players shoot the element to heal at once 2/3 of what is left.",
+    nBoost: "{l} is used in bursts of {s} s (an estimate), each one spending part of the energy bar. With a fixed chance, it goes out when the rival gets closer than 10 m.",
+    nMend: "{l}: with the AI, good players (Skilled or Pro) throw the healing fireballs at themselves when they need to. {p}% of each one's healing counts, because it goes off on the ground under her (an estimate).",
+    nPush: "{l} pushes the rival up to {m} m at point-blank range, and less from afar (an estimate). Who is immune to knockback or control stays in place.",
+    nBarrier: "{l} is a barrier that stays on the ground: it holds the rival's shots that go through it, gets weaker with time and gives back no health or shield. Melee attacks and what falls from the sky get past it. Its width (6 m) and its distance from its user (2.5 m) are estimates.",
     eLeaves: "leaves the area: {l}",
     eTooLate: "{l}: no time to react to {x}",
     eBusy: "{l}: cannot react to {x}, still using another ability",
@@ -620,7 +646,9 @@ const DTEXT = {
     nMissing: "{l}: an effect with no known value; skipped",
     nSpared: "{l}: deals no damage {w}, so it is not used",
     nSparedW: { tower: "to the tower", core: "to the core", titan: "to the Titan" },
-    nAlways: "Aim, dodging and cover only count through the chance to hit. Both move in a straight line over open ground: no walls, jumps or knockback.",
+    nAlways: "Aim, dodging and cover only count through the chance to hit. Both move in a straight line over open ground: no walls or jumps.",
+    nBack: "{l} goes straight for {r} m and comes straight back to the hand, at {v} m/s (an estimate). It can hit once on each way. With the AI, the way back only hits who is in its path; with a fixed chance, each pass has its own roll.",
+    eBack: "{l}, on its way back",
     nGuess: "These are estimates of this page, not the game's numbers: the chances to hit, the reaction time, the 3 m of melee attacks, the speed when backing away, the slowdown of abilities without a known value (30%) and the share of the shotgun's pellets that hits at each distance.",
     cShare: "heal {v}% of health + shield/s",
     cWeak: "rival's attack {v}",
@@ -699,6 +727,15 @@ const RULES = { slow: 20, still: 95, haste: 10, blind: 50, react: 0.2, back: 60 
 const MOVES = ["auto", "in", "keep", "stay"];
 /** Metres a melee form of the primary attack reaches (an estimate). */
 const MELEE = { "apex-9": [null, 3], caleo: [null, 3], marte: [3, null] };
+/** A barrier on the ground (estimates): metres from its user, half its width, and how far an attack by hand gets. */
+const BARRIER = { ahead: 2.5, half: 3, hand: 5 };
+/** More estimates: seconds of each burst of speed that runs on an energy bar, the share of a healing blast that gets to
+ *  who throws it at the ground under itself, and how a shotgun's push goes: metres at point-blank range and seconds. */
+const BURST = 0.8;
+const MEND = 0.5;
+const PUSH = { most: 8, time: 0.5 };
+/** Heroes that nothing pushes. */
+const STEADY = ["nemesis"];
 /** Conditions of use: what each one starts with. */
 const CONDS = {
   foeUses: { cat: "foe", a: "any", s: 3 },
@@ -717,6 +754,8 @@ function defaultUse(key, kit) {
   const p = { key, on: kit.use !== "never", when: [] };
   if (kit.use === "low") p.when = [[{ k: "meHp", op: "<", v: Math.round((kit.low ?? 0.5) * 100) }]];
   // thrown at one's own feet against an ability that would stop the fighter
+  // a burst of speed to get away from who comes close
+  if (kit.more && kit.more.boost) p.when = [[{ k: "dist", op: "<", v: 10 }]];
   if (kit.more && kit.more.feet) Object.assign(p, { aim: "me", when: [[{ k: "foeUses", a: "control", s: 3 }]] });
   return p;
 }
@@ -755,7 +794,7 @@ function resolve(a, sl, hl, hero, own) {
       let every = Math.max(n(a.every) ?? 0, 0);
       if (ed("hits") && lv(v.hits, sl) != null) hits = Math.max(1, Math.round(lv(v.hits, sl)));
       if (ed("hitEvery")) every = Math.max(lv(v.hitEvery, sl) || 0, 0);
-      return { do: "damage", amount: amt, type: a.type, hits, every, delay: Math.max(n(a.delay) ?? 0, 0) };
+      return { do: "damage", amount: amt, type: a.type, hits, every, own: ed("hitEvery"), delay: Math.max(n(a.delay) ?? 0, 0) };
     }
     case "dot": {
       const dps = amount();
@@ -817,6 +856,18 @@ function prepareKit(kit, sl, hl, hero, label, own, notes, live) {
   }
   if (more) {
     if (more.weaken) acts.push({ do: "status", st: "weak", dur: more.weakenFor, val: lv(more.weaken, sl), me: false });
+    if (more.barrier) {
+      acts.push({ do: "barrier", amount: lv(more.barrier.hold, sl), dur: lv(more.barrier.dur, sl), me: true });
+      if (notes) notes.push(put(X().nBarrier, { l: label }));
+    }
+    if (more.boost) {
+      acts.push({ do: "boost", speed: more.boost.speed, lasts: lv(more.boost.lasts, sl), me: true });
+      cd = more.boost.refill;
+      if (notes) notes.push(put(X().nBoost, { l: label, s: fmtNum(BURST, 1) }));
+    }
+    if (more.flies && live && notes) notes.push(put(X().nBack, { l: label, r: fmtNum(kn(kit.range, sl, hl), 0), v: fmtNum(more.flies, 0) }));
+    if (more.field && notes) notes.push(put(X().nField, { l: label }));
+    if (more.mend && notes) notes.push(put(X().nMend, { l: label, p: fmtNum(MEND * 100, 0) }));
     if (more.blind) acts.push({ do: "status", st: "blind", dur: Math.max(...acts.map((a) => a.dur || 0)), me: false });
     for (const a of acts) {
       if (a.do === "dot" && "zone" in more) a.zone = true;
@@ -828,7 +879,9 @@ function prepareKit(kit, sl, hl, hero, label, own, notes, live) {
     sl,
     label,
     cooldown: cd != null && cd > 0 ? cd : null,
-    cast: Math.max(kn(kit.cast, sl, hl) ?? 0.5, 0),
+    // (a burst of speed goes on while a button is held)
+    // (what flies there and back: its time to go out counts 7.5 m of flight, which a fight on a clock does apart)
+    cast: more && more.boost ? 0 : Math.max((kn(kit.cast, sl, hl) ?? 0.5) - (more && more.flies && live ? 7.5 / more.flies : 0), 0),
     range: kn(kit.range, sl, hl),
     mobility: !!kit.mobility,
     low: null,
@@ -944,6 +997,7 @@ function prepare(side, cfg, notes) {
   const out = { items, skills, interval, fire, energy, primaryMult, permanent, value: hero.values[row.value], hero, pack: 1 };
   if (live) {
     out.forms = primaryForms(side, out, cfg.dist);
+    if (notes) for (const f of out.forms) if (f.push) notes.push(put(X().nPush, { l: nm(f.name), m: fmtNum(PUSH.most, 0) }));
     out.speed = WALK.speed(side);
     out.want = WALK.want(side, out.forms, items.filter((x) => x.aims));
   }
@@ -967,7 +1021,7 @@ function readyForUse(pr, p) {
   pr.guard = pr.feet && pr.feet.me ? pr.feet.immune : Math.max(0, ...pr.acts.filter((a) => a.me && a.do === "status" && ["invincible", "controlImmune", "freeze"].includes(a.st)).map((a) => a.dur));
   if (pr.feet && pr.feet.me) pr.aims = false;
   // it runs on an energy bar: the share it waits for before being used again
-  pr.gauge = m.gauge && pr.cooldown ? { from: clamp(p.from ?? BAR_FROM, 1, 100) / 100, full: pr.cooldown } : null;
+  pr.gauge = (m.gauge || m.boost) && pr.cooldown ? { from: clamp(p.from ?? BAR_FROM, 1, 100) / 100, full: pr.cooldown } : null;
   return pr;
 }
 
@@ -1010,7 +1064,7 @@ function primaryForms(side, p, dist) {
     if (!mode || mode.damage == null) return;
     const cone = !!kit.more.range;
     const every = mode.interval ?? p.interval;
-    forms.push({ name: kit.name, base: mode.damage, cone, type: mode.type || p.value.type, bow: false, every, fire: every, energy: null, procs: sk.acts.filter((a) => a.do === "status"), procEvery: kit.more.procEvery || 0, range: kit.more.range ? lv(kit.more.range, sl) : null });
+    forms.push({ name: kit.name, base: mode.damage, cone, type: mode.type || p.value.type, bow: false, every, fire: every, energy: null, procs: sk.acts.filter((a) => a.do === "status"), procEvery: kit.more.procEvery || 0, push: !!kit.more.push, range: kit.more.range ? lv(kit.more.range, sl) : null });
   });
   const mix = clamp(side.mix ?? 0, 0, 100);
   // (a limit of 80 m or more is the edge of what can be seen, not of the weapon)
@@ -1166,9 +1220,13 @@ function simulate(sides, cfg) {
       log: [],
       wake: [],
       flying: [],
+      legs: [],
       chan: null,
       // until when an ability keeps it on the spot
       holdT: 0,
+      // until when a burst of speed lasts, and where something pushes it: {to, v (m/s), u (which way)}
+      burst: 0,
+      thrown: null,
       share() {
         return clamp((this.h + this.s) / this.maxpool, 0, 1);
       },
@@ -1199,7 +1257,7 @@ function simulate(sides, cfg) {
   // fighters played by somebody with a level of skill (brain.js) instead of a fixed chance to hit
   const mind =
     live && typeof BRAIN !== "undefined" && sides.some((s, i) => s.ai && !prep[i].unit)
-      ? BRAIN.make({ prep, sides, fs, dist: cfg.dist, seed: live.seed || 1, has, still, speedAt: (i, t) => speedAt(i, t), castable: (t, i, n) => castable(t, i, n), back: rules.back / 100, blind: rules.blind / 100 })
+      ? BRAIN.make({ prep, sides, fs, dist: cfg.dist, seed: live.seed || 1, has, still, speedAt: (i, t) => speedAt(i, t), castable: (t, i, n) => castable(t, i, n), back: rules.back / 100, blind: rules.blind / 100, walled: (t, i, x) => walled(t, i, x), bursting: (i, t) => bursting(i, t), wallOf: (i, t) => (fs[i].wall && wallEnd(fs[i].wall) > t ? fs[i].wall.spot : null) })
       : null;
   if (mind) {
     rep.rolled = true;
@@ -1309,22 +1367,26 @@ function simulate(sides, cfg) {
     const held = f.chan && f.chan.until > t + EPS ? f.chan.pace : 1;
     return p.speed[f.share() < R.lowHp ? 1 : 0] * slow * haste * held;
   }
+  /** Is fighter i in a burst of speed? (It looks where it goes: no pace is lost backing away.) */
+  const bursting = (i, t) => fs[i].burst > t + EPS;
   /** How the distance changes from now on, with each fighter going where it wants (m/s, negative = closer). */
   function walk(t) {
     const v = [0, 0];
     const hold = [false, false];
     const pace = [speedAt(0, t), speedAt(1, t)];
-    const back = rules.back / 100;
+    const back = [0, 1].map((i) => (bursting(i, t) ? 1 : rules.back / 100));
     for (const i of [0, 1]) {
       const w = prep[i].want;
       // (nobody goes after a rival it cannot see)
       if (!w || w.k === "stay" || !pace[i] || has(1 - i, "invisible", t)) continue;
       if (gap > w.at + EPS) v[i] = -pace[i];
-      else if (gap < w.at - EPS) v[i] = w.k === "keep" ? pace[i] * back : 0;
+      else if (gap < w.at - EPS) v[i] = w.k === "keep" ? pace[i] * back[i] : 0;
       else hold[i] = true;
     }
     // whoever is where it wants follows the other one, as fast as it can
-    for (const i of [0, 1]) if (hold[i] && !hold[1 - i]) v[i] = clamp(-v[1 - i], -pace[i], prep[i].want.k === "keep" ? pace[i] * back : 0);
+    for (const i of [0, 1]) if (hold[i] && !hold[1 - i]) v[i] = clamp(-v[1 - i], -pace[i], prep[i].want.k === "keep" ? pace[i] * back[i] : 0);
+    // (in the air, pushed away)
+    for (const i of [0, 1]) if (fs[i].thrown && fs[i].thrown.to > t + EPS) v[i] = fs[i].thrown.v;
     if (film) {
       const was = film.path[film.path.length - 1];
       const same = (a, b) => Math.abs(a[0] - b[0]) < EPS && Math.abs(a[1] - b[1]) < EPS;
@@ -1367,6 +1429,16 @@ function simulate(sides, cfg) {
     const next = drift < 0 ? marks.filter((x) => x < gap - 1e-5).pop() : marks.find((x) => x > gap + 1e-5);
     return next == null ? Infinity : t + (next - gap) / drift;
   }
+  /** The rival of side i is pushed away by a shot of a form that does that: less from afar. */
+  function shove(t, i, form, label) {
+    const j = 1 - i;
+    if (prep[j].solid || !prep[j].speed || STEADY.includes(sides[j].hero) || has(j, "controlImmune", t)) return;
+    const m = PUSH.most * pelletShare(gap) * Math.max(1 - Math.pow(gap / (form.range || 10), 2), 0);
+    if (m < 0.3) return;
+    mark(t);
+    fs[j].thrown = { to: t + PUSH.time, v: m / PUSH.time, u: mind ? mind.away(j) : null };
+    event(t, j, "info", put(t_.ePushed, { l: label, d: fmtNum(m, 1) }));
+  }
   /** An ability that takes its user to the rival. */
   function carry(t, i, item) {
     if (item.carry == null || gap <= WALK.GUESS.touch || !prep[i].want || prep[i].want.k === "stay") return;
@@ -1403,10 +1475,10 @@ function simulate(sides, cfg) {
   }
 
   /** One hit from side a on the other: an ability's amount, or the primary attack when null. True when the target falls. */
-  function hit(t, a, amount, type, src, form) {
+  function hit(t, a, amount, type, src, form, wall, say) {
     const b = 1 - a;
-    const label = rep.sources[a][src].label;
-    if (has(b, "invincible", t)) {
+    const label = say ? put(say, { l: rep.sources[a][src].label }) : rep.sources[a][src].label;
+    if (!wall && has(b, "invincible", t)) {
       event(t, b, "hit", put(t_.eInvincible, { l: label }));
       frame(t, "hurt", a, { src, v: 0, type, none: true });
       return false;
@@ -1450,16 +1522,23 @@ function simulate(sides, cfg) {
     }
     let v = aggregate(
       base,
-      bst.mods.filter((m) => isTaken(m, ty))
+      wall ? [] : bst.mods.filter((m) => isTaken(m, ty))
     );
     v *= ast.get("attack." + ty);
     if (ast.tags.has("berserk") && fs[a].share() < R.berserkBelow) v *= R.berserk;
     if (ast.tags.has("near") && gap <= R.rangeM) v *= R.range;
     if (ast.tags.has("far") && gap > R.rangeM) v *= R.range;
-    v *= versus(ast, bst);
-    if (bst.tags.has("invincible")) v = 0;
+    if (!wall) v *= versus(ast, bst);
+    if (!wall && bst.tags.has("invincible")) v = 0;
     if (primary) v *= (form ? 1 : prep[a].primaryMult) * (mode ? mode.mult : 1) * pull;
     if (live) for (const x of fs[a].statuses) if (x[0] === "weak" && x[1] > t + EPS) v *= x[2];
+    if (wall) {
+      wall.took += v;
+      wall.band.to = Math.max(wallEnd(wall), t);
+      frame(t, "held", a, { src, v });
+      event(t, b, "hit", put(t_.eHeld, { w: wall.label, l: label, d: fmtInt(v), r: fmtInt(Math.max(wall.max * (1 - (t - wall.from) / wall.dur) - wall.took, 0)) }));
+      return false;
+    }
     const fb = fs[b];
     const [sl, hl] = hitOnce(v, fb.h, fb.s, bst.shieldFirst);
     fb.h -= hl;
@@ -1526,6 +1605,40 @@ function simulate(sides, cfg) {
     }
   }
 
+  // ---- a barrier on the ground: it holds the rival's shots, gets weaker as time goes by, and gives nothing back
+
+  /** When it ends: its time, sooner the more it has held. */
+  const wallEnd = (w) => w.from + w.dur * Math.max(1 - w.took / w.max, 0);
+  function raise(t, i, item, a) {
+    if (fs[i].wall) fellWall(t, i);
+    const band = { side: i, label: item.label, st: null, from: t, to: t + a.dur };
+    rep.bands.push(band);
+    const ahead = Math.min(BARRIER.ahead, gap / 2);
+    const spot = mind ? mind.wall(i, ahead, BARRIER.half) : null;
+    fs[i].wall = { from: t, dur: a.dur, max: a.amount, took: 0, ahead, spot, band, label: item.label };
+    frame(t, "wall", i, { key: item.key, band, ahead, half: BARRIER.half, spot });
+  }
+  function fellWall(t, i) {
+    const w = fs[i].wall;
+    w.band.to = Math.min(w.band.to, t);
+    event(t, i, "state", put(t_.eWallGone, { w: w.label, d: fmtInt(Math.min(w.took, w.max)) }));
+    fs[i].wall = null;
+  }
+  /** The rival's barrier that an attack of side i runs into, if any. x = {form} of the primary attack or {item}. */
+  function walled(t, i, x) {
+    const w = fs[1 - i].wall;
+    if (!w || wallEnd(w) <= t + EPS || (prep[i].unit && !prep[i].structure)) return null;
+    if (x.item) {
+      const it = x.item;
+      const s = it.key[0] === "s" ? WALK.shapes(sides[i], it.key)[0] || {} : null;
+      // a card, a leap, a wave on the ground, what strikes all around or falls from above: not a shot
+      if (!s || !it.aims || it.carry != null || (it.more && it.more.wave) || s.anchor === "aim" || (s.anchor === "self" && s.shape === "circle")) return null;
+    } else if (x.form && x.form.reach != null && x.form.reach <= BARRIER.hand) return null;
+    return (w.spot ? mind.behind(1 - i, w.spot) : gap > w.ahead + EPS) ? w : null;
+  }
+  /** Where a shot of side i stops at it. */
+  const wallPoint = (w, i) => (w.spot ? mind.behind(1 - i, w.spot) || w.spot.at : null);
+
   /** Applies the actions of `item` (used by side i) that `pick` selects. True when the enemy falls. */
   function applyActs(t, i, item, src, pick, missed, where) {
     const j = 1 - i;
@@ -1565,11 +1678,28 @@ function simulate(sides, cfg) {
         frame(start, "area", i, { key: item.key, band, zone: !!a.zone, ground: zone });
       } else if (a.do === "heal") heal(t, i, to, a.amount, src);
       else if (a.do === "hot") {
-        fs[to].hots.push({ hps: a.share ? a.share * (fs[to].maxH + fs[to].maxS) : a.hps, until: t + a.dur, next: t + 1, src, healer: i });
         const band = { side: to, label: put(t_.bHot, { l: item.label }), st: null, from: t, to: t + a.dur };
+        const hot = { hps: a.share ? a.share * (fs[to].maxH + fs[to].maxS) : a.hps, until: t + a.dur, next: t + 1, src, healer: i };
+        const ring = live && item.more && item.more.field;
+        // a field on the ground heals at once and then every second, whoever is still in it
+        if (ring) Object.assign(hot, { until: t + a.dur - 0.5, next: t, end: t + a.dur, now: ring.now, spot: mind ? { at: mind.posAt(i, t), r: lv(ring.radius, item.sl) } : null, from: t, band, label: item.label });
+        fs[to].hots.push(hot);
         rep.bands.push(band);
         frame(t, "aura", i, { key: item.key, band });
-      } else if (a.do === "shield") {
+      } else if (a.do === "barrier") raise(t, i, item, a);
+      else if (a.do === "boost") {
+        const n = prep[i].items.indexOf(item);
+        const { from, full } = item.gauge;
+        const share = tankAt(i, n, t);
+        const dur = Math.min(share * a.lasts, BURST);
+        const left = share - dur / a.lasts;
+        fs[i].tank[n] = [left, t + dur];
+        fs[i].ready[n] = t + dur + Math.max(from - left, 0) * full;
+        fs[i].burst = t + dur;
+        if (film) film.wait[i].push([t, item.key, fs[i].ready[n]]);
+        addStatus(t, i, "haste", dur, item.label, a.speed);
+      }
+      else if (a.do === "shield") {
         const f = fs[to];
         const add = Math.min(Math.max(f.maxS - f.s, 0), a.amount);
         f.s += add;
@@ -1602,7 +1732,7 @@ function simulate(sides, cfg) {
         const dur = n >= 0 ? a.dur * tankAt(i, n, t) : a.dur;
         const band = { side: i, label: item.label, st: null, from: t, to: t + dur };
         frame(t, "mode", i, { key: item.key, band, fires: a.damage != null || a.interval != null });
-        fs[i].mode = { key: item.key, until: t + dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held, reach: item.reach ?? null, longer: item.longer ?? null };
+        fs[i].mode = { key: item.key, until: t + dur, interval: a.interval, damage: a.damage, mult: a.mult, type: a.type, held, mend: (live && item.more && lv(item.more.mend, item.sl)) || 0, both: !!(item.more && item.more.mend) && sides[i].mast[2] === 0 && sides[i].level >= 15, src, reach: item.reach ?? null, longer: item.longer ?? null };
         if (n >= 0) {
           Object.assign(fs[i].mode, { tank: n, whole: a.dur, band });
           fs[i].ready[n] = t + dur + item.gauge.from * item.gauge.full;
@@ -1646,6 +1776,47 @@ function simulate(sides, cfg) {
     event(t, to, "state", put(t_.eCleanse, { l: label }));
   }
 
+  /** Seconds from going out to getting to the rival, of what travels apart from its cast. */
+  const travel = (it, d) => (it.more && it.more.wave ? d / lv(it.more.wave, it.sl) : it.more && it.more.flies ? d / it.more.flies : 0);
+  /** What is thrown in a straight line gets to the rival: it goes on to the end of its range, turns and comes straight
+   *  back to the hand. It can hit on each way. True when the enemy falls. */
+  function passes(t, i, item, src, out) {
+    const a = item.acts.find((x) => x.do === "damage");
+    const played = mind && mind.level[i];
+    const far = Math.max(item.range || 0, 1);
+    const m = mind || !item.sure ? meets(i, "a", t, { item }) : null;
+    const missed = !item.sure && ((m && !m.hit) || gap > far + EPS);
+    const past = Math.max(far - gap, 0);
+    // turn = when it turns, end = where (only when somebody plays); back = when it gets to the rival again
+    const leg = { out, far, turn: t + (a && a.own ? a.every / 2 : past / item.more.flies), past, end: played ? mind.ahead(i, t - out, (m && m.at) || mind.posAt(1 - i, t), far) : null, back: null, hit: false };
+    if (missed) {
+      event(t, i, "cast", put(t_.eMissed, { l: item.label }));
+      frame(t, "miss", i, { src });
+      rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
+    }
+    frame(t, "land", i, { key: item.key, missed, cast: item.cast, gap, at: m && m.at, leg });
+    if (a && a.hits > 1) fs[i].legs.push([leg.turn, leg, item, src, a]);
+    if (!missed && a && hit(t, i, a.amount, a.type, src)) return true;
+    return applyActs(t, i, item, src, (x) => x.do !== "damage", missed, m && m.at);
+  }
+  /** It turns (its second way back starts), or gets to the rival on that way. True when the enemy falls. */
+  function comesBack(t, i, [, leg, item, src, a]) {
+    const played = mind && mind.level[i];
+    if (leg.back == null) {
+      leg.back = t + (a.own ? a.every / 2 : (leg.end ? mind.off(1 - i, leg.end) : leg.past) / item.more.flies);
+      fs[i].legs.push([leg.back, leg, item, src, a]);
+      if (mind) mind.returns(t, i, leg.back);
+      return false;
+    }
+    leg.hit = prep[1 - i].solid || (played ? mind.crosses(i, leg.end, item) : meets(i, "a", t, { item }).hit);
+    if (!leg.hit) {
+      event(t, i, "cast", put(t_.eMissed, { l: put(t_.eBack, { l: item.label }) }));
+      return false;
+    }
+    if (hit(t, i, a.amount, a.type, src, null, null, t_.eBack)) return true;
+    return applyActs(t, i, item, src, (x) => onUse(x) && x.do === "effect");
+  }
+
   /** The use of item idx of side i lands. True when the enemy falls. */
   function land(t, i, idx, arrived) {
     const item = prep[i].items[idx];
@@ -1659,6 +1830,10 @@ function simulate(sides, cfg) {
         frame(t, "wave", i, { key: item.key, to: t + gap / lv(item.more.wave, item.sl) });
         return false;
       }
+      if (!arrived && item.more && item.more.flies) {
+        fs[i].flying.push([t + travel(item, gap), idx, travel(item, gap)]);
+        return false;
+      }
       if (item.feet) {
         // everyone in the blast: its user gets rid of the control states and is immune for a moment, the rival slows down
         const near = gap <= item.feet.radius;
@@ -1669,6 +1844,17 @@ function simulate(sides, cfg) {
         if (item.feet.me && !near) return false;
       }
       if (!item.nextHit) {
+        const wall = walled(t, i, { item });
+        if (wall) {
+          frame(t, "land", i, { key: item.key, missed: true, held: true, cast: item.cast, gap, at: wallPoint(wall, i) });
+          rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
+          rep.rolled = true;
+          // (what comes back stops at it: it never gets behind the rival)
+          for (const a of item.acts) if (a.do === "damage") hit(t, i, a.amount * (item.more && item.more.flies ? 1 : a.hits), a.type, src, null, wall);
+          if (!item.acts.some((a) => a.do === "damage")) event(t, 1 - i, "hit", put(t_.eHeld, { w: wall.label, l: item.label, d: 0, r: fmtInt(Math.max(wall.max * (1 - (t - wall.from) / wall.dur) - wall.took, 0)) }));
+          return applyActs(t, i, item, src, (a) => !!a.me);
+        }
+        if (item.more && item.more.flies) return passes(t, i, item, src, arrived);
         const aimed = !(item.feet && item.feet.me) && item.acts.some((a) => onUse(a) || (mind && a.do === "dot" && a.zone));
         const m = aimed && (mind || !item.sure) ? meets(i, "a", t, { item }) : null;
         const missed = !!m && !m.hit && !item.sure && item.acts.some(onUse);
@@ -1747,7 +1933,7 @@ function simulate(sides, cfg) {
     const i = 1 - j;
     const it = prep[j].items[idx];
     if (mind) mind.seen(t, j, idx);
-    const u = { idx, at: t, land: t + it.cast + (it.more && it.more.wave ? gap / lv(it.more.wave, it.sl) : 0), off: false };
+    const u = { idx, at: t, land: t + it.cast + travel(it, gap), off: false };
     fs[j].log.push(u);
     prep[i].items.forEach((x, n) => {
       if (!x.when.some((g) => g.some((c) => c.k === "foeUses" && isUse(j, u, c.a)))) return;
@@ -1769,6 +1955,9 @@ function simulate(sides, cfg) {
     const ok = (x) => reaches(x, gap) || (!!m && m.longer != null && gap <= m.longer + EPS);
     const special = forms.find((x) => x.first && ok(x));
     if (special && f.procAt <= t + EPS && !controlled(1 - i, t) && !has(1 - i, "controlImmune", t) && !has(1 - i, "invincible", t)) return special;
+    // somebody who plays well keeps off who fights by hand
+    const shield = mind && mind.level[i] ? forms.find((x) => x.push && ok(x)) : null;
+    if (shield && mind.pushes(t, i)) return shield;
     let again = special ? Math.max(f.procAt, t + 0.25) : Infinity;
     // the best one for this distance, or the one furthest behind its share of the time
     const best = sides[i].pick !== "mix" && forms.length > 1;
@@ -1797,6 +1986,14 @@ function simulate(sides, cfg) {
     const mode = modeOf(i, t);
     const how = { src, form: form ? form.k : null, mode: mode ? mode.key : null, gap };
     const m = meets(i, "p", t, { form, mode: form || !mode ? null : mode.key });
+    const wall = walled(t, i, { form });
+    if (wall) {
+      frame(t, "shot", i, Object.assign(how, { missed: true, held: true, at: wallPoint(wall, i) }));
+      rep.missed[i]++;
+      rep.rolled = true;
+      rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
+      return hit(t, i, null, null, src, form, wall);
+    }
     if (!m.hit) {
       frame(t, "shot", i, Object.assign(how, { missed: true, at: m.at }));
       rep.missed[i]++;
@@ -1807,6 +2004,9 @@ function simulate(sides, cfg) {
     }
     frame(t, "shot", i, how);
     if (hit(t, i, null, null, src, form)) return true;
+    if (form && form.push) shove(t, i, form, rep.sources[i][src].label);
+    // (a mastery: the same fireball heals who throws it, when it goes off near enough)
+    if (!form && mode && mode.both && gap <= 5) heal(t, i, i, mode.mend * clamp(1 - gap / 5, 0.5, 1), mode.src);
     if (form && form.procs.length && fs[i].procAt <= t + EPS) {
       fs[i].procAt = t + form.procEvery;
       for (const a of form.procs) addStatus(t, 1 - i, a.st, a.dur, rep.sources[i][src].label, a.val);
@@ -1823,7 +2023,7 @@ function simulate(sides, cfg) {
     const free = mind && mind.level[i] && !it.asked && !(it.feet && it.feet.me);
     if (live && !free && it.when.length && !it.when.some((g) => g.every((c) => holds(t, i, it, c)))) return false;
     if (it.aims && has(1 - i, "invisible", t)) return false;
-    if (it.gauge && (has(1 - i, "invisible", t) || has(i, "disarm", t))) return false;
+    if (it.gauge && ((has(1 - i, "invisible", t) && !it.more.boost) || has(i, "disarm", t))) return false;
     // an ability in course that locks the weapon (artillery, Static Storm): no other weapon mode until it ends
     if (f.mode && f.mode.until > t + EPS && f.mode.mult <= 0 && it.acts.some((a) => a.do === "mode")) return false;
     if (has(i, "root", t) && (it.mobility || (it.range != null && it.range < gap))) return false;
@@ -1869,6 +2069,7 @@ function simulate(sides, cfg) {
     // 1. uses landing, later hits, damage and healing over time, things running out
     for (const i of order) {
       const f = fs[i];
+      if (f.wall && wallEnd(f.wall) <= t + EPS) fellWall(t, i);
       if (f.casting && f.casting[1] <= t + EPS) {
         const idx = f.casting[0];
         f.casting = null;
@@ -1877,13 +2078,20 @@ function simulate(sides, cfg) {
       if (live && f.flying.length) {
         const here = f.flying.filter((x) => x[0] <= t + EPS);
         f.flying = f.flying.filter((x) => x[0] > t + EPS);
-        for (const [, idx] of here) if (land(t, i, idx, true)) return end(i, t);
+        for (const [, idx, out] of here) if (land(t, i, idx, out || true)) return end(i, t);
+        }
+        if (f.legs.length) {
+          const here = f.legs.filter((x) => x[0] <= t + EPS);
+          f.legs = f.legs.filter((x) => x[0] > t + EPS);
+          for (const x of here) if (comesBack(t, i, x)) return end(i, t);
       }
       const due = f.pending.filter((p) => p[0] <= t + EPS);
       f.pending = f.pending.filter((p) => p[0] > t + EPS);
       for (const [, amount, type, src, each, item] of due) {
         const m = each ? meets(i, "a", t, { item }) : null;
-        if (m && !m.hit) frame(t, "miss", i, { src, at: m.at });
+        const wall = each ? walled(t, i, { item }) : null;
+        if (wall) hit(t, i, amount, type, src, null, wall);
+        else if (m && !m.hit) frame(t, "miss", i, { src, at: m.at });
         else if (hit(t, i, amount, type, src)) return end(i, t);
       }
       // damage over time standing on side i, dealt by the other side
@@ -1911,7 +2119,7 @@ function simulate(sides, cfg) {
       const heals = [];
       for (const h of f.hots) {
         while (h.next <= t + EPS && h.next <= h.until + EPS) {
-          heals.push([h.hps, h.src, h.healer]);
+          if (!h.spot || mind.near(i, h.spot)) heals.push([h.hps, h.src, h.healer]);
           h.next += 1;
         }
       }
@@ -1955,10 +2163,29 @@ function simulate(sides, cfg) {
         }
         break;
       }
+      // a shot at its own healing field: what is left of it at once, and less of it
+      const field = mind && mind.level[i] && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS ? f.hots.find((h) => h.now && h.spot && h.end > t + EPS) : null;
+      if (field && mind.near(i, field.spot) && mind.bursts(t, i, field)) {
+        f.hots = f.hots.filter((h) => h !== field);
+        field.band.to = t;
+        if (film) for (const a of film.acts) if (a.k === "land" && a.i === i && a.t === field.from) a.till = t;
+        event(t, i, "info", put(t_.eAtOnce, { l: field.label }));
+        f.nextPrimary = Math.max(f.nextPrimary, t + 0.2);
+        frame(t, "burst", i, { spot: field.spot });
+        heal(t, i, i, field.hps * field.now * (field.end - t), field.src);
+      }
       // an energy bar is not spent while its user cannot fire
       if (f.mode && f.mode.tank != null && (controlled(i, t) || has(i, "disarm", t) || f.busyUntil > t + EPS || has(1 - i, "invisible", t))) putAway(i, t);
       const mode = modeOf(i, t);
       const channel = !!mode && mode.mult <= 0;
+      // fireballs that heal, thrown by somebody who plays well at the ground under itself
+      if (mode && mode.mend && mind && mind.level[i] && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && mind.mends(t, i, mode)) {
+        f.nextPrimary = t + Math.max(mode.interval, 0.03);
+        rep.sources[i][0].uses++;
+        frame(t, "mend", i, { key: mode.key });
+        heal(t, i, i, mode.mend * MEND, mode.src);
+        continue;
+      }
       const canFire = !(mind && mind.idle(t, i)) && !channel && !controlled(i, t) && !has(i, "disarm", t) && f.busyUntil <= t + EPS && f.nextPrimary <= t + EPS && !has(1 - i, "invisible", t);
       if (!canFire) continue;
       const own = !(mode && mode.interval != null);
@@ -2001,8 +2228,11 @@ function simulate(sides, cfg) {
       const c = [f.nextPrimary, f.busyUntil, ...f.ready, ...f.pending.map((p) => p[0]), ...f.dots.map((d) => d.next), ...f.hots.map((h) => h.next), ...f.statuses.map((s) => s[1]), ...f.effects.map((e) => e[2])];
       if (f.casting) c.push(f.casting[1]);
       if (f.mode) c.push(f.mode.until);
+      if (f.wall) c.push(Math.max(wallEnd(f.wall), t + 2 * EPS));
+      if (f.thrown) c.push(f.thrown.to);
       if (live) {
         for (const x of f.flying) c.push(x[0]);
+        for (const x of f.legs) c.push(x[0]);
         if (f.wake.length) {
           f.wake = f.wake.filter((x) => x > t + EPS);
           c.push(...f.wake);
@@ -2153,7 +2383,7 @@ function* kitFights(sides, cfg, rules, opts) {
 
 // ------------------------------------------------------------------ the duel on screen
 
-const DUEL_DEFAULTS = { dist: 20, maxTime: 120, abil: true, filter: [true, true, true, false], rules: RULES, credits: 14000, v: 3 };
+const DUEL_DEFAULTS = { dist: 20, maxTime: 120, abil: true, filter: [true, true, true, false], rules: RULES, credits: 14000, v: 4 };
 
 let DS = null;
 
@@ -2192,6 +2422,8 @@ function cleanDuel(raw) {
     const plan = [];
     for (const p of list(s.plan, 40)) {
       if (!p || !isUse(p.key) || plan.some((x) => x.key === p.key)) continue;
+      // saved when this ability did nothing here: it starts again from the usual
+      if (!(raw.v >= 4) && s.hero === "zara-lex" && p.key === "s1" && p.on === false) continue;
       const one = { key: p.key, on: p.on !== false, when: list(p.when, 12).map((g) => list(g, 12).map(condition).filter(Boolean)).filter((g) => g.length) };
       if (p.aim === "me" || p.aim === "foe") one.aim = p.aim;
       if (typeof p.stay === "number") one.stay = num(p.stay, 0, 60, 2);
@@ -2216,7 +2448,7 @@ function cleanDuel(raw) {
   });
   const rules = {};
   for (const k of Object.keys(RULES)) rules[k] = num(raw.rules && raw.rules[k], 0, k === "react" ? 3 : 100, RULES[k]);
-  const out = { sides, dist: num(raw.dist, 0, 60, DUEL_DEFAULTS.dist), maxTime: num(raw.maxTime, 20, 300, DUEL_DEFAULTS.maxTime), abil: raw.abil !== false, rules, v: 3 };
+  const out = { sides, dist: num(raw.dist, 0, 60, DUEL_DEFAULTS.dist), maxTime: num(raw.maxTime, 20, 300, DUEL_DEFAULTS.maxTime), abil: raw.abil !== false, rules, v: 4 };
   const seed = whole(raw.seed, 0, COUNT, 0);
   if (seed) out.seed = seed;
   return out;
@@ -2241,6 +2473,7 @@ function packDuel(d) {
   if (!d.abil) out.abil = false;
   if (!same(d.rules, RULES)) out.rules = d.rules;
   if (d.seed) out.seed = d.seed;
+  if (sides.some((s) => s.plan)) out.v = 4;
   return out;
 }
 
@@ -2308,6 +2541,8 @@ function kitChips(p) {
     else if (a.do === "hot" && a.share) out.push([put(t.cShare, { v: fmtNum(a.share * 100, 1) }) + lasts(a.dur), "#50dc8c"]);
     else if (a.do === "status" && a.st === "weak") out.push([put(t.cWeak, { v: pct(a.val) }) + secs(a.dur), STATE_HEX.weak]);
     else if (a.do === "hot") out.push([put(t.cHot, { v: fmtInt(a.hps) }) + lasts(a.dur) + who, "#50dc8c"]);
+    else if (a.do === "barrier") out.push([put(t.cBarrier, { v: fmtInt(a.amount) }) + lasts(a.dur), "#50aaff"]);
+    else if (a.do === "boost") out.push([put(t.cBoost, { v: fmtNum(a.speed, 1), x: fmtNum(a.lasts, 1) }), STATE_HEX.haste]);
     else if (a.do === "shield") out.push([put(t.cShield, { v: fmtInt(a.amount) }) + who, "#50aaff"]);
     else if (a.do === "status") out.push([t.states[a.st] + secs(a.dur), STATE_HEX[a.st]]);
     else if (a.do === "cleanse") out.push([t.cCleanse, STATE_HEX.controlImmune]);
@@ -2321,6 +2556,7 @@ function kitChips(p) {
     }
   }
   if (p.more && p.more.feet) out.push([t.cCleanse, STATE_HEX.controlImmune], [t.states.controlImmune + secs(lv(p.more.feet.immune, p.sl)), STATE_HEX.controlImmune], [put(t.cRadius, { v: fmtNum(lv(p.more.feet.radius, p.sl), 1) }), "#98a1bf"]);
+  if (p.more && p.more.mend) out.push([put(t.cMend, { v: fmtInt(lv(p.more.mend, p.sl)) }), "#50dc8c"]);
   if (p.nextHit && out.length) out.push([t.onNext, "#98a1bf"]);
   return out;
 }

@@ -15,6 +15,7 @@ Object.assign(DTEXT.pt, {
   arCam: { near: "Seguir", wide: "Arena inteira" },
   arFull: "Tela cheia",
   arMiss: "errou",
+  arHeld: "bloqueado",
   arWon: "{name} venceu",
   arBoth: "Os dois caíram",
   arNone: "Ninguém caiu",
@@ -32,6 +33,7 @@ Object.assign(DTEXT.en, {
   arCam: { near: "Follow", wide: "Whole arena" },
   arFull: "Full screen",
   arMiss: "missed",
+  arHeld: "blocked",
   arWon: "{name} won",
   arBoth: "Both fell",
   arNone: "Nobody fell",
@@ -404,7 +406,7 @@ const ARENA = (() => {
         const off = c.r + 30 + (c.t - n.from) * 10;
         const mx = c.x(p[0]);
         const s = (p[0] < q[0] ? mx - off < 26 : mx + off <= c.W - 26) ? 1 : -1;
-        text(c.g, T.arMiss, mx + s * off, c.y(p[1]) + 4, { size: 12.5, align: "center", color: "#c3cbe4", weight: 600 });
+        text(c.g, n.held ? T.arHeld : T.arMiss, mx + s * off, c.y(p[1]) + 4, { size: 12.5, align: "center", color: "#c3cbe4", weight: 600 });
       } else {
         const v = before(n.list, c.t)[1];
         text(c.g, (n.heal ? "+" : "") + fmtInt(v), x, y, { size: (14 + clamp((v / A.rep.maxPool[n.side]) * 70, 0, c.W < 560 ? 5 : 12)) * (1 + 0.4 * clamp(1 - (c.t - n.to) / 0.12, 0, 1)), weight: 800, align: "center", color: n.heal ? HEALTH : SIDE_HEX[n.by], edge: 4 });
