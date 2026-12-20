@@ -120,7 +120,7 @@ const ARENA = (() => {
       const side = specOf(s);
       return { hero: s.hero, unit: !!unitOf(HERO[s.hero]), first: HERO[s.hero].shieldFirst !== false, side, prep: prepare(side, LIVE(), []) };
     });
-    const fixed = A.who.map((w, i) => w.unit || A.sides[i].move.k === "stay");
+    const fixed = A.who.map((w, i) => (w.unit ? !WALK.beast(w.hero) : A.sides[i].move.k === "stay"));
     A.ways = GROUND.paths(A.rep, fixed, A.seed);
     A.fx = FX.stage(A.rep, A.who, A.ways);
     A.bands = [0, 1].map((i) => A.rep.bands.filter((b) => b.side === i && b.to > b.from));
@@ -218,12 +218,12 @@ const ARENA = (() => {
     for (const b of A.bands[i]) if (b.st && t >= b.from && t < b.to) st[b.st] = b;
     const grow = now(A.fx.grows[i], t)[0];
     const big = grow ? 1 + (grow.by - 1) * Math.min((t - grow.from) / 0.4, (grow.to - t) / 0.4, 1) : 1;
-    const lift = now(A.fx.lifts[i], t).reduce((m, l) => Math.max(m, l.stay ? 0.55 * Math.min((t - l.from) / 0.2, (l.to - t) / 0.2, 1) : Math.sin((Math.PI * (t - l.from)) / (l.to - l.from))), 0);
+    const dead = fell(i);
+    const lift = now(A.fx.lifts[i], t).reduce((m, l) => Math.max(m, l.stay ? 0.55 * Math.min((t - l.from) / 0.2, (l.to - t) / 0.2, 1) : Math.sin((Math.PI * (t - l.from)) / (l.to - l.from))), dead ? 0 : Math.min(A.fx.high(i, t) / 4.5, 1.5));
     const r = c.r * big * (SIZE[A.who[i].hero] || 1) * (1 + lift * 0.22);
     const x = c.x(p[0] + kick[0]),
       y0 = c.y(p[1] + kick[1]),
       y = y0 - lift * 34;
-    const dead = fell(i);
     const gone = dead ? clamp((t - A.end) / 0.5, 0, 1) : 0;
     const side = Math.atan2(foe[1] - p[1], foe[0] - p[0]);
     // the steps it has just taken

@@ -11,6 +11,8 @@ const WALK = (() => {
   /** Abilities that take their user to the rival (to = metres; null = as far as the ability reaches), that keep it
    *  still while they go out or last (hold), or that change its pace while held. */
   const CARRY = {
+    "cel-george-smith": { s2: { hold: "use" } },
+    "daniel-slater": { s2: { hold: "cast" } },
     "apex-9": { s0: { to: null }, s2: { to: null } },
     marte: { s1: { to: null }, s2: { to: null } },
     nemesis: { s0: { to: null, hold: "cast" } },
@@ -21,8 +23,69 @@ const WALK = (() => {
   /** Metres from which a hero that could stay further away goes after a rival that does not fight close, when somebody
    *  plays it (Mars: within reach of his dash). */
   const PRESS = { marte: 8 };
-  /** Heroes without the bubble of shield around the body, and how wide they are next to the others (an estimate). */
-  const BARE = { marte: 0.5, niederhorn: 0.5 };
+  /** Heroes without the bubble of shield around the body, or with a smaller one, and how wide they are next to the
+   *  others (an estimate). */
+  const BARE = { marte: 0.5, niederhorn: 0.5, nitro: 0.7 };
+  /** Heroes slower while their weapon is in their hands, and what is left of the speed then (an estimate); one of them
+   *  even more, unless a mastery says otherwise: [share, tier, option]. */
+  const ARMED = { share: 0.7, who: ["artheya", "cel-george-smith", "daniel-slater", "dr-j-stern", "ten-c-jones", "nitro", "niederhorn"], more: { "daniel-slater": [1 / 1.5, 1, 1] } };
+  /** Who walks with the arms that hold the guns: what is left of the speed firing both, and firing one (half as often). */
+  const ARMS = { "apex-9": { both: 0.1, one: 0.5 } };
+  /** Who no hook can drag. */
+  const PROOF = ["nemesis", "hbv", "apex-9"];
+  /** Who fights in the air: metres of a jump, its seconds, the rest between two, and the points it takes from the
+   *  rival's chance; flip = a turn in the air to any side (a mastery); jet = it goes on for as long as its bar has
+   *  something. Estimates, except the bar. */
+  const AIR = {
+    caleo: { up: 2.2, s: 1.05, rest: 0.3, hard: 8, flip: { tier: 0, opt: 1, m: 7, s: 0.5, hard: 8 } },
+    nitro: { up: 2.2, s: 1.05, rest: 0.35, hard: 8, jet: true },
+  };
+  /** Weapons loaded round by round: rounds, s each one takes, how many at the start, and the mastery that puts all of
+   *  them in at once. kick = the mastery that makes the first shot of a full load push (metres, an estimate); pierce =
+   *  the one whose shots go on through what they hit, with half the damage. */
+  const LOADS = {
+    "daniel-slater": { n: 4, each: 0.45, start: 0, all: [1, 0], kick: [0, 0, 5], pierce: [0, 1, 0.5] },
+    "dr-j-stern": { n: 6, each: 0.35, start: 6 },
+  };
+  /** Thrown by hand, one at a time: the next one only when the last one hit something or is gone ({form, v, far}). */
+  const ONE = { marte: { form: 1, v: 30, far: 80 } };
+  /** Two hands that fire together (form of the primary attack), and what bends towards a rival it passes near. */
+  const PAIR = { kali: 0 };
+  const BENDS = { kali: { form: 0, near: 3, hard: 5 } };
+  /** Shots that can be set off over a barrier, or that the barrier doesn't stop. */
+  const OVER = { "dr-j-stern": 0 };
+  /** Fast flight: times the speed, only forwards, firing twice as often; s it lasts and s between two. */
+  const RUNS = { rsd: { speed: 2, s: 1.6, every: 6, up: 5 } };
+  /** A rocket at one's own feet: metres and m/s of the jump, and s between two. */
+  const KICK = { nitro: { m: 9, v: 14, every: 4 } };
+  /** The colossus: how far its arms get, and its long step, every so many seconds. */
+  const GIANT = { reach: 6, step: 20, every: 8 };
+  /** What walks in the arena besides the heroes (m/s), and how near it comes. */
+  const BEAST = { titan: { v: 8, at: 9 }, "titan-team": { v: 10, at: 9 } };
+  /** m/s of a hook, of what follows the rival, and the distance a dragged rival ends at. */
+  const PULL = { v: 40, to: 4 };
+  const HOMING = 18;
+  const picked = (side, tier, opt) => !!side.mast && side.mast[tier] === opt && side.level >= 5 * (tier + 1);
+  /** What a hero has of its own in a fight, with its masteries. */
+  function traits(side) {
+    const h = side.hero;
+    const has = (x) => !!x && picked(side, x[0], x[1]);
+    const out = { proof: PROOF.includes(h), arms: ARMS[h] || null, armed: 1, air: null, load: null, one: ONE[h] || null, pair: PAIR[h] ?? null, bends: BENDS[h] || null, over: OVER[h] ?? null, runs: RUNS[h] || null, kick: KICK[h] || null };
+    if (ARMED.who.includes(h)) {
+      const more = ARMED.more[h];
+      out.armed = ARMED.share * (more && !has([more[1], more[2]]) ? more[0] : 1);
+    }
+    const a = AIR[h];
+    if (a) {
+      const flip = a.flip && has([a.flip.tier, a.flip.opt]) ? a.flip : null;
+      const jet = a.jet && K.heroes[h].skills[0].more ? K.heroes[h].skills[0].more.jet : null;
+      out.air = { up: a.up * (a.jet && has([0, 1]) ? 1.3 : 1), s: a.s, rest: a.rest, hard: a.hard + (flip ? flip.hard : 0) + (jet ? 2 : 0), flip, jet: jet ? { lasts: at(has([1, 1]) ? jet.longer : jet.lasts, side.sl), refill: at(jet.refill, side.sl) } : null };
+      if (jet) out.kick = Object.assign({ own: has([0, 0]) ? jet.less : jet.own }, out.kick);
+    }
+    const l = LOADS[h];
+    if (l) out.load = { n: l.n, each: l.each, start: l.start, all: has(l.all), kick: has(l.kick) ? l.kick[2] : 0, pierce: has(l.pierce) ? l.pierce[2] : 0 };
+    return out;
+  }
   /** Does attack `x` ({form} or {item}) take in so much room that a narrower rival changes nothing? */
   function wide(side, x) {
     if (x.form) return !!x.form.cone || (x.form.reach != null && x.form.reach <= 5);
@@ -181,5 +244,7 @@ const WALK = (() => {
     return keeping.length ? Math.min(...keeping.map((p) => p.want.at)) : dist;
   }
 
-  return { GUESS, BARE, wide, primary, shapes, ready, speed, mastery, want, settle };
+  /** The distance at which something big walks after the rival stops. */
+  const beast = (hero) => BEAST[hero] || null;
+  return { GUESS, BARE, ARMED, GIANT, PULL, HOMING, picked, traits, beast, wide, primary, shapes, ready, speed, mastery, want, settle };
 })();

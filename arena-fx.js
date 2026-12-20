@@ -27,27 +27,27 @@ const FX = (() => {
    *  long as its effect; tie = a line between the two; up = its user leaves the ground; hold = it stays in the air. */
   const LOOK = {
     "apex-9": { p: ["bullet", "punch"], s1: { shot: "rocket" }, s2: { up: true } },
-    artheya: { p: ["arrow"], s0: { bolt: "arrow", tie: 0.6 }, s1: { each: "arrow" }, s2: { bolt: "arrow", hue: "#9fd8ff" } },
+    artheya: { p: ["arrow"], s0: { bolt: "arrow", tie: 0.6, rope: true }, s1: { each: "arrow" }, s2: { bolt: "arrow", hue: "#9fd8ff" } },
     caleo: { p: ["dagger", "slash"], s0: { bolt: "orb", hue: "#7ff0b4" }, s1: { bolt: "dagger", hue: "#9be05a" }, s2: { bolt: "dagger", tie: "last", hold: true } },
     "cel-george-smith": { p: ["bullet"], s0: { bolt: "rocket" }, s2: { shot: "shell", turret: true } },
-    "daniel-slater": { p: ["rail"], s0: { bolt: "orb", hue: "#ffffff" }, s2: { sky: true } },
+    "daniel-slater": { p: ["rail"], s0: { bolt: "orb", hue: "#ffffff" }, s1: { rope: true }, s2: { sky: true } },
     "dr-j-stern": { p: ["grenade", "pellets"], s1: { field: "time", at: "foe", last: true }, s2: { ball: true } },
     hbv: { p: ["bullet"], s1: { up: true }, s2: { field: "rain", at: "foe" } },
     kali: { p: ["orb", "orb"], s1: { field: "guard", at: "me", last: true }, s2: { shot: "bigorb", hold: true } },
     marte: { p: ["slash", "axe"], s0: { disc: true }, s2: { up: true } },
     niederhorn: { p: ["slash"], s2: { field: "storm", at: "me" } },
     nitro: { p: ["rocket"], s2: { bolt: "orb", field: "star", at: "foe" } },
-    nemesis: { p: ["sting"], s0: { up: true }, s2: { field: "fear", at: "here", last: true } },
+    nemesis: { p: ["sting"], s0: { up: true }, s1: { wall: true }, s2: { field: "fear", at: "here", last: true } },
     "r3-prometheus": { p: ["spray"], s2: { bolt: "orb", hue: "#ffd27a" } },
-    rsd: { p: ["bullet"], s0: { bolt: "grenade" }, s1: { bolt: "grenade" }, s2: { bolt: "grenade", field: "fire", at: "foe" } },
+    rsd: { p: ["bullet"], s0: { bolt: "grenade" }, s1: { bolt: "grenade" }, s2: { field: "fire", at: "foe" } },
     "ten-c-jones": { p: ["bullet"], s1: { wall: true }, s2: { bolt: "grenade" } },
-    "vael-um": { p: ["orb"], s2: { shot: "bigorb", grow: 1.55 } },
+    "vael-um": { p: ["orb"], s2: { shot: "punch", grow: 1.55 } },
     "zara-lex": { p: ["bullet"], s0: { field: "heal", at: "here", last: true } },
     titan: { p: ["bigorb"], splash: 4 },
     "titan-team": { p: ["bigorb"], splash: 4 },
     torre: { p: ["bigorb"] },
   };
-  const TONE = { time: "#8cdcff", rain: "#ff9a3c", guard: "#ffe08a", storm: "#b88cff", star: "#ffb347", fear: "#a14dff", fire: "#ff6a2a", heal: "#50dc8c" };
+  const TONE = { time: "#8cdcff", rain: "#ff9a3c", guard: "#ffe08a", storm: "#b88cff", star: "#ffb347", fear: "#a14dff", fire: "#ff6a2a", heal: "#50dc8c", mine: "#ff5a4a", trap: "#8cdcff", core: "#ffb347" };
   const CARD_HUE = "#f3c55f";
   const TAU = Math.PI * 2;
   const noise = (n) => dice(n * 13 + 7)();
@@ -287,6 +287,28 @@ const FX = (() => {
     /** The side an attack that fails goes past its target by, -1 or 1. */
     const past = (n) => (noise(n) < 0.5 ? -1 : 1);
     const dodged = [-9, -9];
+    const hands = [1, 1];
+    // metres above the ground: what the fight says, or, when only the distance is known, hops now and then
+    const tall = rep.film.ground && rep.film.ground.tall;
+    function high(i, t) {
+      if (t <= 0 || t >= end) return 0;
+      if (tall) {
+        const h = tall[i];
+        if (!h || !h.length) return 0;
+        const x = clamp(t / rep.film.ground.step, 0, h.length - 1),
+          k = Math.min(Math.floor(x), Math.max(h.length - 2, 0));
+        return h[k] + ((h[k + 1] ?? h[k]) - h[k]) * (x - k);
+      }
+      const p = who[i].prep;
+      if (p.runs) return flights[i].reduce((m, f) => Math.max(m, t < f.from || t > f.to + 0.5 ? 0 : p.runs.up * Math.min((t - f.from) / 0.4, (f.to + 0.5 - t) / 0.5, 1)), 0);
+      if (!p.air) return 0;
+      const whole = p.air.s + p.air.rest + (p.air.jet ? 1 : 0),
+        up = p.air.s + (p.air.jet ? 1 : 0);
+      const n = Math.floor(t / whole),
+        k = (t - n * whole) / up;
+      return k < 1 && free(i, n * whole) ? p.air.up * 4 * k * (1 - k) : 0;
+    }
+    const flights = both();
     /** The rival steps aside of what misses it. */
     function dodge(i, t, n) {
       const j = 1 - i;
@@ -319,8 +341,9 @@ const FX = (() => {
       const color = o.color || hex[i];
       const here = o.src || at(i, t);
       const time = clamp(Math.hypot(aim[0] - here[0], aim[1] - here[1]) / (SHOT[kind].v || 60), 0.05, o.most || 0.45);
-      const a = o.src || at(i, t - time);
-      const u = towards(a, aim);
+      let a = o.src || at(i, t - time);
+      let u = towards(a, aim);
+      if (o.hand) (a = [a[0] - u[1] * o.hand, a[1] + u[0] * o.hand]), (u = towards(a, aim));
       const d = Math.hypot(aim[0] - a[0], aim[1] - a[1]);
       const past = o.missed ? 1 + Math.min(9 / Math.max(d, 1), 3) : 1;
       // the flash and the kick of who fires
@@ -398,11 +421,13 @@ const FX = (() => {
         const hit = w.hits.reduce((m, s) => (c.t >= s && c.t - s < 0.25 ? Math.max(m, 1 - (c.t - s) / 0.25) : m), 0);
         const on = (x, d) => [z.at[0] - z.u[1] * x + z.u[0] * d, z.at[1] + z.u[0] * x + z.u[1] * d];
         const g = c.g;
+        // (one that nobody goes through is a straight one)
+        const bow = a.solid ? 0 : 0.09;
         const path = (d) => {
           g.beginPath();
           for (let n = 0; n <= 12; n++) {
             const x = (n / 6 - 1) * z.half * open;
-            const p = on(x, d + gone * 0.8 - 0.09 * x * x);
+            const p = on(x, d + gone * 0.8 - bow * x * x);
             g.lineTo(c.x(p[0]), c.y(p[1]));
           }
         };
@@ -419,7 +444,7 @@ const FX = (() => {
         // its cells
         for (let n = -2; n <= 2; n++) {
           const x = (n / 2.6) * z.half * open;
-          line(c, on(x, -0.2 - 0.09 * x * x), on(x, 0.35 - 0.09 * x * x), rgba("#ffffff", (0.2 + 0.35 * life) * fade), 1.2);
+          line(c, on(x, -0.2 - bow * x * x), on(x, 0.35 - bow * x * x), rgba("#ffffff", (0.2 + 0.35 * life) * fade), 1.2);
         }
       });
     }
@@ -434,6 +459,8 @@ const FX = (() => {
       if (a.held) a = Object.assign({}, a, { missed: false, gap: Math.hypot(aim[0] - at(i, t)[0], aim[1] - at(i, t)[1]) });
       if (SHOT[kind].blow) return blow(a, kind, aim);
       const tower = mode.turret ? turrets[i].find((x) => x.from <= t + 1e-6 && x.to >= t - 0.5) : null;
+      const twin = !a.mode && who[i].prep.pair === (a.form || 0);
+      if (twin) hands[i] = -hands[i];
       const from = tower ? tower.p : at(i, t);
       if (kind === "rail") {
         const u = towards(from, aim);
@@ -467,7 +494,7 @@ const FX = (() => {
           glow(c, [me[0] + (u[0] - u[1] * s) * m, me[1] + (u[1] + u[0] * s) * m], c.s * (0.25 + 0.5 * k), a.missed ? "#8a90a8" : "#ff9a3c", 0.75 * (1 - k * 0.8) * (a.missed ? 0.5 : 1));
         });
         if (!a.missed && a.n % 3 === 0) impact(t, aim, color);
-      } else fly(i, kind, t, aim, a.n, { missed: a.missed, src: tower ? tower.p : null, splash: mode.turret ? null : mode.shot ? (shape(i, a.mode) || {}).radius || 3 : blast[i] });
+      } else fly(i, kind, t, aim, a.n, { missed: a.missed, src: tower ? tower.p : null, hand: twin ? hands[i] * 0.5 : 0, splash: mode.turret ? null : mode.shot ? (shape(i, a.mode) || {}).radius || 3 : blast[i] });
     }
 
     /** An area on the ground between two moments. where = a point, or a function of the second; box = a wall. */
@@ -672,11 +699,20 @@ const FX = (() => {
       const to = Math.min(a.band.to, end);
       const foe = (a.ground && a.ground.at) || at(1 - i, t);
       if (a.zone) {
-        const box = S.shape === "rect" ? { u: a.ground && a.ground.box ? a.ground.box.u : towards(at(i, t), foe), l: Math.max(S.length, S.width), w: Math.min(S.length, S.width) } : null;
+        const it = item(i, a.key),
+          to_ = towards(at(i, t), foe);
+        // (a strip along the way its user flies, or across it)
+        const box = S.shape === "rect" ? { u: a.ground && a.ground.box ? a.ground.box.u : it && it.more && it.more.pass ? [-to_[1], to_[0]] : to_, l: Math.max(S.length, S.width), w: Math.min(S.length, S.width) } : null;
         return field(i, L.field || "rain", L.at === "me" ? (s) => at(i, s) : foe, S.radius || 4, t, to, box);
       }
       add(t, to, 1, (c) => {
         const p = at(1 - i, c.t);
+        if (L.field) {
+          // missiles that fall on the rival, wherever it goes
+          const f = (c.t * 4) % 1,
+            q = Math.floor(c.t * 4);
+          return glow(c, [p[0] + noise(q) - 0.5, p[1] + noise(q + 3) - 0.5], c.s * (0.5 + 1.1 * f), TONE[L.field], 0.9 * (1 - f));
+        }
         for (let n = 0; n < 5; n++) {
           const f = (c.t * 0.9 + noise(n)) % 1;
           const w = noise(n + 9) * TAU;
@@ -685,15 +721,28 @@ const FX = (() => {
       });
     }
 
-    /** A gun that stays where it was set up and fires by itself. */
+    /** A gun that stays where it was set up, with its user on it: it only turns half way round. */
     function turret(a, to) {
       const { i, t } = a;
       const me = at(i, t);
-      const u = towards(me, at(1 - i, t));
-      const tower = { from: t, to, p: [me[0] + u[0] * 0.4 - u[1] * 1.8, me[1] + u[1] * 0.4 + u[0] * 1.8] };
+      const u = a.spot ? a.spot.u : towards(me, at(1 - i, t));
+      const tower = { from: t, to, p: [me[0] + u[0] * 0.7, me[1] + u[1] * 0.7] };
       turrets[i].push(tower);
+      const base = Math.atan2(u[1], u[0]);
+      add(t, to, 0, (c) => {
+        // the half it can fire at
+        const a = Math.min((c.t - t) / 0.3, (to - c.t) / 0.3, 1);
+        const g = c.g;
+        g.beginPath();
+        g.moveTo(c.x(tower.p[0]), c.y(tower.p[1]));
+        g.arc(c.x(tower.p[0]), c.y(tower.p[1]), c.s * 5, base - Math.PI / 2, base + Math.PI / 2);
+        g.closePath();
+        g.fillStyle = rgba(hex[i], 0.1 * a);
+        g.fill();
+      });
       add(t, to + 0.3, 1, (c) => {
-        const b = towards(tower.p, at(1 - i, c.t));
+        let b = towards(tower.p, at(1 - i, c.t));
+        if (b[0] * u[0] + b[1] * u[1] < 0) b = (-u[1] * b[0] + u[0] * b[1]) < 0 ? [u[1], -u[0]] : [-u[1], u[0]];
         const px = clamp(c.s * 0.5, 7, 14);
         const g = c.g;
         g.save();
@@ -709,6 +758,65 @@ const FX = (() => {
         g.fillRect(0, -2, px * 1.7, 4);
         g.restore();
       });
+    }
+
+    /** Something left on the ground, that waits for the rival: a mine, a time trap, a core about to blow up. */
+    function device(a) {
+      const { i, t, z } = a;
+      const L = own(i, a.key);
+      const color = hex[i],
+        tone = TONE[z.kind];
+      z.p = z.at || at(z.kind === "trap" ? i : 1 - i, Math.min(z.end ?? t, end));
+      if (L.bolt) fly(i, L.bolt, t, z.p, a.n, { most: 0.5, color, missed: false });
+      const to = Math.min(z.end ?? z.until, end + 2);
+      add(t, to, 0, (c) => {
+        const on = c.t >= z.arm;
+        const k = clamp((c.t - t) / Math.max(z.arm - t, 0.05), 0, 1);
+        const blink = 0.5 + 0.5 * Math.sin(c.t * (z.kind === "core" ? 10 + 14 * clamp((c.t - z.arm) / 3, 0, 1) : on ? 7 : 3));
+        // its area: thin while it gets ready
+        ring(c, z.p, z.near * (0.3 + 0.7 * k), rgba(tone, on ? 0.45 : 0.25), on ? 1.6 : 1, on ? rgba(tone, 0.05 + 0.04 * blink) : null, [5, 8]);
+        if (z.kind === "core") {
+          glow(c, z.p, c.s * (1 + 0.5 * blink + k), tone, 0.9);
+          dot(c, z.p, c.s * 0.3, "#fff");
+          return;
+        }
+        const px = clamp(c.s * 0.34, 5, 10);
+        dot(c, z.p, px + 2, rgba(color, 0.9));
+        dot(c, z.p, px, "#141826");
+        dot(c, z.p, px * 0.5, rgba(tone, on ? 0.35 + 0.65 * blink : 0.4));
+        if (z.kind === "trap") arc(c, z.p, px * 1.7, c.t * 2, c.t * 2 + TAU * k * 0.9, rgba(tone, 0.8), 2);
+      });
+    }
+
+    /** Homing missiles: they come out of both shoulders, open up and turn towards the rival wherever it goes. */
+    function swarm(a) {
+      const { i, t } = a;
+      const way = a.to - t,
+        last = Math.min(a.till, end) - t - way;
+      const n = clamp(Math.round(last * 5), 4, 40);
+      for (let q = 0; q < n; q++) {
+        const from = t + (last * q) / n;
+        const side = q % 2 ? 1 : -1,
+          out = 2 + noise(a.n * 50 + q) * 4;
+        const p0 = at(i, from);
+        const where = (s) => {
+          const k = clamp((s - from) / way, 0, 1);
+          const foe = at(1 - i, s);
+          const u = towards(p0, foe);
+          const p = mix(p0, foe, k * (0.6 + 0.4 * k));
+          const m = Math.sin(Math.PI * Math.min(k * 1.05, 1)) * out * side;
+          return [p[0] - u[1] * m, p[1] + u[0] * m];
+        };
+        add(from, from + way, 1, (c) => {
+          const p = where(c.t),
+            b1 = where(Math.max(c.t - 0.08, from)),
+            b2 = where(Math.max(c.t - 0.2, from));
+          line(c, b2, b1, rgba("#ffffff", 0.22), 3 * thick(c));
+          line(c, b1, p, rgba(TONE.rain, 0.85), 3 * thick(c));
+          glow(c, p, c.s * 0.45, TONE.rain, 0.9);
+          dot(c, p, 2.2 * thick(c), "#fff");
+        });
+      }
     }
 
     /** Damage and healing as numbers; what comes in a row adds up. */
@@ -757,8 +865,63 @@ const FX = (() => {
         if (L.hold && it) lifts[i].push({ from: t + a.cast, to: t + a.cast + longest(it.acts), stay: true });
       },
       land,
-      wall,
+      wall(a) {
+        wall(a);
+        if (a.gun) turret(a, Math.min(a.band.to, end));
+      },
       held() {},
+      left: device,
+      spring(a) {
+        const { i, t, z } = a;
+        const p = z.p || at(1 - i, t);
+        const tone = TONE[z.kind];
+        impact(t, p, tone, z.radius);
+        add(t, t + 0.7, 0, (c, k) => ring(c, p, z.radius * Math.sqrt(k), rgba("#ffffff", 0.9 * (1 - k)), 4 * (1 - k) + 0.5));
+        if (z.kind === "trap" && !a.missed) field(i, "time", p, z.radius, t, Math.min(t + longest(z.item.acts), end + 2));
+      },
+      hook(a) {
+        const { i, t } = a;
+        const to = Math.max(a.to || 0, t + 0.3);
+        const p = at(i, Math.min(a.to || t + 0.3, end)),
+          p0 = at(i, t),
+          foe = at(1 - i, t);
+        const u = a.u || towards(foe, p0);
+        const tip = a.to ? [p[0] + u[0] * 1.5, p[1] + u[1] * 1.5] : [p0[0] + u[0] * 4, p0[1] + u[1] * 4];
+        add(t - 0.12, to + 0.12, 1, (c) => {
+          const me = at(i, c.t);
+          const k = clamp((c.t - t + 0.12) / 0.12, 0, 1);
+          const far = mix(me, tip, k);
+          line(c, me, far, rgba(hex[i], 0.45), 5 * thick(c));
+          line(c, me, far, rgba("#ffffff", 0.95), 1.6 * thick(c));
+          dot(c, far, 4, "#fff");
+        });
+      },
+      swarm,
+      run(a) {
+        const { i, t } = a;
+        flights[i].push({ from: t, to: a.to });
+        add(t, a.to + 0.3, 0, (c) => {
+          const fade = clamp((a.to + 0.3 - c.t) / 0.3, 0, 1);
+          const me = at(i, c.t),
+            was = at(i, Math.max(c.t - 0.35, t));
+          const u = towards(was, me);
+          for (const s of [-0.7, 0, 0.7]) line(c, [was[0] - u[1] * s, was[1] + u[0] * s], [me[0] - u[1] * s, me[1] + u[0] * s], rgba(s ? hex[i] : "#ffffff", 0.5 * fade), 2.4 * thick(c));
+        });
+      },
+      kick(a) {
+        impact(a.t, at(a.i, a.t), "#ffb05c", a.splash);
+      },
+      // rounds going into the weapon: the ring fills up, until it fires
+      load(a) {
+        const { i, t } = a;
+        const next = acts.find((x) => x.i === i && x.k === "shot" && x.t > t + 1e-6);
+        const to = Math.min(a.to, next ? next.t : end, end);
+        add(t, to, 1, (c) => arc(c, at(i, c.t), c.r * 1.32, -Math.PI / 2, -Math.PI / 2 + (TAU * (c.t - t)) / (a.to - t), "rgba(255,255,255,.85)", 2.6));
+      },
+      self(a) {
+        flashes[a.i].push(a.t);
+        count({ k: "self", i: 1 - a.i, t: a.t, v: a.v, src: 7 }, false);
+      },
       leap(a) {
         const { i, t } = a;
         const w = ways.leaps.find((x) => x.i === i && x.at === t);
@@ -800,8 +963,7 @@ const FX = (() => {
         const L = own(a.i, a.key);
         const to = Math.min(a.band.to, end);
         if (L.grow) grows[a.i].push({ from: a.t, to, by: L.grow });
-        if (L.turret) turret(a, to);
-        else auras[a.i].push({ from: a.t, to, color: hex[a.i] });
+        if (!L.turret) auras[a.i].push({ from: a.t, to, color: hex[a.i] });
       },
       aura(a) {
         if (!own(a.i, a.key).field) auras[a.i].push({ from: a.t, to: Math.min(a.band.to, end), color: TONE.guard });
@@ -848,6 +1010,7 @@ const FX = (() => {
     for (const f of all) for (let k = Math.max(Math.floor((f.from + LEAD) / SLOT), 0); k <= Math.floor((f.to + LEAD) / SLOT); k++) (slots[k] = slots[k] || []).push(f);
     return {
       numbers,
+      high,
       calls,
       casts,
       lifts,

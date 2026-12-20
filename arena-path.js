@@ -154,7 +154,11 @@ const GROUND = (() => {
       else {
         cam[0] = near(cam[0], want[0], 0.45);
         cam[1] = near(cam[1], want[1], 0.45);
-        for (const a of [2, 3]) cam[a] = near(cam[a], want[a], want[a] > cam[a] ? 0.15 : 0.9);
+        for (const a of [2, 3]) {
+          // (nobody goes out of the picture, however fast a hook takes them)
+          const need = want[a] + Math.max(Math.abs(want[a - 2] - cam[a - 2]) - 1.5, 0);
+          cam[a] = near(cam[a], need, need > cam[a] ? 0.06 : 0.9);
+        }
       }
       view.set(cam, k * 4);
     }

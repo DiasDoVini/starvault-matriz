@@ -21,8 +21,8 @@ Object.assign(DTEXT.pt, {
   aiPlan: "Com a IA, quem joga decide a hora e a ordem. O que você desligar não é usado, e as condições que você mudar continuam valendo.",
   aiRules: "Com a IA só estes dois números contam; o resto vem do nível de cada um.",
   arPlayed: "Arena do Titã, em escala. Posições, desvios, golpes e tempos são os da luta; só o desenho dos ataques é ilustração. Embaixo, as habilidades e cartas de cada um: o número é quanto falta para recarregar.",
-  nAi: "A IA é uma estimativa de como alguém joga, não o comportamento de jogadores reais: o tempo de reação, a pontaria, o desvio e a velocidade dos projéteis de cada nível foram escolhidos por esta página. A arena é plana, sem pilares no meio, saltos nem cobertura. Os 3 m do corpo a corpo e a lentidão das habilidades sem valor conhecido (30%) também são estimativas.",
-  aiWhy: { kill: "para finalizar", stop: "para interromper", combo: "aproveitou que o rival estava preso", setup: "para prender o rival", block: "para se proteger do golpe", heal: "para se recuperar", flee: "para escapar", apart: "para manter distância", proof: "para não ser preso", engage: "para encurtar a distância", press: "para pressionar" },
+  nAi: "A IA é uma estimativa de como alguém joga, não o comportamento de jogadores reais: o tempo de reação, a pontaria, o desvio e a velocidade dos projéteis de cada nível foram escolhidos por esta página. A arena é plana, sem pilares no meio nem cobertura, e só Caleo, Nitro e RSD saem do chão. Os 3 m do corpo a corpo e a lentidão das habilidades sem valor conhecido (30%) também são estimativas.",
+  aiWhy: { kill: "para finalizar", stop: "para interromper", combo: "aproveitou que o rival estava preso", setup: "para prender o rival", block: "para se proteger do golpe", heal: "para se recuperar", flee: "para escapar", apart: "para manter distância", shut: "para fechar a saída", proof: "para não ser preso", engage: "para encurtar a distância", press: "para pressionar" },
 });
 Object.assign(DTEXT.en, {
   whoPlays: "Who plays",
@@ -41,8 +41,8 @@ Object.assign(DTEXT.en, {
   aiPlan: "With the AI, the player decides when and in what order. What you turn off is not used, and the conditions you change still apply.",
   aiRules: "With the AI only these two numbers count; the rest comes from each one's level.",
   arPlayed: "The Titan's arena, to scale. Positions, dodges, hits and times are the fight's; only the look of the attacks is an illustration. At the bottom, each one's abilities and cards: the number is the recharge time left.",
-  nAi: "The AI is an estimate of how somebody plays, not the behaviour of real players: each level's reaction time, aim, dodging and the speed of what flies were chosen by this page. The arena is flat, with no pillars in the middle, jumps or cover. The 3 m of melee attacks and the slowdown of abilities without a known value (30%) are estimates too.",
-  aiWhy: { kill: "to finish", stop: "to interrupt", combo: "while the rival was held", setup: "to hold the rival", block: "to block the attack", heal: "to recover", flee: "to escape", apart: "to keep its distance", proof: "to resist the control", engage: "to close in", press: "to press on" },
+  nAi: "The AI is an estimate of how somebody plays, not the behaviour of real players: each level's reaction time, aim, dodging and the speed of what flies were chosen by this page. The arena is flat, with no pillars in the middle or cover, and only Caleo, Nitro and RSD leave the ground. The 3 m of melee attacks and the slowdown of abilities without a known value (30%) are estimates too.",
+  aiWhy: { kill: "to finish", stop: "to interrupt", combo: "while the rival was held", setup: "to hold the rival", block: "to block the attack", heal: "to recover", flee: "to escape", apart: "to keep its distance", shut: "to shut the way out", proof: "to resist the control", engage: "to close in", press: "to press on" },
 });
 
 const BRAIN = (() => {
@@ -69,15 +69,15 @@ const BRAIN = (() => {
     caleo: { p: [{ v: 30 }], s0: { v: 20 }, s1: { v: 30 }, s2: { v: 40 } },
     "cel-george-smith": { s0: { v: 28, homing: true }, s2: { v: FAST } },
     "daniel-slater": { p: [{ v: 0 }], s0: { v: 40 } },
-    "dr-j-stern": { p: [{ v: 35, blast: 2 }, { v: 0 }], s2: { v: 18 } },
+    "dr-j-stern": { p: [{ v: 30, blast: 2 }, { v: 0 }], s2: { v: 18 } },
     hbv: { s1: { v: 0 } },
-    kali: { p: [{ v: 35, blast: 1.2 }, { v: 0, homing: true }], s2: { v: 35, blast: 3 } },
+    kali: { p: [{ v: 33.25, blast: 1.2 }, { v: 0, homing: true }], s2: { v: 35, blast: 3 } },
     marte: { p: [{ v: 0 }, { v: 30 }], s0: { v: 39, blast: 0.38 } },
-    nitro: { p: [{ v: 35, blast: 2 }], s2: { v: 30 } },
+    nitro: { p: [{ v: 60, blast: 2 }], s2: { v: 30 } },
     "r3-prometheus": { p: [{ v: 12, blast: 1.2 }], s2: { v: 20 } },
-    rsd: { s0: { v: 20 }, s1: { v: 20 }, s2: { v: 20 } },
+    rsd: { s0: { v: 16 }, s1: { v: 20 }, s2: { v: 0 } },
     "ten-c-jones": { s2: { v: 22 } },
-    "vael-um": { p: [{ v: 35, homing: true }], s0: { v: 20 }, s2: { v: 30, blast: 3 } },
+    "vael-um": { p: [{ v: 35, homing: true }], s0: { v: 20 }, s2: { v: 0, blast: 0.8 } },
   };
   const LOCK = 1.5; // s of casting from which the place is chosen at the start, not at the end
   const DASH = 25; // m/s of who leaps at the rival
@@ -120,6 +120,18 @@ const BRAIN = (() => {
     });
     const V = [[0, 0], [0, 0]];
     const past = [[P[0][0], P[0][1]], [P[1][0], P[1][1]]]; // positions by the step: x, y, x, y…
+    // who goes up and down: metres above the ground now and by the step, the jump under way and the fuel of its flight
+    const Z = [0, 0];
+    const tall = prep.map((p) => (p.air || p.runs ? [0] : null));
+    const air = prep.map((p) => ({ from: -9, to: -9, up: 0, next: 0.4, jet: false, turned: true, fuel: p.air && p.air.jet ? p.air.jet.lasts : 0, at: 0 }));
+    const high = (i, t) => {
+      const h = tall[i];
+      if (!h) return 0;
+      if (!k || t >= k * STEP - 1e-9) return Z[i];
+      const x = Math.max(t, 0) / STEP,
+        n = Math.min(Math.floor(x), k - 1);
+      return h[n] + (h[n + 1] - h[n]) * (x - n);
+    };
     let k = 0, // the step begun
       now = 0;
     function posAt(i, t) {
@@ -138,22 +150,40 @@ const BRAIN = (() => {
       // (a leap is no pace to aim by)
       return len(v) > (fast[i] ? 60 : 25) ? [0, 0] : v;
     };
-    const gap = () => {
+    const flat = () => {
       const x = P[0][0] - P[1][0],
         y = P[0][1] - P[1][1];
       return Math.max(Math.sqrt(x * x + y * y), 0.01);
     };
+    const gap = () => {
+      const z = Z[0] - Z[1];
+      const d = flat();
+      return z ? Math.sqrt(d * d + z * z) : d;
+    };
     let begun = -1; // the last step whose pace is decided
     function advance(t) {
       for (const i of [0, 1]) {
+        const was = [P[i][0], P[i][1]];
         P[i][0] += V[i][0] * (t - now);
         P[i][1] += V[i][1] * (t - now);
+        for (const f of fs) if (f.wall && f.wall.solid && t < f.wall.from + f.wall.dur) stopAt(i, f.wall.spot, was);
       }
       now = t;
     }
+    /** Nobody goes through a solid wall: along it, at most. */
+    function stopAt(i, z, was) {
+      const on = (p) => [(p[0] - z.at[0]) * z.u[0] + (p[1] - z.at[1]) * z.u[1], (p[0] - z.at[0]) * -z.u[1] + (p[1] - z.at[1]) * z.u[0]];
+      const a = on(was),
+        b = on(P[i]);
+      const side = Math.sign(a[0]) || 1;
+      if (Math.abs(b[1]) > z.half || b[0] * side >= 0.5 || Math.abs(a[0]) > 3) return;
+      const back = 0.5 * side - b[0];
+      P[i][0] += z.u[0] * back;
+      P[i][1] += z.u[1] * back;
+    }
 
     // ---- what each one has in mind
-    const mind = [0, 1].map((i) => ({ thinkAt: lv4[i] ? lv4[i].react * (0.5 + dieC[i]()) : 0, planAt: 0, side: 0, round: dieM[i]() < 0.5 ? 1 : -1, flipAt: 0.2 + dieM[i]() * 1.2, aside: lv4[i] ? lv4[i].strafe : 0, range: prep[i].want ? prep[i].want.at : null, evade: null, since: [], leapFrom: null, zone: null, off: 0, spread: 0 }));
+    const mind = [0, 1].map((i) => ({ thinkAt: lv4[i] ? lv4[i].react * (0.5 + dieC[i]()) : 0, planAt: 0, side: 0, round: dieM[i]() < 0.5 ? 1 : -1, flipAt: 0.2 + dieM[i]() * 1.2, aside: lv4[i] ? lv4[i].strafe : 0, range: fs[i].want ? fs[i].want.at : null, evade: null, since: [], leapFrom: null, zone: null, off: 0, spread: 0 }));
     for (const m of mind) m.side = m.round;
     const zones = [];
     const left = (i) => fs[i].h + fs[i].s;
@@ -185,7 +215,7 @@ const BRAIN = (() => {
     /** Does it strike all around its user? */
     const around = (i, it) => shape(i, it).anchor === "self" && shape(i, it).shape === "circle" && !!shape(i, it).radius && it.carry == null && !(it.more && it.more.wave);
     /** The same of fighter i: some have no bubble, and are harder to hit. */
-    const body = (i) => BODY * (WALK.BARE[sides[i].hero] ?? 1);
+    const body = (i) => (sides[i].hero.startsWith("titan") ? 2 : BODY * (WALK.BARE[sides[i].hero] ?? 1));
     /** Metres around the place where it still counts. */
     function width(i, it) {
       const s = shape(i, it),
@@ -228,6 +258,8 @@ const BRAIN = (() => {
         r = width(i, x.item);
         homing = !!(fly(i, x.item.key) || {}).homing;
         if (around(i, x.item)) return { hit: d <= r, at: posAt(i, t) };
+        // (a wave on the ground goes under who is in the air)
+        if (x.item.more && x.item.more.wave && high(j, t) > 1.2) return { hit: false, at: there };
       } else {
         const f = fly(i, x.mode || "p", x.form ? x.form.k : 0) || { v: FAST };
         F = f.v ? Math.min(d / f.v, 1.5) : 0;
@@ -244,7 +276,8 @@ const BRAIN = (() => {
         seen = tr - L.lag;
       const a = posAt(j, seen),
         v = paceAt(j, Math.max(seen, 0));
-      const lead = L.lead * (1 - blind) * (0.85 + 0.3 * n2);
+      // (nobody runs straight on for as long as what falls from the sky takes)
+      const lead = L.lead * (1 - blind) * (0.85 + 0.3 * n2) * (F > 2 ? 0.25 : 1);
       const p = [a[0] + v[0] * (t - seen) * lead, a[1] + v[1] * (t - seen) * lead];
       const me = posAt(i, Math.max(tr, 0));
       const u = unit([p[0] - me[0], p[1] - me[1]]);
@@ -255,7 +288,17 @@ const BRAIN = (() => {
       // what falls on the ground has to be right in depth, too
       const s = x.item ? shape(i, x.item) : null;
       if (s && s.shape === "circle" && x.item.carry == null) off = Math.hypot(off, e[0] * u[0] + e[1] * u[1] + n3 * sway * 0.6);
+      // up or down, too, of who does not keep its feet on the ground
+      if (tall[j]) {
+        const z = high(j, seen);
+        const up = (z - high(j, seen - STEP)) / STEP;
+        const dz = z + up * (t - seen) * lead - high(j, t);
+        off = Math.sqrt(off * off + dz * dz);
+      }
       if (homing) off *= 0.35;
+      // what bends a little towards who it passes near
+      const bend = prep[i].bends;
+      if (bend && x.form && x.form.k === bend.form && off <= bend.near) off *= 0.65;
       return { hit: off <= r, at: [there[0] + e[0], there[1] + e[1]] };
     }
 
@@ -275,8 +318,8 @@ const BRAIN = (() => {
       if (notice >= land) return;
       // a good one waits until the rival has chosen the place; the others run as soon as they see it
       const locked = land - F;
-      const from = prep[i].want && L.wait >= 5 ? Math.max(notice, locked - 0.05) : notice;
-      mind[i].evade = { from, to: Math.max(land, notice + 0.25) + 0.1, side: 0, wide: width(j, it) > 4, me: around(j, it) };
+      const from = fs[i].want && L.wait >= 5 ? Math.max(notice, locked - 0.05) : notice;
+      mind[i].evade = { from, to: Math.max(land, notice + 0.25) + 0.1, side: 0, wide: width(j, it) > 4, me: around(j, it), big: it.hard || it.acts.reduce((v, a) => v + (a.do === "damage" ? a.amount * a.hits : 0), 0) > left(i) * 0.1 };
     }
     // ---- what comes back to the hand
     /** Where something side i threw at second `t0` towards `at` gets after `far` metres. */
@@ -313,6 +356,15 @@ const BRAIN = (() => {
     function zone(t, i, it, at, to) {
       const s = shape(i, it);
       const mine = s.anchor === "self" && it.more && it.more.channel;
+      if (it.more && it.more.pass) {
+        // it burns on from where its user is, the way it flies
+        const run = fs[i].run,
+          u = (run && run.u) || towards(i);
+        const l = Math.max(s.length, s.width);
+        const z = { i, from: t, at: [P[i][0] + (u[0] * l) / 2, P[i][1] + (u[1] * l) / 2], r: l / 2, to, low: true, box: { u: rot(u, 1), l: l / 2, w: Math.min(s.length, s.width) / 2 } };
+        zones.push(z);
+        return z;
+      }
       const z = { i, from: t, at: mine ? null : s.anchor === "self" ? posAt(i, t) : at || posAt(1 - i, t), r: s.radius || 4, to, box: null };
       if (s.shape === "rect") z.box = { u: towards(i), l: Math.max(s.length, s.width) / 2, w: Math.min(s.length, s.width) / 2 };
       zones.push(z);
@@ -336,6 +388,7 @@ const BRAIN = (() => {
       return Math.abs(x[0] * -z.u[1] + x[1] * z.u[0]) <= z.half ? [x[0] + z.at[0], x[1] + z.at[1]] : null;
     }
     function inside(z, i, p = P[i]) {
+      if (z.low && Z[i] > 2) return false;
       const c = z.at || P[z.i];
       const x = p[0] - c[0],
         y = p[1] - c[1],
@@ -350,16 +403,16 @@ const BRAIN = (() => {
       const L = lv4[i],
         m = mind[i],
         j = 1 - i,
-        want = prep[i].want;
+        want = fs[i].want;
       const share = fs[i].share(),
         theirs = fs[j].share();
       // (who fights close stays well inside its reach)
       let range = want.k === "in" ? Math.max(want.at * 0.72, 1.1) : want.at;
       // some go after whoever does not fight close, unless they are losing
-      const bold = want.press && !(prep[j].want && prep[j].want.k === "in") && !(L.wait >= 2 && share < 0.35 && theirs > share + 0.1);
+      const bold = want.press && !(fs[j].want && fs[j].want.k === "in") && !(L.wait >= 2 && share < 0.35 && theirs > share + 0.1);
       if (bold) range = Math.min(range, want.press);
       if (want.k === "keep") {
-        const foe = prep[j].want;
+        const foe = fs[j].want;
         // out of the hands of who fights close
         if (L.wait >= 2 && foe && foe.k === "in" && range > 8) range = Math.max(range, Math.min(foe.at + 9, 22));
         if (L.wait >= 2 && share < 0.35 && theirs > share + 0.1 && range > 8) range = Math.min(range + 5, 25);
@@ -370,14 +423,22 @@ const BRAIN = (() => {
             if (it.aims && it.reach != null && it.reach < range && fs[i].ready[n] <= t + 1 && (it.when || []).length === 0) range = Math.max(it.reach * 0.85, 2);
           });
       }
+      // the rival is shut in a trap of time, or a colossus for a while: far from there
+      if (want.k === "keep" && L.wait >= 2 && ((until(j, t, ["freeze"]) > 0.6 && until(j, t, ["invincible"]) > 0.6) || (fs[j].mode && fs[j].mode.giant))) range = Math.max(range, 21);
+      // room for a run over the rival
+      if (prep[i].runs && L.wait >= 2 && prep[i].items.some((it, n) => it.more && it.more.pass && fs[i].ready[n] <= t + 1)) range = Math.max(range, 18);
+      // who lives on its healing keeps out of the fight while it recharges
+      const shy = L.wait >= 5 && healing(i, t);
+      if (shy && want.k === "keep") range = Math.min(range + 6, 26);
       // nobody is falling: both dare to get closer
-      if (range > 8 && t > 15) range = Math.max(range * clamp(1 - (t - 15) / 70, 0.4, 1), 7);
+      if (range > 8 && t > 15 && !shy) range = Math.max(range * clamp(1 - (t - 15) / 70, 0.4, 1), 7);
       m.range = Math.max(range + m.off, 1);
+      m.shy = shy;
       if (t >= m.flipAt) {
         m.side = -m.side;
         // it goes round the rival one way, with short steps back to be hard to read; now and then it turns for good
         if (dieM[i]() < 0.12) m.round = -m.round;
-        m.flipAt = t + between(dieM[i], L.flip) * (m.side === m.round ? 1.9 : 0.6);
+        m.flipAt = t + between(dieM[i], L.flip) * (m.side === m.round ? 1.9 : 0.6) * (shy ? 0.6 : 1);
         // the weak ones stop now and then, and never find quite the right distance
         m.aside = L.strafe * (L.wait >= 5 ? 0.8 + 0.2 * dieM[i]() : dieM[i]() < L.strafe ? 1 : 0.15);
         m.off = want.k === "keep" ? (dieM[i]() - 0.5) * (5 - L.strafe * 4) : 0;
@@ -387,7 +448,12 @@ const BRAIN = (() => {
     /** Where fighter i heads now, as a speed (m/s). */
     function head(t, i) {
       const pace = w.speedAt(i, t);
-      if (!lv4[i] || roots[i] || !pace) return [0, 0];
+      if (roots[i] || !pace) return [0, 0];
+      // something big that walks after its rival
+      if (!lv4[i]) {
+        const k = clamp((flat() - fs[i].want.at) / 1.5, 0, 1) * pace;
+        return towards(i).map((x) => x * k);
+      }
       const m = mind[i],
         L = lv4[i],
         j = 1 - i;
@@ -421,15 +487,23 @@ const BRAIN = (() => {
         v = rot(u, m.side);
       } else {
         const off = d - m.range;
-        const radial = clamp(off / (prep[i].want.k === "in" ? 0.8 : 2), -1, 1);
-        const close = prep[i].want.k === "in";
+        const radial = clamp(off / (fs[i].want.k === "in" ? 0.8 : 2), -1, 1);
+        const close = fs[i].want.k === "in";
+        // a solid wall in the way: round its nearer end
+        const shut = fs.map((f) => f.wall).find((z) => z && z.solid && t < z.from + z.dur && behind(i, z.spot));
         // who closes in goes in zigzag while it is being shot at, and circles once there
         const aside = m.aside * (Math.abs(radial) > 0.6 ? (close && d > 6 ? 0.55 : close ? 0.2 : 0.7) : close ? 0.6 : 1);
         const r = close && radial < 0 ? radial * 0.4 : radial;
         v = [u[0] * r + rot(u, m.side)[0] * aside, u[1] * r + rot(u, m.side)[1] * aside];
         const mine = L.wait >= 2 && !close ? w.wallOf(i, t) : null;
         const theirs = L.wait >= 2 ? w.wallOf(j, t) : null;
-        if (mine && d > 5) {
+        if (shut && (close || off > 0)) {
+          const z = shut.spot;
+          const along = (P[i][0] - z.at[0]) * -z.u[1] + (P[i][1] - z.at[1]) * z.u[0];
+          const s = Math.sign(along) || m.side;
+          const end = [z.at[0] - z.u[1] * s * (z.half + 1.5), z.at[1] + z.u[0] * s * (z.half + 1.5)];
+          v = unit([end[0] - P[i][0], end[1] - P[i][1]]);
+        } else if (mine && d > 5) {
           // behind its own barrier, keeping it between the two
           const b = unit([mine.at[0] - P[j][0], mine.at[1] - P[j][1]]);
           const to = [mine.at[0] + b[0] * 2 - P[i][0], mine.at[1] + b[1] * 2 - P[i][1]];
@@ -444,7 +518,7 @@ const BRAIN = (() => {
           v = [u[0] * Math.max(r, 0.3) + rot(u, m.side)[0], u[1] * Math.max(r, 0.3) + rot(u, m.side)[1]];
         }
         // it stays in the field that heals it, unless somebody is on top of it
-        const own = L.wait >= 2 && !(prep[j].want && prep[j].want.k === "in" && d < 9) ? fs[i].hots.find((h) => h.spot && h.end > t) : null;
+        const own = L.wait >= 2 && !(fs[j].want && fs[j].want.k === "in" && d < 9) ? fs[i].hots.find((h) => h.spot && h.end > t) : null;
         if (own) {
           const c = [own.spot.at[0] - P[i][0], own.spot.at[1] - P[i][1]];
           const out = clamp((len(c) - own.spot.r + 4) / 3, 0, 1);
@@ -508,8 +582,8 @@ const BRAIN = (() => {
         const far = len(P[i]);
         if (far > WALL) P[i] = [(P[i][0] * WALL) / far, (P[i][1] * WALL) / far];
       }
-      const d = gap();
-      if (d < 1) {
+      const d = flat();
+      if (d < 1 && Math.abs(Z[0] - Z[1]) < 1.5) {
         const u = towards(0);
         const free = [0, 1].map((i) => (roots[i] ? 0 : 1));
         const sum = free[0] + free[1] || 1;
@@ -518,6 +592,7 @@ const BRAIN = (() => {
       for (const i of [0, 1]) {
         past[i][k * 2] = P[i][0];
         past[i][k * 2 + 1] = P[i][1];
+        if (tall[i]) tall[i][k] = Z[i] = rise(t, i);
         const m = mind[i];
         if (lv4[i] && !roots[i] && t >= m.planAt) {
           plan(t, i);
@@ -529,10 +604,71 @@ const BRAIN = (() => {
           V[i] = [th.u[0] * th.v, th.u[1] * th.v];
           continue;
         }
+        // fast flight: straight on, with a slow turn towards the rival until it is past it
+        const run = fs[i].run;
+        if (run && run.to > t + 1e-9 && !w.still(i, t)) {
+          const u = towards(i);
+          const c = run.u[0] * u[0] + run.u[1] * u[1],
+            s = run.u[0] * u[1] - run.u[1] * u[0];
+          if (c > 0.3 && flat() > 6) {
+            const a = clamp(Math.atan2(s, c), -0.045, 0.045);
+            run.u = unit([run.u[0] * Math.cos(a) - run.u[1] * Math.sin(a), run.u[0] * Math.sin(a) + run.u[1] * Math.cos(a)]);
+          }
+          const pace = w.speedAt(i, t);
+          V[i] = [run.u[0] * pace, run.u[1] * pace];
+          // (at the wall it turns)
+          if (len([P[i][0] + V[i][0] * 0.2, P[i][1] + V[i][1] * 0.2]) > WALL && P[i][0] * run.u[0] + P[i][1] * run.u[1] > 0) run.to = t;
+          continue;
+        }
         const h = head(t, i);
         const f = w.still(i, t) || fs[i].holdT > t ? 1 : 1 - Math.exp(-STEP / TURN);
         V[i] = [V[i][0] + (h[0] - V[i][0]) * f, V[i][1] + (h[1] - V[i][1]) * f];
       }
+    }
+
+    /** Metres above the ground of fighter i now: a jump, a flight on its energy bar, a fast flight. */
+    function rise(t, i) {
+      const p = prep[i],
+        a = air[i],
+        run = fs[i].run;
+      if (p.runs) return clamp(Z[i] + (run && run.to > t ? 0.7 : -0.5), 0, p.runs.s ? 5 : 0);
+      const A = p.air;
+      const L = lv4[i];
+      if (!A || !L) return 0;
+      if (A.jet && a.to <= t) a.fuel = Math.min(a.fuel + (t - a.at) * (A.jet.lasts / A.jet.refill), A.jet.lasts);
+      a.at = Math.max(a.at, t);
+      const down = w.still(i, t) || fs[i].holdT > t;
+      if (down && a.to > t + 0.2) a.to = t + 0.2;
+      const th = fs[i].thrown;
+      if (th && th.to > t && a.to <= t && fs[i].kickAt > t) Object.assign(a, { from: t, to: th.to + 0.35, up: 3.5, jet: false, turned: true });
+      else if (a.to <= t && t >= a.next && !down) {
+        const fly = A.jet && a.fuel > 0.8;
+        const burn = fly ? Math.min(a.fuel, 1.1 + dieM[i]() * 0.6) : 0;
+        a.fuel -= burn;
+        Object.assign(a, { from: t, to: t + A.s + burn, up: A.up + (fly ? 1.8 : 0), jet: fly, turned: !A.flip });
+        // (the weak ones spend more time on the ground)
+        a.next = a.to + A.rest * (1 + (1 - L.strafe) * 4) * (0.7 + dieM[i]() * 0.6);
+      }
+      if (t >= a.to) return 0;
+      const x = (t - a.from) / (a.to - a.from);
+      // a turn in the air, to the side it was not going
+      if (!a.turned && x > 0.35 && A.flip && !(th && th.to > t)) {
+        a.turned = true;
+        const e = mind[i].evade;
+        if (dieM[i]() < 0.35 + L.strafe * 0.6) {
+          const u = towards(i);
+          const way = V[i][0] * -u[1] + V[i][1] * u[0];
+          const s = e && e.side ? e.side : -(Math.sign(way) || mind[i].side);
+          const off = flat() - mind[i].range;
+          const go = unit([-u[1] * s + u[0] * clamp(off / 4, -1, 1), u[0] * s + u[1] * clamp(off / 4, -1, 1)]);
+          const to = [P[i][0] + go[0] * A.flip.m, P[i][1] + go[1] * A.flip.m];
+          if (len(to) < WALL - 0.5) {
+            fs[i].thrown = { to: t + A.flip.s, v: A.flip.m / A.flip.s, u: go, flip: true };
+            mind[i].side = s;
+          }
+        }
+      }
+      return a.up * (a.jet ? Math.min(x * 5, (1 - x) * 4, 1) : 4 * x * (1 - x));
     }
 
     /** Side i leaps at the rival and ends d metres from it. */
@@ -574,6 +710,9 @@ const BRAIN = (() => {
       const in_ = c[1] + (apart(x) ? flight(j, x, gap()) : 0) - t;
       return in_ > 0 && in_ < proof.dur - 0.03 && t > c[1] - x.cast + L.react;
     }
+    const m_ = (i) => mind[i];
+    /** Is fighter i waiting for the ability it heals itself with? */
+    const healing = (i, t) => prep[i].items.some((it, n) => it.more && it.more.field && fs[i].ready[n] > t + 1 && !fs[i].hots.some((h) => h.spot && h.end > t));
     const KEEP = 2.5; // m beyond the rival's reach from which a burst of speed gets away from it (any further wastes it)
     /** What using ability n of side i would be worth now: [value, why]. */
     function worth(t, i, n) {
@@ -593,12 +732,37 @@ const BRAIN = (() => {
       if (boosts(it)) {
         if (zones.some((z) => z.i === j && z.to > t + 0.5 && t > z.from + L.react && inside(z, i))) return [1.8, "flee"];
         const m = mind[i],
-          foe = prep[j].want;
-        const mine = prep[i].want;
+          foe = fs[j].want;
+        const mine = fs[i].want;
         if (mine && mine.k === "keep" && foe && foe.k === "in" && !w.still(j, t) && !w.has(j, "invisible", t) && gap() < Math.min(m.range - 3, foe.at + KEEP)) return [fair ? 1.7 : 0.5, "apart"];
         const c = fs[j].casting;
+        // (with no healing at hand, out of the way of everything)
+        if (m.shy && ((m.evade && t >= m.evade.from - 0.05 && t < m.evade.to) || threat(t, i) > left(i) * 0.12)) return [1.5, "flee"];
         if (smart && m.evade && t >= m.evade.from - 0.05 && t < m.evade.to && c && (prep[j].items[c[0]].hard || prep[j].items[c[0]].carry != null || m.evade.wide)) return [1.5, "flee"];
         return [-1, "flee"];
+      }
+      const foe = fs[j].want;
+      const chased = !!fs[i].want && fs[i].want.k === "keep" && !!foe && foe.k === "in" && !w.still(j, t);
+      // a hook: away from who fights close, or a pull
+      if (it.more && it.more.hook) {
+        const out = chased && !w.has(j, "invisible", t) && gap() < Math.min(m_(i).range - 3, foe.at + 5);
+        if (out) return [fair ? 1.8 : 0.6, "apart", true];
+        if (!it.more.hook.pulls) {
+          const e = m_(i).evade;
+          return [smart && e && e.wide && t >= e.from - 0.1 && t < e.to ? 1.4 : -1, "flee", true];
+        }
+        // (kept for who is coming)
+        if (fair && foe && foe.k === "in") return [-1, "press"];
+      }
+      // a trap under its own feet when the rival comes
+      if (it.more && it.more.trap) return [w.traps().some((z) => z.i === i && z.kind === "trap") || until(j, t, ["freeze"]) > 0 ? -2 : chased && gap() < 15 ? (fair ? 1.6 : 0.5) : !fair ? 0.1 : share < 0.5 && gap() < 12 ? 0.7 : -0.6, "apart"];
+      // a mine: one at a time, and better with the rival slow or held
+      if (it.more && it.more.mine && fair && w.traps().some((z) => z.i === i && off(j, z.at) < 14)) return [-0.5, "press"];
+      // a wall nobody goes through: behind who is in the zone of fear, or to breathe out of reach of who shoots
+      if (it.more && it.more.block) {
+        if (w.held(j)) return [fair ? 2 : 0.6, "shut"];
+        const jump = prep[i].items.findIndex((x) => x.carry != null);
+        return [fair && !(foe && foe.k === "in") && gap() > 9 && share < 0.6 && threat(t, i) * 4 > left(i) && (jump < 0 || fs[i].ready[jump] > t + 2) ? 1 : -1, "block"];
       }
       // a protection against what the rival is doing: its condition already says when
       if (it.feet && it.feet.me) return [fair ? 1.6 : 0.5, "block"];
@@ -654,10 +818,19 @@ const BRAIN = (() => {
         }
         if (smart && dmg && it.aims && hits < 0.7 && !held && prep[i].items.some((x, q) => x !== it && x.hard && x.aims && fs[i].ready[q] <= t + 2)) v -= 0.45;
       } else v += good;
+      // a strike that hurts its user, too
+      if (it.more && it.more.own && smart) {
+        if (gap() < 9 && share < 0.4 && why !== "kill") v -= 0.8;
+        // (seconds without moving or firing: only at who cannot walk out of it, nor make the most of them)
+        const stuck = Math.min(until(j, t, HOLD), it.cast),
+          slow = Math.min(Math.max(until(j, t, ["slow"]) - stuck, 0), it.cast - stuck);
+        if (slow * 2.5 + (it.cast - stuck - slow) * 6 > 14) v -= 3;
+        else if (stuck < 1.2 && (t < 3 || threat(t, i) * it.cast > left(i) * 0.3)) v -= 3;
+      }
       // closing in
       if (it.carry != null) {
-        const close = prep[i].want.k === "in" || prep[i].want.at <= 10;
-        if (close && gap() > Math.max(prep[i].want.at + 2, 4)) {
+        const close = fs[i].want.k === "in" || fs[i].want.at <= 10;
+        if (close && gap() > Math.max(fs[i].want.at + 2, 4)) {
           v += 0.6;
           if (why === "press") why = "engage";
         }
@@ -687,7 +860,7 @@ const BRAIN = (() => {
       }
       // a barrier on the ground: early and from afar, when there are shots to hold
       if (it.acts.some((a) => a.do === "barrier")) {
-        const hand = !!prep[j].want && prep[j].want.k === "in";
+        const hand = !!fs[j].want && fs[j].want.k === "in";
         const under = Math.min((threat(t, i) / Math.max(left(i), 1)) * 2.5, 0.8);
         v += !fair ? 0.3 : fs[i].wall ? -2 : gap() < 5 || (hand && gap() < 9) ? -0.5 : (hand ? 0.2 : 0.55) + under;
         why = "block";
@@ -705,7 +878,7 @@ const BRAIN = (() => {
         else if (!dmg) (v += last ? 1.5 : share < 0.35 ? 0.8 : fair ? -0.5 : 0.2), (why = "block");
       }
       if (it.acts.some((a) => a.me && a.st === "invisible")) {
-        v += share < 0.45 ? 0.9 : gap() > prep[i].want.at + 8 ? 0.4 : fair ? -0.4 : 0.2;
+        v += share < 0.45 ? 0.9 : gap() > fs[i].want.at + 8 ? 0.4 : fair ? -0.4 : 0.2;
         why = share < 0.45 ? "flee" : "engage";
       }
       return [v, why];
@@ -721,11 +894,11 @@ const BRAIN = (() => {
       for (let n = 0; n < prep[i].items.length; n++) {
         if (!w.castable(t, i, n)) continue;
         if (m.since[n] == null) m.since[n] = t;
-        let [v, why] = worth(t, i, n);
+        let [v, why, flee] = worth(t, i, n);
         v += bell(dieC[i]) * L.noise * 0.5;
         // it does not keep an ability for ever
         const need = L.wait ? 0.5 * (1 - (t - m.since[n]) / L.wait) : 0.1;
-        if (v > Math.max(need, 0.05) && (!best || v > best.v)) best = { idx: n, v, why };
+        if (v > Math.max(need, 0.05) && (!best || v > best.v)) best = { idx: n, v, why, flee: !!flee };
       }
       if (best) m.since[best.idx] = null;
       return best;
@@ -758,11 +931,86 @@ const BRAIN = (() => {
       return heal / Math.max(left(i), 1) > hits / Math.max(left(j), 1);
     }
     /** Is it time to push away a rival that got too close? */
-    const pushes = (t, i) => lv4[i].wait >= 5 && !!prep[i].want && gap() < 3 && !STEADY.includes(sides[1 - i].hero) && !w.still(1 - i, t) && !w.has(1 - i, "controlImmune", t) && prep[i].want.k === "keep";
+    const pushes = (t, i) => lv4[i].wait >= 5 && !!fs[i].want && gap() < 3 && !STEADY.includes(sides[1 - i].hero) && !w.still(1 - i, t) && !w.has(1 - i, "controlImmune", t) && fs[i].want.k === "keep";
     /** Is it pointless to shoot now? */
     const idle = (t, i) => !!lv4[i] && lv4[i].wait >= 2 && until(1 - i, t, ["invincible"]) > 0;
 
-    return { STEP, gap, startsAt: (i) => mind[i].thinkAt, advance, tick, leap, strike, seen, ahead, off, crosses, returns, zone, inside, wall, behind, choose, idle, braces, near, away, bursts, mends, pushes, hurt, posAt, level: lv4, past, next: () => (begun + 1) * STEP, due: (t) => (!!lv4[0] && t >= mind[0].thinkAt) || (!!lv4[1] && t >= mind[1].thinkAt) };
+    // ---- what each one does with its body between attacks (sim.js asks)
+
+    /** Where fighter i can get itself to, up to m metres away from the rival: the way with most room. */
+    function escape(i, m) {
+      const u = towards(i).map((x) => -x);
+      let best = { u, m: 0, v: -1 };
+      for (const a of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
+        const d = [u[0] * Math.cos(a) - u[1] * Math.sin(a), u[0] * Math.sin(a) + u[1] * Math.cos(a)];
+        const l = Math.min(m, reach(i, d));
+        const to = [P[i][0] + d[0] * l - P[1 - i][0], P[i][1] + d[1] * l - P[1 - i][1]];
+        const v = len(to);
+        if (v > best.v) best = { u: d, m: l, v };
+      }
+      return best;
+    }
+    /** Metres from fighter i to the pillars, going the way d. */
+    function reach(i, d) {
+      const b = P[i][0] * d[0] + P[i][1] * d[1],
+        c = P[i][0] * P[i][0] + P[i][1] * P[i][1] - (WALL - 0.5) * (WALL - 0.5);
+      return Math.max(-b + Math.sqrt(Math.max(b * b - c, 0)), 0);
+    }
+    /** How far something thrown by side i towards `at` goes before the pillars stop it. */
+    const run = (i, at, far) => Math.min(reach(i, unit([at[0] - P[i][0], at[1] - P[i][1]])), far);
+    /** Does fighter i have somewhere to go now, so that it would rather move than fire all it has? */
+    function hurries(t, i) {
+      const m = mind[i],
+        L = lv4[i];
+      if (L.wait < 2) return false;
+      if (m.evade && m.evade.big && t >= m.evade.from && t < m.evade.to) return true;
+      if (zones.some((z) => z.i !== i && z.to > t && t > z.from + L.react && inside(z, i))) return true;
+      return Math.abs(flat() - m.range) > 7;
+    }
+    /** Is this the moment to fire with fewer rounds than the weapon takes? */
+    const hastens = (t, i) => lv4[i].wait >= 2 && (!prep[i].load.kick || (until(1 - i, t, HOLD) > 0 && until(1 - i, t, HOLD) < 0.6));
+    /** Seconds of fast flight fighter i starts now (0 = none): over the rival and beyond. */
+    function flight2(t, i) {
+      const L = lv4[i];
+      const d = flat();
+      if (d < 9 || dieC[i]() > 0.02 + L.strafe * 0.25) return 0;
+      return Math.min((Math.min(d + 8, reach(i, towards(i)) - 1)) / Math.max(w.speedAt(i, t) * prep[i].runs.speed, 1), 2.4);
+    }
+    /** Would a bomb let go at the end of a run that starts now fall with the rival in its way? */
+    function lined(t, i, it) {
+      const d = flat(),
+        pace = w.speedAt(i, t) * (fs[i].run ? 1 : prep[i].runs.speed);
+      const from = pace * it.cast;
+      const s = shape(i, it);
+      return (!fs[i].run || facing(i)) && pace > 0 && d > from + 0.5 && d < from + Math.max(s.length || 20, s.width || 0) - 3 && reach(i, towards(i)) > from;
+    }
+    /** Is the rival in front of fighter i, that flies straight on? */
+    function facing(i) {
+      const u = fs[i].run && fs[i].run.u,
+        v = towards(i);
+      return !u || u[0] * v[0] + u[1] * v[1] > 0.6;
+    }
+    /** Is the rival in the half of the ground a turret at z looks at? */
+    const faces = (i, z) => (P[1 - i][0] - z.at[0]) * z.u[0] + (P[1 - i][1] - z.at[1]) * z.u[1] > -0.3;
+    /** Does fighter i jump with a rocket at its own feet, for `cost` of its health? */
+    function kicks(t, i, cost) {
+      const L = lv4[i],
+        m = mind[i],
+        foe = fs[1 - i].want;
+      if (L.wait < 2 || cost > left(i) * 0.25 || w.has(1 - i, "invisible", t)) return false;
+      if (foe && foe.k === "in" && fs[i].want && fs[i].want.k === "keep" && !w.still(1 - i, t) && gap() < 6) return true;
+      return L.wait >= 5 && !!m.evade && m.evade.wide && t >= m.evade.from && t < m.evade.to;
+    }
+    /** Something was left on the ground: the rival keeps off it for as long as it remembers where it is. */
+    function waits(t, z) {
+      const L = lv4[1 - z.i];
+      if (!L || z.kind === "core") return;
+      const keep = L.wait >= 6 ? 12 : L.wait >= 5 ? 7 : L.wait >= 2 ? 3 : 0;
+      z.zone = { i: z.i, from: t, at: z.at, r: z.near + 0.4, to: Math.min(z.arm + (z.kind === "trap" ? keep * 2 : keep), z.until), box: null };
+      zones.push(z.zone);
+    }
+
+    return { STEP, gap, escape, run, hurries, hastens, flight: flight2, lined, facing, faces, kicks, waits, towards, high, tall, startsAt: (i) => mind[i].thinkAt, advance, tick, leap, strike, seen, ahead, off, crosses, returns, zone, inside, wall, behind, choose, idle, braces, near, away, bursts, mends, pushes, hurt, posAt, level: lv4, past, next: () => (begun + 1) * STEP, due: (t) => (!!lv4[0] && t >= mind[0].thinkAt) || (!!lv4[1] && t >= mind[1].thinkAt) };
   }
   return { make, LEVELS, STEP };
 })();

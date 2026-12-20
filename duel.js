@@ -14,7 +14,7 @@ function loadDuel() {
     second = pick("kali", D.heroes[1].key);
   if (!Array.isArray(DS.sides) || DS.sides.length !== 2) DS.sides = [newSide(first), newSide(second)];
   // (until version 4 this one did nothing here)
-  if (!(saved.v >= 4)) for (const s of DS.sides) if (s && s.hero === "zara-lex" && Array.isArray(s.plan)) s.plan = s.plan.filter((p) => !(p.key === "s1" && p.on === false));
+  for (const s of DS.sides) if (s && Array.isArray(s.plan)) s.plan = s.plan.filter((p) => !asleep(s.hero, p, saved.v));
   if (saved.v !== 2) for (const s of DS.sides) if (s && Array.isArray(s.plan)) s.plan = s.plan.filter((p) => !(p.key === "s0" && s.hero === "caleo"));
   DS.sides = DS.sides.map((s, i) => {
     if (!s || !HERO[s.hero]) return newSide(i ? second : first);
@@ -34,7 +34,7 @@ function loadDuel() {
   DS.credits = clamp(+DS.credits || 14000, 1000, 24000);
   DS.rules = Object.assign({}, RULES, DS.rules);
   for (const k of Object.keys(RULES)) DS.rules[k] = clamp(isFinite(+DS.rules[k]) ? +DS.rules[k] : RULES[k], 0, k === "react" ? 3 : 100);
-  DS.v = 4;
+  DS.v = DUEL_DEFAULTS.v;
   if (!Array.isArray(DS.filter) || DS.filter.length !== 4) DS.filter = DUEL_DEFAULTS.filter.slice();
 }
 const saveDuel = () => localStorage.setItem("sv_duel", JSON.stringify(DS));
