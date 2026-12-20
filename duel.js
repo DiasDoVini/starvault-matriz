@@ -218,6 +218,10 @@ function drawWho() {
   );
 }
 
+/** The parts of a fighter open and close; phones start with the cards only. */
+const FOLDS = {};
+const fold = (key, title, now, body) => `<details class="fold" data-fold="${key}" ${FOLDS[key] ?? (!PHONE.matches || key === "cards") ? "open" : ""}><summary><span>${title}</span>${now ? `<span class="m">${esc(now)}</span>` : ""}</summary>${body}</details>`;
+
 function fighterHtml(i) {
   const t = X();
   const side = DS.sides[i];
@@ -248,26 +252,26 @@ function fighterHtml(i) {
   }
   const ready = DS.sides.map((s) => prepare(specOf(s), LIVE(), []));
   html += slider("level", t.level, 1, D.maxLevel, side.level) + slider("sl", t.skill, 1, 5, side.sl) + slider("hp", t.hp0, 1, 100, side.hp, "%");
-  if (side.ai) html += `<h3>${t.aim}</h3><p class="hint">${t.aiAim}</p>`;
-  else html += `<h3>${t.aim}</h3>${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`;
-  html += `<div class="cardsh">${t.cards}</div><div class="cards"></div>`;
-  html += `<h3>${t.primary}</h3>${primaryHtml(side, ready[i], WALK.settle(ready[0], ready[1], DS.dist))}`;
-  html += `<h3>${t.move}</h3>${moveHtml(side, ready[i])}`;
+  html += fold("cards", t.cards, side.cards.length ? String(side.cards.length) : "", '<div class="cards"></div>');
+  if (side.ai) html += fold("aim", t.aim, "", `<p class="hint">${t.aiAim}</p>`);
+  else html += fold("aim", t.aim, `${side.acc.p}% · ${side.acc.a}%`, `${slider("acc.p", t.aimP, 0, 100, side.acc.p, "%")}${slider("acc.a", t.aimA, 0, 100, side.acc.a, "%")}<p class="hint">${t.aimHint}</p>`);
+  html += fold("primary", t.primary, "", primaryHtml(side, ready[i], WALK.settle(ready[0], ready[1], DS.dist)));
+  html += fold("move", t.move, "", moveHtml(side, ready[i]));
   // masteries
-  html += `<h3>${t.masteries}</h3>`;
+  let mast = "";
   (hero.masteries || []).forEach((pair, tier) => {
     const open = side.level >= 5 * (tier + 1);
-    html += `<div class="mtier${open ? "" : " shut"}"><div class="mlv"><b>${put(t.mastLevel, { n: 5 * (tier + 1) })}</b><span class="${open ? "m" : "warn"}">${open ? t.pickOne : put(t.opensAt, { n: 5 * (tier + 1) })}</span></div><div class="mpair">`;
+    mast += `<div class="mtier${open ? "" : " shut"}"><div class="mlv"><b>${put(t.mastLevel, { n: 5 * (tier + 1) })}</b><span class="${open ? "m" : "warn"}">${open ? t.pickOne : put(t.opensAt, { n: 5 * (tier + 1) })}</span></div><div class="mpair">`;
     pair.forEach((m, opt) => {
       const lines = hk ? masteryLines(side, tier, opt) : [];
-      html += `<button class="mopt${side.mast[tier] === opt ? " on" : ""}${lines.length ? "" : " flat"}" data-act="mast" data-t="${tier}" data-o="${opt}" aria-pressed="${side.mast[tier] === opt}"><b>${esc(nm(m.name))}</b><span>${esc(nm(m.text))}</span><i>${esc(lines.length ? lines.join(" · ") : t.nothing)}</i></button>`;
+      mast += `<button class="mopt${side.mast[tier] === opt ? " on" : ""}${lines.length ? "" : " flat"}" data-act="mast" data-t="${tier}" data-o="${opt}" aria-pressed="${side.mast[tier] === opt}"><b>${esc(nm(m.name))}</b><span>${esc(nm(m.text))}</span><i>${esc(lines.length ? lines.join(" · ") : t.nothing)}</i></button>`;
     });
-    html += "</div></div>";
+    mast += "</div></div>";
   });
+  html += fold("mast", t.masteries, `${side.mast.filter((m) => m != null).length}/${(hero.masteries || []).length}`, mast);
   // the strategy: abilities and active cards, with their conditions
-  html += `<div class="stitle"><h3>${t.plan}</h3><button class="small" data-act="resetPlan">${t.resetPlan}</button></div><p class="hint">${side.ai ? t.aiPlan : t.planHint}</p><div class="plan">`;
-  side.plan.forEach((p, idx) => (html += useHtml(i, p, idx, ready)));
-  return html + "</div>";
+  const plan = side.plan.map((p, idx) => useHtml(i, p, idx, ready)).join("");
+  return html + fold("plan", t.plan, side.plan.length ? String(side.plan.length) : "", `<div class="stitle"><p class="hint">${side.ai ? t.aiPlan : t.planHint}</p><button class="small" data-act="resetPlan">${t.resetPlan}</button></div><div class="plan">${plan}</div>`);
 }
 
 /** The window that adds a condition to an ability: to the group g, or a new one (-1). */
@@ -449,6 +453,7 @@ function drawFighter(i) {
   el.innerHTML = fighterHtml(i);
   if (el.querySelector(".cards")) cardBox(el.querySelector(".cards"), i);
   el.querySelectorAll('[data-act="hero"]').forEach((b) => (b.onclick = () => pickHero(i)));
+  el.querySelectorAll(".fold > summary").forEach((x) => (x.onclick = () => (FOLDS[x.parentElement.dataset.fold] = !x.parentElement.open)));
   el.querySelectorAll('input[type="range"]').forEach((r) => {
     r.oninput = () => {
       const [k, sub] = r.dataset.k.split(".");
@@ -647,9 +652,15 @@ function drawScore() {
   const f = FIGHTS;
   const names = sideNames();
   const pc = (k) => fmtNum((f.wins[k] / f.count) * 100, 0) + "%";
-  const bar = [[f.wins[0], SIDE_HEX[0]], [f.none, "#4a5376"], [f.wins[1], SIDE_HEX[1]]].map(([n, c]) => (n ? `<i style="flex:${n};--c:${c}"></i>` : "")).join("");
-  $("score").innerHTML = `<a href="#result" aria-label="${esc(`${names[0]} ${pc(0)}, ${names[1]} ${pc(1)}`)}">${tile(HERO[DS.sides[0].hero])}<b style="color:${SIDE_HEX[0]}">${pc(0)}</b><span class="sbar">${bar}</span><b style="color:${SIDE_HEX[1]}">${pc(1)}</b>${tile(HERO[DS.sides[1].hero])}</a><button class="small go" id="watch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5z"/></svg><span>${X().arWatch}</span></button>`;
+  const bar = [[f.wins[0], SIDE_HEX[0]], [f.none, "#4b3a80"], [f.wins[1], SIDE_HEX[1]]].map(([n, c]) => (n ? `<i style="flex:${n};--c:${c}"></i>` : "")).join("");
+  const who = (i) => `<button class="vs${i ? " b" : ""}" data-vs="${i}" style="--c:${SIDE_HEX[i]}" aria-label="${esc(`${X().fighter[i]}: ${names[i]}. ${X().pickHero}`)}">${tile(HERO[DS.sides[i].hero])}<span><i>${esc(names[i])}</i><small>${X().change}</small></span></button>`;
+  const odds = (i) => `<b style="--c:${SIDE_HEX[i]}">${pc(i)}</b>`;
+  $("score").innerHTML = `${who(0)}${odds(0)}<span class="sbar" role="img" aria-label="${esc(`${names[0]} ${pc(0)}, ${names[1]} ${pc(1)}`)}">${bar}</span>${odds(1)}${who(1)}<button class="btn go" id="watch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5z"/></svg><span>${X().arWatch}</span></button>`;
+  $("score").querySelectorAll("[data-vs]").forEach((b) => (b.onclick = () => pickHero(+b.dataset.vs)));
+  $("tabA").textContent = names[0];
+  $("tabB").textContent = names[1];
   $("watch").onclick = () => {
+    if (PHONE.matches) openSection("fight");
     $("arena").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     ARENA.play();
   };
@@ -689,7 +700,7 @@ function oddsHtml(names) {
   if (FIGHTS.count < 2) return "";
   const { pc, show, top, open, text, times, color } = oddsOf(names);
   let html = `<p class="banner" style="--c:${color}">${open ? "" : tile(HERO[DS.sides[top].hero])}<b>${esc(text)}</b></p><div class="odds" role="img" aria-label="${esc(names[0])} ${show(pc[0])}%, ${esc(names[1])} ${show(pc[1])}%">`;
-  [0, 2, 1].forEach((k) => (html += pc[k] > 0 ? `<span style="flex:${pc[k]};--c:${k === 2 ? "#4a5376" : SIDE_HEX[k]}">${pc[k] >= 8 ? show(pc[k]) + "%" : ""}</span>` : ""));
+  [0, 2, 1].forEach((k) => (html += pc[k] > 0 ? `<span style="flex:${pc[k]};--c:${k === 2 ? "#4b3a80" : SIDE_HEX[k]}">${pc[k] >= 8 ? show(pc[k]) + "%" : ""}</span>` : ""));
   return html + `</div><p class="hint">${[put(X().fights, { n: FIGHTS.count }), ...times].map(esc).join(" · ")}</p>`;
 }
 
@@ -739,7 +750,7 @@ function lanesHtml(r, side, names) {
     let row = rows.findIndex((e) => e <= b.from + 1e-6);
     if (row < 0) row = rows.push(0) - 1;
     rows[row] = b.to;
-    const col = b.st ? STATE_HEX[b.st] : "#a99cff";
+    const col = b.st ? STATE_HEX[b.st] : "#a06bff";
     const tipText = `${b.label} · ${fmtNum(b.from, 1)}–${fmtNum(b.to, 1)} s`;
     html += `<span class="band" style="left:${(b.from / end) * 100}%;width:max(3px,${((b.to - b.from) / end) * 100}%);top:${row * 19 + 1}px;--c:${col}" data-tip="text" data-text="${esc(tipText)}"><em>${esc(b.label)}</em></span>`;
   }
@@ -768,6 +779,8 @@ function gapAt(list, t) {
 }
 
 let CHART = null;
+/** The width the chart was drawn at. */
+let DRAWN = 0;
 
 function drawResult(again) {
   const t = X();
@@ -784,8 +797,8 @@ function drawResult(again) {
     const healed = r.sources[i].reduce((a, s) => a + s.heal, 0);
     html += `<div class="kside" style="--c:${SIDE_HEX[i]}"><div class="kname">${tile(HERO[DS.sides[i].hero])}<b>${esc(names[i])}</b></div>
       <div class="kpi"><span>${t.dealt}</span><b style="color:var(--c)">${fmtInt(r.dealt[i])}</b><small>${put(t.primHits, { n: r.hits[i] })}${r.missed[i] ? " · " + put(t.landed, { p: fmtNum((r.hits[i] / (r.hits[i] + r.missed[i])) * 100, 0) }) : ""}</small></div>
-      <div class="kpi"><span>${t.healed}</span><b style="color:#50dc8c">${fmtInt(healed)}</b></div>
-      <div class="kpi"><span>${t.left}</span><b style="color:${left > 0.5 ? "#50dc8c" : "#f05078"}">${fmtInt(left)}</b><small>${put(t.of, { n: fmtInt(r.maxPool[i]) })}</small></div></div>`;
+      <div class="kpi"><span>${t.healed}</span><b style="color:#4be04b">${fmtInt(healed)}</b></div>
+      <div class="kpi"><span>${t.left}</span><b style="color:${left > 0.5 ? "#4be04b" : "#ff4358"}">${fmtInt(left)}</b><small>${put(t.of, { n: fmtInt(r.maxPool[i]) })}</small></div></div>`;
   }
   html += `</div><div class="chart" id="chart"></div><p class="hint">${put(t.chartNote, { low: fmtNum(R.lowHp * 100, 0) })}</p><div class="lanes">${gapHtml(r)}${lanesHtml(r, 0, names)}${lanesHtml(r, 1, names)}</div>`;
   $("result").innerHTML = html;
@@ -793,7 +806,8 @@ function drawResult(again) {
   if ($("typical")) $("typical").onclick = () => showFight(FIGHTS.typical, true);
   if ($("flist")) wireList();
   const box = $("chart");
-  CHART = chartSvg(r, box.clientWidth);
+  DRAWN = box.clientWidth;
+  CHART = chartSvg(r, DRAWN);
   box.innerHTML = CHART.svg;
   box.onclick = (e) => {
     const px = e.clientX - box.getBoundingClientRect().left;
@@ -840,7 +854,7 @@ function listHtml(names) {
   for (const r of rows) {
     const won = r.winner;
     const what = won != null ? put(t.flWins, { name: names[won] }) : r.left[0] <= 0 && r.left[1] <= 0 ? t.flBoth : t.flDraw;
-    html += `<button class="frow${r.seed === SEED ? " on" : ""}" data-seed="${r.seed}" aria-pressed="${r.seed === SEED}" style="--c:${won != null ? SIDE_HEX[won] : "#f3c55f"}"><span class="fn">#${r.seed}</span><b>${esc(what)}</b><span class="ft">${fmtNum(r.time, 1)} s</span><span class="fl">${won != null ? put(t.flLeft, { p: r.left[won] > 0 && r.left[won] < 0.01 ? "<1" : left(r, won) }) : `${left(r, 0)}% × ${left(r, 1)}%`}</span></button>`;
+    html += `<button class="frow${r.seed === SEED ? " on" : ""}" data-seed="${r.seed}" aria-pressed="${r.seed === SEED}" style="--c:${won != null ? SIDE_HEX[won] : "#ffc53d"}"><span class="fn">#${r.seed}</span><b>${esc(what)}</b><span class="ft">${fmtNum(r.time, 1)} s</span><span class="fl">${won != null ? put(t.flLeft, { p: r.left[won] > 0 && r.left[won] < 0.01 ? "<1" : left(r, won) }) : `${left(r, 0)}% × ${left(r, 1)}%`}</span></button>`;
   }
   return html + (rows.length ? "" : `<p class="hint">${put(t.flEmpty, { n: f.count })}</p>`) + "</div></details>";
 }
@@ -1102,14 +1116,12 @@ function startDuel() {
     if (e.target === dlg && down === dlg) dlg.close();
   });
   // the chart is drawn at the width it has
-  let wide = 0;
-  window.addEventListener("resize", () => {
+  const fit = () => {
     const w = $("chart") ? $("chart").clientWidth : 0;
-    if (w && Math.abs(w - wide) > 4) {
-      wide = w;
-      if (REP) drawResult();
-    }
-  });
+    if (w && Math.abs(w - DRAWN) > 4 && REP) drawResult();
+  };
+  window.addEventListener("resize", fit);
+  document.addEventListener("svtab", fit);
   duelTexts();
   drawSettings();
   drawAuto();

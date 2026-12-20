@@ -5,7 +5,7 @@
 const TTXT = {
   pt: {
     teamsTitle: "StarVault — Times",
-    teamsBrand: "TIMES",
+    teamsBrand: "Times",
     teamsLead: "Monte dois times de cinco e veja o que cada um tem, o que falta e quem leva vantagem contra quem.",
     tmNames: ["Time azul", "Time vermelho"],
     tmMoment: "Momento da partida",
@@ -20,7 +20,8 @@ const TTXT = {
     tmLink: "Copiar link",
     tmCopied: "Link copiado.",
     tmPlan: "Levar para a Estratégia",
-    tmNeed: "Escolha ao menos um herói.",
+    tmNeed: "Toque num “+” para escolher um herói. Com os dois times montados, a página mostra o que falta em cada um e quem leva vantagem.",
+    tmExample: "Ver um exemplo",
     tmRows: {
       total: "Vida + escudo",
       dps: "Dano por segundo",
@@ -57,7 +58,7 @@ const TTXT = {
   },
   en: {
     teamsTitle: "StarVault — Teams",
-    teamsBrand: "TEAMS",
+    teamsBrand: "Teams",
     teamsLead: "Build two teams of five and see what each one has, what it lacks and who has the edge against whom.",
     tmNames: ["Blue team", "Red team"],
     tmMoment: "Moment of the match",
@@ -72,7 +73,8 @@ const TTXT = {
     tmLink: "Copy link",
     tmCopied: "Link copied.",
     tmPlan: "Take to the Strategy",
-    tmNeed: "Pick at least one hero.",
+    tmNeed: "Tap a “+” to pick a hero. With both teams set, the page shows what each one is missing and who has the edge.",
+    tmExample: "See an example",
     tmRows: {
       total: "Health + shield",
       dps: "Damage per second",
@@ -111,7 +113,7 @@ const TTXT = {
 Object.assign(WTEXT.pt, TTXT.pt);
 Object.assign(WTEXT.en, TTXT.en);
 
-const SIDES = ["#62d6f8", "#f05078"];
+const SIDES = ["#3b8cff", "#ff4358"];
 const FIVE = [0, 1, 2, 3, 4];
 /** Slow to take a tower: more than this many seconds. */
 const SLOW_TOWER = 20;
@@ -206,7 +208,7 @@ function drawTeams() {
   const t = X();
   const ms = BUILDS.moments;
   const [, sl, credits] = ms[TS.at];
-  let html = `<div class="tmtop"><span class="m">${t.tmMoment}</span><span class="seg">${ms.map((m, i) => `<button class="${i === TS.at ? "on" : ""}" data-act="at" data-n="${i}">${put(t.levelShort, { n: m[0] })}</button>`).join("")}</span><span class="m">${put(t.tmMomentSub, { s: sl, c: fmtInt(credits) })}</span><span class="sp"></span><button class="small" data-act="swap">⇄ ${t.tmSwap}</button><button class="small" data-act="clear">${t.tmClear}</button><button class="small" data-act="link">${t.tmLink}</button><button class="small go" data-act="plan">${t.tmPlan}</button></div>`;
+  let html = `<div class="tmtop"><span class="m tmwhen">${t.tmMoment}</span><span class="seg">${ms.map((m, i) => `<button class="${i === TS.at ? "on" : ""}" data-act="at" data-n="${i}"><i>${put(t.levelShort, { n: "" })}</i> ${m[0]}</button>`).join("")}</span><span class="m tmwhen">${put(t.tmMomentSub, { s: sl, c: fmtInt(credits) })}</span><span class="sp"></span><button class="small" data-act="swap">⇄ ${t.tmSwap}</button><button class="small" data-act="clear">${t.tmClear}</button><button class="small" data-act="link">${t.tmLink}</button><button class="small go" data-act="plan">${t.tmPlan}</button></div>`;
   html += TS.teams
     .map(
       (list, ti) =>
@@ -235,7 +237,7 @@ function warnsOf(s, time) {
 function drawSheet() {
   const t = X();
   const two = [0, 1].map(teamSheet);
-  if (!two[0].list.length && !two[1].list.length) return void ($("sheet").innerHTML = `<p class="m">${t.tmNeed}</p>`);
+  if (!two[0].list.length && !two[1].list.length) return void ($("sheet").innerHTML = `<div class="tmnone"><p>${t.tmNeed}</p><button class="btn go" data-act="example">${t.tmExample}</button></div>`);
   const time = two.map((s) => (s.list.length ? towerTime(s.list) : Infinity));
   const faces = (list) => (list.length ? `<span class="tmfaces">${list.map((k) => `<img src="${HERO[k].portrait}" alt="${esc(nm(HERO[k].name))}" title="${esc(nm(HERO[k].name))}">`).join("")}</span>` : `<span class="warn">${t.tmNobody}</span>`);
   // a number on each side, with bars that meet in the middle; the better one in bold
@@ -331,6 +333,10 @@ function teamsChanged() {
 }
 
 const ACTS = {
+  example: () => {
+    TS.teams = cleanTeams([["marte", "ten-c-jones", "zara-lex", "kali", "hbv"], ["apex-9", "dr-j-stern", "artheya", "nitro", "caleo"]]);
+    teamsChanged();
+  },
   at: (d) => {
     TS.at = +d.n;
     teamsChanged();

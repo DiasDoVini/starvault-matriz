@@ -6,7 +6,7 @@
 const K = window.SV_KITS;
 const EPS = 1e-6;
 const HERO = Object.fromEntries(D.heroes.map((h) => [h.key, h]));
-const SIDE_HEX = ["#62d6f8", "#f05078"];
+const SIDE_HEX = ["#3b8cff", "#ff4358"];
 const STATE_HEX = {
   stun: "#f3c55f",
   freeze: "#8cdcff",
@@ -26,7 +26,10 @@ const STATE_HEX = {
 
 const DTEXT = {
   pt: {
-    brand: "DUELO",
+    brand: "Duelo",
+    tabFight: "Luta",
+    tabSet: "Ajustes",
+    tabMore: "Detalhes",
     title: "StarVault — Duelo",
     lead: "Dois personagens lutando no relógio. Diga o quanto cada um acerta, como usa o ataque primário e quando usa cada habilidade; a página simula centenas de lutas e mostra quem costuma vencer.",
     navMatrix: "Matriz",
@@ -371,7 +374,10 @@ const DTEXT = {
     cRadius: "raio {v} m",
   },
   en: {
-    brand: "DUEL",
+    brand: "Duel",
+    tabFight: "Fight",
+    tabSet: "Settings",
+    tabMore: "Details",
     title: "StarVault — Duel",
     lead: "Two characters fighting on a clock. Say how often each one hits, how it uses its primary attack and when it uses each ability; the page simulates hundreds of fights and shows who usually wins.",
     navMatrix: "Matrix",

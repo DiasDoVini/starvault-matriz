@@ -11,10 +11,18 @@ applyEdits();
 
 const WTEXT = {
   pt: {
-    heroesBrand: "HERÓIS",
+    heroesBrand: "Heróis",
+    tabBuild: "Cartas",
+    tabNums: "Números",
+    tabSkills: "Habilidades",
+    tabMast: "Maestrias",
+    tabBuy: "O que comprar",
+    tabHeal: "Cura",
+    tabGrowth: "Crescimento",
+    tabComp: "Comparar",
     heroesTitle: "StarVault — Heróis",
     heroesLead: "Vida, escudo, velocidade, ataque e habilidades de cada personagem, por nível. Equipe cartas e maestrias para ver o que muda.",
-    cardsBrand: "CARTAS",
+    cardsBrand: "Cartas",
     cardsTitle: "StarVault — Cartas",
     cardsLead: "O que cada carta faz, quanto custa e quanto cada cópia soma.",
     footer: "Página de fã, não oficial. Os valores são aproximados e são sempre os originais: o que você muda na matriz não altera esta página.",
@@ -145,10 +153,18 @@ const WTEXT = {
     levels: "do nível 1 ao 33",
   },
   en: {
-    heroesBrand: "HEROES",
+    heroesBrand: "Heroes",
+    tabBuild: "Cards",
+    tabNums: "Numbers",
+    tabSkills: "Abilities",
+    tabMast: "Masteries",
+    tabBuy: "What to buy",
+    tabHeal: "Healing",
+    tabGrowth: "Growth",
+    tabComp: "Compare",
     heroesTitle: "StarVault — Heroes",
     heroesLead: "Health, shield, speed, attack and abilities of every character, by level. Equip cards and masteries to see what changes.",
-    cardsBrand: "CARDS",
+    cardsBrand: "Cards",
     cardsTitle: "StarVault — Cards",
     cardsLead: "What each card does, what it costs and how much each copy adds.",
     footer: "Unofficial fan page. Values are approximate and always the original ones: what you change in the matrix does not affect this page.",
@@ -361,7 +377,7 @@ const CARD_GLYPH = {
   "haste-rune": "wind",
   "crystal-magnet": "magnet",
 };
-const GEM = { orange: "#ff9a4a", purple: "#c779ff", green: "#50dc8c" };
+const GEM = { orange: "#ff9a4a", purple: "#c779ff", green: "#4be04b" };
 const cardColor = (c) => GEM[c.key] || KIND_COLOR[c.kind];
 /** A card's mark: its picture from the game's creator kit, or a drawn symbol where the kit has none. */
 const cardSym = (c, cls) => c.icon ? `<span class="csym pic ${cls || ""}" style="--c:${cardColor(c)}"><img src="${c.icon}" alt="" loading="lazy"></span>` : `<span class="csym ${cls || ""}" style="--c:${cardColor(c)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[CARD_GLYPH[c.key]] || GLYPH.star}"/></svg></span>`;

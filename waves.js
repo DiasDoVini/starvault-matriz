@@ -638,7 +638,7 @@ function waveBar() {
   const t = X();
   const c = WV.cfg;
   const over = WV.w && WV.w.over != null;
-  let html = `<div class="mrow"><span class="m">${t.wavesH}:</span><button class="small${WV.run ? " on" : ""}" data-w2="go"${over ? " disabled" : ""}>${WV.run ? t.wPause : WV.w ? t.wOn : anyRoute() ? t.hSim : t.wGo}</button>`;
+  let html = `<div class="mrow wline"><span class="m">${t.wavesH}:</span><button class="small${WV.run ? " on" : ""}" data-w2="go"${over ? " disabled" : ""}>${WV.run ? t.wPause : WV.w ? t.wOn : anyRoute() ? t.hSim : t.wGo}</button>`;
   if (WV.w) html += `<button class="small" data-w2="reset">${t.wReset}</button>`;
   html += `<span class="seg" role="group" aria-label="${t.wSpeed}">${[1, 4, 10, 30].map((s) => `<button class="${c.speed === s ? "on" : ""}" data-w2="speed" data-k="${s}">${s}×</button>`).join("")}</span><span class="m" id="wvnow"></span><span class="sp"></span>${canFilm() ? `<button class="small" data-w2="film">${t.fmBtn}</button>` : ""}</div>`;
   return html;

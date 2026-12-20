@@ -2,7 +2,7 @@
 "use strict";
 
 const KIND = $("mx") ? "matrix" : "duel";
-const PAGE_OF = { matrix: "index.html", duel: "duel.html" };
+const PAGE_OF = { matrix: "matrix.html", duel: "duel.html" };
 const copyOf = (o) => JSON.parse(JSON.stringify(o));
 
 // ------------------------------------------------------------------ what is on screen, and putting it back

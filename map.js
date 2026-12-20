@@ -5,7 +5,7 @@
 const MTEXT = {
   pt: {
     mapTitle: "StarVault — Mapa",
-    mapBrand: "MAPA",
+    mapBrand: "Mapa",
     mapLead: "O mapa visto de cima, com o que fica em cada lugar. Ligue “Editar” para pôr, mover ou tirar marcações; elas ficam salvas neste navegador.",
     mapFooter: "Página de fã, não oficial. Mapa e imagens do kit de criadores do jogo.",
     edit: "Editar",
@@ -13,12 +13,15 @@ const MTEXT = {
     zoomIn: "Aproximar",
     zoomOut: "Afastar",
     fit: "Ver tudo",
+    full: "Tela cheia",
+    cancelFull: "Sair da tela cheia",
+    tabMap: "Mapa",
     show: "Mostrar",
     team: "Time",
     teams: { azul: "Azul", vermelho: "Vermelho", neutro: "Neutro" },
     place: "Clique no mapa para pôr",
     placeHint: "Escolha o que pôr e de que time, e clique no mapa. Arraste uma marcação para mover; clique nela para mudar ou tirar.",
-    viewHint: "Passe o mouse ou toque numa marcação para ver o que é. Role com a roda do mouse (ou o gesto de pinça) para aproximar; arraste para mover o mapa.",
+    viewHint: "Toque numa marcação para ver o que é. Use dois dedos ou a roda do mouse para aproximar; arraste para mover o mapa.",
     name: "Nome",
     kind: "O que é",
     remove: "Tirar marcação",
@@ -90,13 +93,16 @@ const MTEXT = {
   },
   en: {
     mapTitle: "StarVault — Map",
-    mapBrand: "MAP",
+    mapBrand: "Map",
     mapLead: "The map from above, with what is where. Turn on “Edit” to add, move or remove marks; they stay saved in this browser.",
     mapFooter: "Unofficial fan page. Map and pictures from the game's creator kit.",
     edit: "Edit",
     editing: "Editing",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
+    full: "Full screen",
+    cancelFull: "Leave full screen",
+    tabMap: "Map",
     fit: "Whole map",
     show: "Show",
     team: "Team",
@@ -203,9 +209,9 @@ function shapeSvg(type, team, size, art) {
   const k = CAUGHT.includes(type) && (team === "azul" || team === "vermelho") ? { ...KINDS_MAP[type], color: ring } : KINDS_MAP[type];
   const s = size || 24;
   const body = {
-    circle: `<circle cx="12" cy="12" r="9.6" fill="color-mix(in srgb, ${k.color} 34%, #0b0f1a)" stroke="${ring}" stroke-width="2.4"/>`,
-    square: `<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.5" fill="color-mix(in srgb, ${k.color} 34%, #0b0f1a)" stroke="${ring}" stroke-width="2.4"/>`,
-    triangle: `<path d="M12 2.2 22.4 20.8H1.6Z" fill="color-mix(in srgb, ${k.color} 40%, #0b0f1a)" stroke="${ring}" stroke-width="2.2" stroke-linejoin="round"/>`,
+    circle: `<circle cx="12" cy="12" r="9.6" fill="color-mix(in srgb, ${k.color} 34%, #0b0718)" stroke="${ring}" stroke-width="2.4"/>`,
+    square: `<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.5" fill="color-mix(in srgb, ${k.color} 34%, #0b0718)" stroke="${ring}" stroke-width="2.4"/>`,
+    triangle: `<path d="M12 2.2 22.4 20.8H1.6Z" fill="color-mix(in srgb, ${k.color} 40%, #0b0718)" stroke="${ring}" stroke-width="2.2" stroke-linejoin="round"/>`,
     crystal: `<path d="M12 1.5 18.5 8 15.5 22.5h-7L5.5 8Z" fill="${k.color}" stroke="${ART_HEX[art] || "#4a3500"}" stroke-width="${ART_HEX[art] ? 2.4 : 1.4}" stroke-linejoin="round"/><path d="M5.5 8h13M12 1.5 9.5 8 12 22.5 14.5 8Z" fill="none" stroke="#a87b00" stroke-width="0.9" stroke-linejoin="round"/>`,
   }[k.shape];
   const y = k.shape === "triangle" ? 17 : 15.6;
@@ -214,7 +220,7 @@ function shapeSvg(type, team, size, art) {
 }
 const TEAM_HEX = { azul: SIDE_HEX_MAP(0), vermelho: SIDE_HEX_MAP(1), neutro: "#d9c27a" };
 function SIDE_HEX_MAP(i) {
-  return ["#62d6f8", "#f05078"][i];
+  return ["#3b8cff", "#ff4358"][i];
 }
 
 /** The marks everyone starts with (x, y from 0 to 1 over the picture), as placed by the page's maintainer. */
@@ -341,11 +347,11 @@ function drawBar() {
   const t = X();
   // the switch to the strategy board (plan.js); editing the marks is for the marks' side only
   const edit = PL.on || RG.on ? "" : `<button class="small${M.edit ? " on" : ""}" data-m="edit" aria-pressed="${M.edit}">✎ ${M.edit ? t.editing : t.edit}</button>`;
-  let html = `<div class="mrow">${modeSwitch()}${edit}<span class="seg"><button data-m="out" title="${t.zoomOut}" aria-label="${t.zoomOut}">−</button><button data-m="fit">${t.fit}</button><button data-m="in" title="${t.zoomIn}" aria-label="${t.zoomIn}">+</button></span><span class="m">${put(t.count, { n: M.marks.length })}</span></div>`;
+  let html = `<div class="mrow">${modeSwitch()}</div>`;
   // what to show: one switch per kind of mark
-  html += `<div class="mrow mkinds"><span class="m">${t.show}:</span>${Object.keys(KINDS_MAP)
+  html += `<div class="mrow mkinds mshow"><span class="m">${t.show}:</span>${Object.keys(KINDS_MAP)
     .map((k) => `<button class="kbtn${M.hide.includes(k) ? "" : " on"}" data-m="hide" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${!M.hide.includes(k)}">${esc(t.types[k])}</button>`)
-    .join("")}${terrainNow().length ? `<button class="kbtn${TR.show ? " on" : ""}" data-t2="show" style="--c:#e2e05a" aria-pressed="${TR.show}">${t.trTitle}</button>` : ""}${M.hide.includes("torre") || RG.on ? "" : `<button class="kbtn${TZ.show ? " on" : ""}" data-zshow style="--c:#e3e6ef" aria-pressed="${TZ.show}">${t.zShow}</button>`}</div>`;
+    .join("")}${terrainNow().length ? `<button class="kbtn${TR.show ? " on" : ""}" data-t2="show" style="--c:#e2e05a" aria-pressed="${TR.show}">${t.trTitle}</button>` : ""}${M.hide.includes("torre") || RG.on ? "" : `<button class="kbtn${TZ.show ? " on" : ""}" data-zshow style="--c:#e3e6ef" aria-pressed="${TZ.show}">${t.zShow}</button>`}<span class="sp"></span><span class="m">${put(t.count, { n: M.marks.length })}</span>${edit}</div>`;
   if (M.edit) {
     html += `<div class="mrow mkinds"><span class="m">${t.place}:</span>${Object.keys(KINDS_MAP)
       .map((k) => `<button class="kbtn${M.kind === k && !RT.lane && !TR.tool ? " on" : ""}" data-m="kind" data-k="${k}" style="--c:${KINDS_MAP[k].color}" aria-pressed="${M.kind === k && !RT.lane && !TR.tool}">${shapeSvg(k, "neutro", 18)}${esc(t.types[k])}</button>`)
@@ -359,8 +365,27 @@ function drawBar() {
   if (RG.on) html += drawRangeBar();
   html += `<p class="hint">${PL.on ? (PL.tool === "route" ? t.hHint : t.planHint) : RG.on ? t.rangeHint : drawingLand() ? t.trHints[TR.tool] : drawingRoute() ? t.routeHint : M.edit ? t.placeHint : t.viewHint}</p>`;
   $("mbar").innerHTML = html;
+  drawZoom();
   wireLandBar();
   if (PL.on) drawWaveInfo();
+}
+
+/** The buttons over the map: closer, farther, all of it, and the whole screen. */
+function drawZoom() {
+  const t = X();
+  const full = $("mframe").classList.contains("full");
+  const btn = (act, title, sign) => `<button data-m="${act}" title="${title}" aria-label="${title}">${sign}</button>`;
+  const sign = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  $("mzoom").innerHTML =
+    btn("full", full ? t.cancelFull : t.full, sign(full ? "M6 6l12 12M18 6 6 18" : "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5")) + btn("in", t.zoomIn, sign("M12 5v14M5 12h14")) + btn("out", t.zoomOut, sign("M5 12h14")) + btn("fit", t.fit, sign("M12 3l9 9-9 9-9-9z"));
+}
+
+/** The map over the whole screen, filling its height. */
+function setFull(on) {
+  $("mframe").classList.toggle("full", on);
+  const box = $("mbox");
+  setZoom(on ? Math.max(1, box.clientHeight / box.clientWidth) : 1);
+  drawZoom();
 }
 
 /** The box beside the map: the selected mark, to read about (or change, while editing). */
@@ -480,6 +505,40 @@ function wireMap() {
     drawSide();
   });
   box.addEventListener("pointercancel", () => (drag = null));
+  // two fingers: closer or farther, around the point between them
+  let pinch = null;
+  const two = (e) => {
+    const r = box.getBoundingClientRect();
+    const [a, b] = e.touches;
+    return { d: Math.max(Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), 1), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top };
+  };
+  box.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 2) return void (pinch = null);
+      // (a finger already dragging a mark or drawing keeps doing that)
+      if (e.target.closest(".tok, .mk, .rpin") && M.edit) return;
+      e.preventDefault();
+      drag = null;
+      pinch = { ...two(e), z: M.zoom };
+    },
+    { passive: false }
+  );
+  box.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const now = two(e);
+      box.scrollLeft -= now.x - pinch.x;
+      box.scrollTop -= now.y - pinch.y;
+      pinch.x = now.x;
+      pinch.y = now.y;
+      setZoom((pinch.z * now.d) / pinch.d, now.x, now.y);
+    },
+    { passive: false }
+  );
+  box.addEventListener("touchend", () => (pinch = null));
   box.addEventListener(
     "wheel",
     (e) => {
@@ -490,6 +549,7 @@ function wireMap() {
     { passive: false }
   );
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("mframe").classList.contains("full") && !$("picker").open) return setFull(false);
     if (!M.edit || !M.sel || (e.key !== "Delete" && e.key !== "Backspace") || e.target.closest("input, select, textarea")) return;
     removeSel();
   });
@@ -541,6 +601,7 @@ const MACTS = {
   in: () => setZoom(M.zoom * 1.4),
   out: () => setZoom(M.zoom / 1.4),
   fit: () => setZoom(1),
+  full: () => setFull(!$("mframe").classList.contains("full")),
   hide: (d) => {
     M.hide = M.hide.includes(d.k) ? M.hide.filter((x) => x !== d.k) : M.hide.concat(d.k);
     saveMap();
@@ -654,7 +715,30 @@ function moreHtml(key) {
 function drawGuide() {
   const t = X();
   $("guide").innerHTML = `<h2>${t.guide}</h2><p class="hint">${t.guideLead}</p><div class="gents">${Object.keys(KINDS_MAP).map(entryHtml).join("")}${Object.keys(t.more).map(moreHtml).join("")}</div>`;
+  // phones: the names first, and what is said about each one when it is touched
+  $("guide").querySelectorAll(".gname").forEach((h) => {
+    if (!PHONE.matches) return;
+    h.setAttribute("role", "button");
+    h.tabIndex = 0;
+    h.setAttribute("aria-expanded", "false");
+    h.onclick = () => h.setAttribute("aria-expanded", h.closest(".gent").classList.toggle("open"));
+    h.onkeydown = (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      h.onclick();
+    };
+  });
 }
+PHONE.addEventListener("change", drawGuide);
+// a link to something in the guide opens it
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#g-"]');
+  const to = a && document.getElementById(a.getAttribute("href").slice(1));
+  if (!to) return;
+  to.classList.add("open");
+  const h = to.querySelector(".gname");
+  if (PHONE.matches) h.setAttribute("aria-expanded", "true");
+});
 
 function drawAll() {
   drawBar();

@@ -207,7 +207,7 @@ function filmFrame(p, play, kit, view, t, rate) {
   const bar = (x, y, w, v, color) => {
     g.fillStyle = "#000";
     g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7);
-    g.fillStyle = "#1a2030";
+    g.fillStyle = "#1c1338";
     g.fillRect(x - w / 2, y, w, 5);
     g.fillStyle = color;
     g.fillRect(x - w / 2, y, w * clamp(v, 0, 1), 5);
@@ -278,7 +278,7 @@ function filmFrame(p, play, kit, view, t, rate) {
   for (const c of a.creeps) {
     const [x, y] = px(mix(c.p, later.get(c.id)));
     g.fillStyle = SIDE_HEX_MAP(c.team);
-    g.strokeStyle = c.kind === "alpha" ? "#ffd23f" : c.kind === "bomb" ? "#ff7a2f" : "#0b0f1a";
+    g.strokeStyle = c.kind === "alpha" ? "#ffd23f" : c.kind === "bomb" ? "#ff7a2f" : "#0b0718";
     g.lineWidth = c.kind ? 2 : 1;
     g.beginPath();
     g.arc(x, y, (c.kind ? 6.5 : 4.5) * big, 0, Math.PI * 2);
@@ -311,7 +311,7 @@ function filmFrame(p, play, kit, view, t, rate) {
     g.globalAlpha = h.down ? 0.35 : 1;
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = "#0b0f1a";
+    g.fillStyle = "#0b0718";
     g.fill();
     g.clip();
     if (face) g.drawImage(face, x - r, y - r, 2 * r, 2 * r);
@@ -334,7 +334,7 @@ function filmFrame(p, play, kit, view, t, rate) {
   let y = 92;
   if (FM.name) p.lines(FM.name, IN, 24, 700, 2).forEach((l) => (p.text(l, X0, y + 4, { size: 24, weight: 700, max: IN }), (y += 30)));
   const sim = !play.shots[0].name;
-  p.text(sim ? clock(a.t) : a.name, X0, y + 22, { size: 34, weight: 800, max: IN });
+  p.text(sim ? clock(a.t) : a.name, X0, y + 22, { size: 38, weight: "head", max: IN });
   if (sim && rate > 1.05) p.text(`${fmtNum(rate, rate < 10 ? 1 : 0)}×`, X0 + 100, y + 22, { size: 18, color: INK.dim });
   y += 48;
   const half = (IN - 16) / 2;

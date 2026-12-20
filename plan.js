@@ -371,15 +371,15 @@ const modeSwitch = () => {
   const t = X();
   const k = PL.on ? 1 : RG.on ? 2 : 0;
   const beta = `<span class="beta" title="${t.betaTip}">Beta</span>`;
-  return `<span class="seg"><button class="${k === 0 ? "on" : ""}" data-p="mode" data-k="0">${t.modeMarks}</button><button class="pbeta${k === 1 ? " on" : ""}" data-p="mode" data-k="1">${t.modePlan}${beta}</button><button class="pbeta${k === 2 ? " on" : ""}" data-p="mode" data-k="2">${t.modeRange}${beta}</button></span>`;
+  return `<span class="seg mmode"><button class="${k === 0 ? "on" : ""}" data-p="mode" data-k="0">${t.modeMarks}</button><button class="pbeta${k === 1 ? " on" : ""}" data-p="mode" data-k="1">${t.modePlan}${beta}</button><button class="pbeta${k === 2 ? " on" : ""}" data-p="mode" data-k="2">${t.modeRange}${beta}</button></span>`;
 };
 
 /** The strategy's rows of the bar: tools and steps. */
 function drawPlanBar() {
   const t = X();
-  let html = `<div class="mrow"><span class="seg"><button class="${PL.tool === "move" ? "on" : ""}" data-p="tool" data-k="move">✥ ${t.toolMove}</button><button class="${PL.tool === "arrow" ? "on" : ""}" data-p="tool" data-k="arrow">➚ ${t.toolArrow}</button><button class="${PL.tool === "route" ? "on" : ""}" data-p="tool" data-k="route">⚑ ${t.toolRoute}</button></span>`;
+  let html = `<div class="mrow pline"><div class="mrow"><span class="seg ptools"><button class="${PL.tool === "move" ? "on" : ""}" data-p="tool" data-k="move">✥ ${t.toolMove}</button><button class="${PL.tool === "arrow" ? "on" : ""}" data-p="tool" data-k="arrow">➚ ${t.toolArrow}</button><button class="${PL.tool === "route" ? "on" : ""}" data-p="tool" data-k="route">⚑ ${t.toolRoute}</button></span>`;
   if (PL.tool === "arrow") html += `<span class="seg">${[0, 1].map((k) => `<button class="${PL.arrowTeam === k ? "on" : ""}" data-p="ateam" data-k="${k}" style="color:${SIDE_HEX_MAP(k)}">${t.teams[TEAM_KEYS[k]]}</button>`).join("")}</span>`;
-  html += `<button class="small" data-p="undo"${stepNow().arrows.length ? "" : " disabled"}>${t.undoArrow}</button><button class="small" data-p="clear"${stepNow().arrows.length ? "" : " disabled"}>${t.clearArrows}</button><span class="sp"></span><button class="small" data-p="link">${t.shareLink}</button><button class="small" data-p="restart">${t.restart}</button></div>`;
+  html += `</div><div class="mrow pact"><button class="small" data-p="undo"${stepNow().arrows.length ? "" : " disabled"}>${t.undoArrow}</button><button class="small" data-p="clear"${stepNow().arrows.length ? "" : " disabled"}>${t.clearArrows}</button><span class="sp"></span><button class="small" data-p="link">${t.shareLink}</button><button class="small" data-p="restart">${t.restart}</button></div></div>`;
   html += `<div class="mrow psteps"><span class="m">${t.steps}:</span>${PL.steps.map((s, i) => `<button class="kbtn${i === PL.cur ? " on" : ""}" data-p="step" data-k="${i}" style="--c:#c9d3ff">${i + 1}. ${esc(stepLabel(s, i))}</button>`).join("")}<button class="small" data-p="add">${t.addStep}</button><button class="small" data-p="rename">${t.rename}</button><button class="small" data-p="delstep"${PL.steps.length > 1 ? "" : " disabled"}>${t.delStep}</button><button class="small" data-p="play"${PL.steps.length > 1 ? "" : " disabled"}>${PL.playing ? t.stop : t.play}</button></div>`;
   return html;
 }

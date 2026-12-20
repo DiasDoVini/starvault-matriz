@@ -6,8 +6,8 @@ Object.assign(WTEXT.en, LTEXT.en);
 const BASE = Object.fromEntries(ORIG.heroes.map((h) => [h.key, h]));
 const hero = () => HERO[HS.hero];
 const cardsOf = () => HS.cards[HS.hero];
-const UP = "#50dc8c";
-const DOWN = "#f07a94";
+const UP = "#4be04b";
+const DOWN = "#ff7a88";
 const num = (v) => (Math.abs(v) >= 100 ? fmtInt(v) : fmtNum(v, Math.abs(v) < 10 ? 2 : 1));
 const same = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a));
 
@@ -549,6 +549,11 @@ let wide = window.innerWidth;
 window.addEventListener("resize", () => {
   if (Math.abs(window.innerWidth - wide) < 4) return;
   wide = window.innerWidth;
+  paintCharts();
+  paintCompare();
+});
+// what is drawn at the width it has, when its section shows
+document.addEventListener("svtab", () => {
   paintCharts();
   paintCompare();
 });

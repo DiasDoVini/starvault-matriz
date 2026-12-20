@@ -6,7 +6,7 @@ const KTEXT = {
   pt: {
     kcBtn: "Ficha em imagem",
     kcTitle: "Ficha de {h}",
-    kcWhat: "HERÓI",
+    kcWhat: "Herói",
     kcAt: "nível {l} · habilidades {s}",
     kcWith: "com as cartas e maestrias abaixo",
     kcNums: ["Vida", "Escudo", "Dano por segundo", "Dano por acerto", "Velocidade", "Alcance"],
@@ -21,7 +21,7 @@ const KTEXT = {
   en: {
     kcBtn: "Sheet as a picture",
     kcTitle: "{h}'s sheet",
-    kcWhat: "HERO",
+    kcWhat: "Hero",
     kcAt: "level {l} · abilities {s}",
     kcWith: "with the cards and masteries below",
     kcNums: ["Health", "Shield", "Damage per second", "Damage per hit", "Speed", "Range"],

@@ -182,8 +182,10 @@ const editsIn = (data) => {
 
 // ------------------------------------------------------------------ drawing
 
-const INK = { bg: "#0a0c13", well: "#0d1019", panel: "#141824", panel2: "#1c2131", panel3: "#2a3148", line: "#2b3249", line2: "#4a5376", text: "#eef1fb", muted: "#c2c9df", dim: "#98a1bf", cyan: "#62d6f8", accent2: "#a99cff", gold: "#f3c55f", green: "#50dc8c" };
-const font = (size, weight) => `${weight || 400} ${size}px Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif`;
+const INK = { bg: "#0b0718", well: "#120b26", panel: "#171031", panel2: "#211745", panel3: "#34265f", line: "#34265f", line2: "#4f3d88", text: "#f1edff", muted: "#c5b9e6", dim: "#a89bcf", cyan: "#8ab6ff", accent2: "#a06bff", gold: "#ffc53d", green: "#4be04b" };
+const font = (size, weight) => `${weight || 400} ${size}px Saira, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif`;
+/** The titles' letters, narrower: the same height asks for a bigger size. */
+const headFont = (size) => `600 ${size * 1.3}px Teko, "Arial Narrow", "Segoe UI", sans-serif`;
 
 const pictures = new Map();
 /** A portrait; null when it can't be used (a page opened straight from the disk can't export pictures). */
@@ -202,12 +204,15 @@ function picture(src) {
   return pictures.get(src);
 }
 
+/** The page's fonts, ready to draw with (a canvas doesn't wait for them by itself). */
+const letters = () => (document.fonts && document.fonts.load ? Promise.all([font(16), font(16, 700), headFont(16)].map((f) => document.fonts.load(f))).catch(() => {}) : null);
+
 /** The drawing tools over a canvas context. */
 function pen(g) {
   const p = {
     g,
     wide(s, size, weight) {
-      g.font = font(size, weight);
+      g.font = weight === "head" ? headFont(size) : font(size, weight);
       return g.measureText(s).width;
     },
     /** Text on one line (baseline at y), cut with "…" when wider than max. Returns its width. */
@@ -294,17 +299,13 @@ function pen(g) {
       return y + (list.length ? h : 0);
     },
     label(s, x, y, color) {
-      p.text(s.toUpperCase(), x, y, { size: 13, weight: 700, color: color || INK.dim });
+      p.text(s, x, y, { size: 15, weight: 650, color: color || INK.dim });
     },
     brand(x, y, what) {
-      const w = p.wide("STARVAULT", 24, 800);
-      const c = g.createLinearGradient(x, 0, x + w, 0);
-      c.addColorStop(0, INK.cyan);
-      c.addColorStop(1, INK.accent2);
-      p.text("STARVAULT", x, y, { size: 24, weight: 800, color: c });
+      const w = p.text("STARVAULT", x, y, { size: 27, weight: "head" });
       g.fillStyle = INK.line2;
       g.fillRect(x + w + 14, y - 20, 1, 24);
-      p.text(what, x + w + 28, y, { size: 24, weight: 500, color: INK.muted });
+      p.text(what, x + w + 28, y, { size: 27, weight: "head", color: INK.accent2 });
     },
     footer(W, y) {
       p.text(SITE, 48, y, { size: 16, weight: 600, color: INK.cyan });
@@ -317,6 +318,7 @@ function pen(g) {
 /** A picture of width W whose height is known only after it is drawn: `paint(p)` draws on a clear sheet and returns
  *  the height, `back(p, H)` then paints what goes behind it. Sharper on purpose (2×), within what phones accept. */
 async function paper(W, tallest, paint, back) {
+  await letters();
   const scale = Math.min(2, Math.sqrt(15e6 / (W * tallest)));
   const make = (h) => {
     const c = document.createElement("canvas");
@@ -407,7 +409,7 @@ async function duelPicture(o) {
     p.text(facts, W - M, 55, { size: 17, color: INK.muted, align: "right" });
     let y = 92;
     if (o.title) {
-      p.text(o.title, W / 2, y + 36, { size: 34, weight: 800, align: "center", max: W - 2 * M });
+      p.text(o.title, W / 2, y + 36, { size: 38, weight: "head", align: "center", max: W - 2 * M });
       y += 64;
     }
     // the two faces, looking at each other
@@ -437,7 +439,7 @@ async function duelPicture(o) {
     // who usually wins
     p.text(`${odds.show(odds.pc[0])}%`, M, y + 50, { size: 58, weight: 800, color: SIDE_HEX[0] });
     p.text(`${odds.show(odds.pc[1])}%`, W - M, y + 50, { size: 58, weight: 800, color: SIDE_HEX[1], align: "right" });
-    p.text(odds.text, W / 2, y + 44, { size: 30, weight: 700, align: "center", color: odds.color, max: 700 });
+    p.text(odds.text, W / 2, y + 44, { size: 34, weight: "head", align: "center", color: odds.color, max: 700 });
     y += 70;
     g.save();
     p.box(M, y, W - 2 * M, 26, 13, INK.panel3);
@@ -732,7 +734,7 @@ async function matrixPicture(o) {
     p.brand(M, 52, k.brand);
     p.text([`${t.sk} ${S.sl}`, `${fmtNum(S.dist, 0)} m`].join("  ·  "), W - M, 51, { size: 17, color: INK.muted, align: "right" });
     let y = 80;
-    p.text(o.title || k.views[curView()], M, y + 34, { size: 34, weight: 800, max: W - 2 * M });
+    p.text(o.title || k.views[curView()], M, y + 34, { size: 38, weight: "head", max: W - 2 * M });
     y += 48;
     // comparing the whole matrix: the colours say what got better, not what kills faster
     const both = info && rows[0].kind === "both" && heads.every((h) => !h.tag);

@@ -9,12 +9,12 @@ const R = D.rules;
 const SLOT_COLORS = ["var(--s0)", "var(--s1)", "var(--s2)", "var(--s3)"];
 const SLOT_HEX = ["#afb9cd", "#46a5ff", "#ff872d", "#c369ff"];
 const SLOT_TAG = ["P", "1", "2", "U"];
-const KIND_COLOR = { attack: "#f05078", defense: "#50dc8c", active: "#f2c35b", utility: "#50aaff", special: "#a064ff", survival: "#78c8ff" };
+const KIND_COLOR = { attack: "#ff4358", defense: "#4be04b", active: "#f2c35b", utility: "#50aaff", special: "#a064ff", survival: "#78c8ff" };
 const KIND_ORDER = ["attack", "defense", "active", "utility", "special", "survival"];
 
 const TEXT = {
   pt: {
-    brand: "MATRIZ",
+    brand: "Matriz",
     navMatrix: "Matriz",
     navDuel: "Duelo",
     navHeroes: "Heróis",
@@ -52,6 +52,11 @@ const TEXT = {
     none: "nenhum",
     rowsHint:
       "Linha de habilidade = só aquela habilidade: em Golpes, quantos golpes (e usos) para derrubar; em Tempo, quanto um uso dela leva para derrubar, sem contar a recarga (×3 = um uso não basta, precisa de 3). Habilidades com mais de um dano ganham uma linha para cada.",
+    ways: ["Um herói", "Tabela inteira"],
+    focSides: ["Atacando", "Defendendo"],
+    focVs: ["Alvo", "Quem ataca"],
+    focSlots: ["Primário", "Hab. 1", "Hab. 2", "Ultimate"],
+    focHint: "Toque num número para ver a conta.",
     views: { hits: "Golpes", time: "Tempo até matar", damage: "Dano por golpe", share: "% por golpe", delta: "Diferença das cartas" },
     slots: ["Ataque primário", "Habilidade 1", "Habilidade 2", "Ultimate"],
     allRows: "todas",
@@ -95,7 +100,7 @@ const TEXT = {
     phases: "muda no golpe",
   },
   en: {
-    brand: "MATRIX",
+    brand: "Matrix",
     navMatrix: "Matrix",
     navDuel: "Duel",
     navHeroes: "Heroes",
@@ -133,6 +138,11 @@ const TEXT = {
     none: "none",
     rowsHint:
       "Ability row = that ability alone: in Hits, how many hits (and uses) to kill; in Time, how long one use of it takes to kill, cooldown not counted (×3 = one use is not enough, it takes 3). Abilities with more than one damage value get one row each.",
+    ways: ["One hero", "Whole table"],
+    focSides: ["Attacking", "Defending"],
+    focVs: ["Target", "Attacker"],
+    focSlots: ["Primary", "Ability 1", "Ability 2", "Ultimate"],
+    focHint: "Tap a number to see how it is worked out.",
     views: { hits: "Hits", time: "Time to kill", damage: "Damage per hit", share: "% per hit", delta: "Card difference" },
     slots: ["Primary attack", "Ability 1", "Ability 2", "Ultimate"],
     allRows: "all",
@@ -1052,7 +1062,7 @@ const ink = (bg) => {
   const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(bg);
   if (!m) return "var(--text)";
   const [r, g, b] = m.slice(1).map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.183 ? "#0a0c13" : "#fff";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.183 ? "#0b0718" : "#fff";
 };
 
 const fill = (s) => s.replace("{bow}", fmtNum((R.bowMax - 1) * 100, 1)).replace("{low}", fmtNum(R.lowHp * 100, 1));

@@ -5,6 +5,7 @@
 Object.assign(DTEXT.pt, {
   arWatch: "Ver a luta",
   arTitle: "A luta vista de cima",
+  arAbout: "Sobre esta animação",
   arNote: "Arena do Titã, em escala. Golpes, tempos, distância e quem se move são os da simulação; os passos para os lados, as esquivas e o desenho dos ataques são só para visualizar. Embaixo, as habilidades e cartas de cada um: o número é quanto falta para recarregar.",
   arBare: "{name}: o dano vai direto na vida (barra de cima); o escudo, na faixa fina, só protege quando bloqueia.",
   arPlay: "Tocar",
@@ -23,6 +24,7 @@ Object.assign(DTEXT.pt, {
 Object.assign(DTEXT.en, {
   arWatch: "Watch the fight",
   arTitle: "The fight from above",
+  arAbout: "About this animation",
   arNote: "The Titan's arena, to scale. Hits, times, distance and who moves are the simulation's; the steps to the sides, the dodges and the look of the attacks are only there to be seen. At the bottom, each one's abilities and cards: the number is the recharge time left.",
   arBare: "{name}: damage goes straight to health (the bar); the shield, the thin strip, only protects while blocking.",
   arPlay: "Play",
@@ -47,9 +49,9 @@ const ARENA = (() => {
   const SHORT = 8; // s: a fight shorter than this starts at half speed
   const CALM = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)");
   const SIZE = { titan: 1.8, "titan-team": 1.8, torre: 1.6, core: 1.8 };
-  const HEALTH = "#50dc8c",
+  const HEALTH = "#4be04b",
     SHIELD = "#7fb8ff",
-    INKY = "#0a0c13";
+    INKY = "#0b0718";
   const TAU = Math.PI * 2;
   const ICON = {
     play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5z"/></svg>',
@@ -173,7 +175,7 @@ const ARENA = (() => {
   }
 
   function text(g, s, x, y, o = {}) {
-    g.font = `${o.weight || 600} ${o.size || 12}px Inter, "Segoe UI", system-ui, sans-serif`;
+    g.font = `${o.weight || 600} ${o.size || 12}px Saira, "Segoe UI", system-ui, sans-serif`;
     g.textAlign = o.align || "left";
     g.textBaseline = o.base || "alphabetic";
     if (o.max && g.measureText(s).width > o.max) {
@@ -186,13 +188,13 @@ const ARENA = (() => {
       g.lineWidth = o.edge || 3;
       g.strokeText(s, x, y);
     }
-    g.fillStyle = o.color || "#eef1fb";
+    g.fillStyle = o.color || "#f1edff";
     g.fillText(s, x, y);
     return g.measureText(s).width;
   }
   function pill(g, s, x, y, W, color, a = 1) {
     g.globalAlpha = a;
-    g.font = '600 12px Inter, "Segoe UI", system-ui, sans-serif';
+    g.font = '600 12px Saira, "Segoe UI", system-ui, sans-serif';
     const w = g.measureText(s).width + 16;
     x = clamp(x, w / 2 + 6, W - w / 2 - 6);
     g.fillStyle = rgba(INKY, 0.86);
@@ -324,7 +326,7 @@ const ARENA = (() => {
           g.fill();
         }
       }
-      g.strokeStyle = "#f05078";
+      g.strokeStyle = "#ff4358";
       g.lineWidth = 4;
       g.beginPath();
       for (const s of [1, -1]) {
@@ -356,7 +358,7 @@ const ARENA = (() => {
       }
     const cast = now(A.fx.casts[i], t)[0];
     if (cast) {
-      g.strokeStyle = "#f3c55f";
+      g.strokeStyle = "#ffc53d";
       g.lineWidth = 3;
       g.beginPath();
       g.arc(x, y, r + 9, -TAU / 4, -TAU / 4 + TAU * clamp((t - cast.from) / cast.whole, 0, 1));
@@ -459,12 +461,12 @@ const ARENA = (() => {
       const cy = small ? 46 : 52;
       on.sort((a, b) => a.from - b.from);
       for (const b of on.slice(-(small ? 2 : 4))) {
-        g.font = `600 ${small ? 10 : 11}px Inter, "Segoe UI", system-ui, sans-serif`;
+        g.font = `600 ${small ? 10 : 11}px Saira, "Segoe UI", system-ui, sans-serif`;
         const room = small ? 62 : 130;
         const w = Math.min(g.measureText(b.label).width, room) + 12;
         const x = left ? cx : cx - w;
         if (left ? x + w > bx + wide + 4 : x < bx - 4) break;
-        const color = b.st ? STATE_HEX[b.st] : "#a99cff";
+        const color = b.st ? STATE_HEX[b.st] : "#a06bff";
         g.fillStyle = rgba(INKY, 0.8);
         g.fillRect(x, cy - 8, w, 16);
         g.fillStyle = color;
@@ -474,12 +476,12 @@ const ARENA = (() => {
       }
     }
     text(g, fmtNum(clamp(t, 0, A.end), 1) + " s", W / 2, small ? 24 : 28, { size: small ? 15 : 20, weight: 800, align: "center" });
-    text(g, fmtNum(gapAt(A.rep.gap, clamp(t, 0, A.end)), 1) + " m", W / 2, small ? 40 : 47, { size: small ? 11 : 13, align: "center", color: "#c2c9df" });
+    text(g, fmtNum(gapAt(A.rep.gap, clamp(t, 0, A.end)), 1) + " m", W / 2, small ? 40 : 47, { size: small ? 11 : 13, align: "center", color: "#c5b9e6" });
     if (t < A.end) return;
     const k = clamp((t - A.end - 0.25) / 0.35, 0, 1);
     if (!k) return;
     const won = A.rep.winner;
-    const hue = won != null ? SIDE_HEX[won] : "#f3c55f";
+    const hue = won != null ? SIDE_HEX[won] : "#ffc53d";
     // (where it covers neither of them)
     const half = small ? 22 : 32;
     const away = (y) => Math.min(...spots.map((s) => Math.abs(s.y - y) - s.r - half));
@@ -525,7 +527,7 @@ const ARENA = (() => {
         g.clip(shape);
         const img = pic(it.src);
         if (img) g.drawImage(img, x - r, y - r, z, z);
-        else text(g, it.mark, x, y + 1, { size: z * (it.mark.length > 1 ? 0.36 : 0.5), weight: 800, align: "center", base: "middle", edge: 0, color: it.own ? "#dfe5fa" : "#f3c55f" });
+        else text(g, it.mark, x, y + 1, { size: z * (it.mark.length > 1 ? 0.36 : 0.5), weight: 800, align: "center", base: "middle", edge: 0, color: it.own ? "#dfe5fa" : "#ffc53d" });
         if (left > 0.02 && !live) {
           g.fillStyle = "rgba(6,8,15,.7)";
           g.beginPath();
@@ -659,7 +661,7 @@ const ARENA = (() => {
     const el = document.createElement("div");
     el.className = "arena";
     A.el = el;
-    el.innerHTML = `<div class="astage" tabindex="0"><canvas role="img"></canvas><button class="abig"></button></div><div class="abar"><button class="aplay" data-a="play"></button><div class="aline"><div class="aticks" aria-hidden="true"></div><input type="range" min="0" max="1" step="0.01" value="0"></div><output></output><button class="aplay" data-a="full">${ICON.full}</button><div class="seg aspeed" role="group">${[0.25, 0.5, 1, 2].map((v) => `<button data-v="${v}">${{ 0.25: "¼", 0.5: "½" }[v] || v}×</button>`).join("")}</div><div class="seg acam"><button data-c="near"></button><button data-c="wide"></button></div></div><p class="hint"></p>`;
+    el.innerHTML = `<div class="astage" tabindex="0"><canvas role="img"></canvas><button class="abig"></button></div><div class="abar"><button class="aplay" data-a="play"></button><div class="aline"><div class="aticks" aria-hidden="true"></div><input type="range" min="0" max="1" step="0.01" value="0"></div><output></output><button class="aplay" data-a="full">${ICON.full}</button><div class="seg aspeed" role="group">${[0.25, 0.5, 1, 2].map((v) => `<button data-v="${v}">${{ 0.25: "¼", 0.5: "½" }[v] || v}×</button>`).join("")}</div><div class="seg acam"><button data-c="near"></button><button data-c="wide"></button></div></div><details class="help"><summary></summary><p class="hint"></p></details>`;
     A.canvas = el.querySelector("canvas");
     A.g = A.canvas.getContext("2d");
     photo.onload = paint;
@@ -715,6 +717,7 @@ const ARENA = (() => {
   function labels() {
     const T = X();
     A.el.querySelector("canvas").setAttribute("aria-label", T.arTitle);
+    A.el.querySelector("summary").textContent = T.arAbout;
     A.el.querySelector(".hint").textContent = [A.sides.some((s) => s.ai) ? T.arPlayed : T.arNote, ...A.sides.flatMap((s, i) => (HERO[s.hero].shieldFirst === false && A.sides.findIndex((o) => o.hero === s.hero) === i ? [put(T.arBare, { name: nm(HERO[s.hero].name) })] : []))].join(" ");
     A.el.querySelector("input").setAttribute("aria-label", T.arTime);
     A.el.querySelector(".aspeed").setAttribute("aria-label", T.arSpeed);

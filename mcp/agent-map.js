@@ -243,7 +243,7 @@ globalThis.AGENT = (() => {
       if (img) p.g.drawImage(img, x - s / 2, y - s / 2, s, s);
       if (!ids) continue;
       const w = p.wide(m.id, 13, 700) + 8;
-      p.box(x - w / 2, y + s / 2 + 1, w, 17, 4, "#0b0f1ad9");
+      p.box(x - w / 2, y + s / 2 + 1, w, 17, 4, "#0b0718d9");
       p.text(m.id, x, y + s / 2 + 14, { size: 13, weight: 700, align: "center" });
     }
   }
@@ -268,7 +268,7 @@ globalThis.AGENT = (() => {
       X().modeRange,
       async (p, px) => {
         const g = p.g;
-        g.fillStyle = "#0a0c1360";
+        g.fillStyle = "#0b071860";
         g.fillRect(0, 0, SIZE, SIZE);
         await drawnMarks(p, px, false);
         if (areas) g.drawImage(areas, 0, 0, SIZE, SIZE);
@@ -276,7 +276,7 @@ globalThis.AGENT = (() => {
           const [lx, ly] = px([x / 100, y / 100]);
           const w = p.wide(text, 12, 700) + 14;
           p.box(lx - w / 2, ly - 10, w, 20, 10, color, "#000a");
-          p.text(text, lx, ly + 4.5, { size: 12, weight: 700, color: "#0b0f1a", align: "center" });
+          p.text(text, lx, ly + 4.5, { size: 12, weight: 700, color: "#0b0718", align: "center" });
         }
         RG.list.forEach((q, i) => {
           const [x, y] = px(q.at);

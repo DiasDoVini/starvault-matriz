@@ -337,8 +337,73 @@ function valTxt(c, row) {
   return txt;
 }
 
+/** Phones: one hero against everyone, instead of the whole table. */
+const PHONE = matchMedia("(max-width: 860px)");
+const FOCUS_HERO = () => (HERO_OK(S.focHero) ? S.focHero : D.heroes[0].key);
+const HERO_OK = (k) => D.heroes.some((h) => h.key === k && h.rows.length);
+const oneHero = () => PHONE.matches && !S.wholeTable;
+
+/** Runs fn as if only the hero on screen were picked; what the person picked for the whole table stays. */
+function asFocus(fn) {
+  const was = { hideRows: S.hideRows, hideCols: S.hideCols, slots: S.slots, cmp: S.cmp };
+  const others = D.heroes.map((h) => h.key).filter((k) => k !== FOCUS_HERO());
+  Object.assign(S, { hideRows: S.focDef ? [] : others, hideCols: S.focDef ? others : [], slots: [true, true, true, true], cmp: null });
+  try {
+    return fn();
+  } finally {
+    Object.assign(S, was);
+  }
+}
+
+function drawFocus() {
+  const t = T();
+  const hero = D.heroes.find((h) => h.key === FOCUS_HERO());
+  const def = !!S.focDef;
+  const { lines, cols, meta, hint } = asFocus(matrixModel);
+  cmeta = meta;
+  cells = meta.map((r) => r.map((m) => m.c));
+  shown = { rows: lines, cols: cols.map((c) => c.tgt), cmp: null };
+  $("viewHint").textContent = `${t.focHint} ${hint[0].toUpperCase() + hint.slice(1)}.`;
+  const cell = (i, j) => {
+    const c = i < 0 ? null : lines[i].cells[j];
+    return c ? `<td class="c${c.txt.length > 4 ? " small" : ""}" style="background:${c.bg};color:${ink(c.bg)}" data-r="${i}" data-c="${j}">${c.txt}${c.mark ? `<i class="ux">${c.mark}</i>` : ""}</td>` : "<td></td>";
+  };
+  const badge = (slot) => `<span class="badge" style="border-color:${SLOT_HEX[slot]};color:${SLOT_HEX[slot]};background:${SLOT_HEX[slot]}22">${SLOT_TAG[slot]}</span>`;
+  const who = (h) => `<th data-tip="name" data-key="${h.key}"><span>${tile(h, true)}${esc(nm(h.name))}</span></th>`;
+  let head, body;
+  if (def) {
+    const rivals = D.heroes.filter((h) => h.rows.length && !(h.structure && hero.structure));
+    const at = (h, slot) => {
+      const own = lines.map((l, i) => [l, i]).filter(([l]) => l.hero === h && Math.min(l.row.slot, 3) === slot);
+      return (own.find(([l]) => l.row.main) || own[0] || [0, -1])[1];
+    };
+    head = [0, 1, 2, 3].map((s) => `<th>${badge(s)}<span>${t.focSlots[s]}</span></th>`).join("");
+    body = rivals.map((h) => `<tr>${who(h)}${[0, 1, 2, 3].map((s) => cell(at(h, s), 0)).join("")}</tr>`).join("");
+  } else {
+    head = lines.map((l) => `<th>${badge(Math.min(l.row.slot, 3))}<span>${esc(nm(l.row.name))}</span></th>`).join("");
+    body = cols.map((c, j) => `<tr>${who(c.tgt)}${lines.map((l, i) => cell(i, j)).join("")}</tr>`).join("");
+  }
+  const had = $("fochead").querySelector(".focbar");
+  const left = had ? had.scrollLeft : -1;
+  $("fochead").innerHTML = `<div class="focbar">${D.heroes.filter((h) => h.rows.length).map((h) => `<button data-foc="${h.key}" class="${h === hero ? "on" : ""}" aria-pressed="${h === hero}" aria-label="${esc(nm(h.name))}">${tile(h, true)}</button>`).join("")}</div>
+    <div class="fochd">${tile(hero, true)}<div><b class="dt">${esc(nm(hero.name))}</b><span class="m">${esc(nm(hero.role))}</span></div><div class="seg">${t.focSides.map((x, k) => `<button data-focdef="${k}" class="${!!k === def ? "on" : ""}" aria-pressed="${!!k === def}">${x}</button>`).join("")}</div></div>`;
+  $("foc").innerHTML = `<table id="fx"><thead><tr><th style="width:${lines.length > 4 && !def ? 33 : 37}%">${t.focVs[+def]}</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  const strip = $("fochead").querySelector(".focbar");
+  const on = strip.querySelector(".on");
+  strip.scrollLeft = left >= 0 ? left : on.offsetLeft - strip.clientWidth / 2;
+}
+
 function draw() {
   const t = T();
+  document.body.classList.toggle("onehero", oneHero());
+  $("mxway").innerHTML = t.ways.map((w, k) => `<button data-mxway="${k}" class="${!!k === !!S.wholeTable ? "on" : ""}" aria-pressed="${!!k === !!S.wholeTable}">${w}</button>`).join("");
+  const nc = S.ac.length + S.tc.length;
+  $("setsum").textContent = `${t.sumLevel} ${S.la} » ${S.lt} · ${t.sumSkill} ${S.sl} · ${t.sumMinute} ${S.min} · ${nc} ${t.sumCards}`;
+  if (oneHero()) {
+    $("mx").innerHTML = "";
+    return drawFocus();
+  }
+  $("foc").innerHTML = $("fochead").innerHTML = "";
   const { lines, cols, meta, info, mode, hint } = matrixModel();
   cmeta = meta;
   cells = cmeta.map((r) => r.map((m) => m.c));
@@ -346,9 +411,6 @@ function draw() {
   $("viewHint").textContent = hint;
   $("avgHint").textContent = t.avgHits;
   cmpBar(); // it names what differs from the base, so it follows every change
-  const nc = S.ac.length + S.tc.length;
-  $("setsum").textContent = `${t.sumLevel} ${S.la} » ${S.lt} · ${t.sumSkill} ${S.sl} · ${t.sumMinute} ${S.min} · ${nc} ${t.sumCards}`;
-
   const tagHtml = (g) => `<span class="cfg${g.cls ? " " + g.cls : ""}">${g.text}</span>`;
   let html = `<thead><tr><th class="rowhead corner">${t.attacks}</th>`;
   cols.forEach((c, j) => (html += `<th class="col${c.kind ? " cfgcol" : ""}" data-c="${j}">${c.kind === "delta" ? `<span class="cfg d" title="${t.cmpDiff}: ${c.tag.text}">Δ</span>` : tile(c.tgt, true) + (c.tag ? tagHtml(c.tag) : "")}</th>`));
@@ -911,6 +973,17 @@ if (typeof document !== "undefined" && $("mx")) {
   };
   $("mx").addEventListener("mouseover", light);
   $("mx").addEventListener("mouseleave", light);
+  // phones: the hero on screen, its side, and the way to the whole table
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-foc], [data-focdef], [data-mxway]");
+    if (!b) return;
+    if (b.dataset.foc) S.focHero = b.dataset.foc;
+    else if (b.dataset.focdef) S.focDef = b.dataset.focdef === "1";
+    else S.wholeTable = b.dataset.mxway === "1";
+    save();
+    draw();
+  });
+  PHONE.addEventListener("change", draw);
   document.addEventListener("click", (e) => {
     // a hero's portrait in the matrix opens its base values
     const face = e.target.closest("#mx .tile");
@@ -928,7 +1001,7 @@ if (typeof document !== "undefined" && $("mx")) {
     if (td && $("tip").style.display !== "none") td.classList.add("hl");
   });
   const sw = $("setwrap");
-  sw.open = S.setOpen == null ? !matchMedia("(max-width: 700px)").matches : S.setOpen;
+  sw.open = S.setOpen == null ? !PHONE.matches : S.setOpen;
   sw.ontoggle = () => {
     S.setOpen = sw.open;
     save();

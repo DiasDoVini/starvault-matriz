@@ -44,6 +44,13 @@ Dois personagens lutando no relógio, com os mesmos números da matriz (inclusiv
 
 As chances de acerto, o tempo de reação, os 3 m do corpo a corpo e a parte dos projéteis da espingarda que acerta são escolhas desta página, não números do jogo; todos podem ser mudados, menos o último. A distância é a mesma durante toda a luta.
 
+## No celular
+
+- As páginas ficam numa barra embaixo da tela, e cada página mostra uma seção por vez; os mesmos botões, no computador, levam até a seção.
+- **Matriz**: “Um herói” mostra o herói escolhido contra todos, atacando ou defendendo; “Tabela inteira” volta à tabela completa.
+- **Mapa**: aproxime com dois dedos ou abra em tela cheia.
+- As fontes (Teko, Saira e Orbitron) vêm junto com a página, com a licença em `fonts/OFL.txt`.
+
 ## Heróis (`heroes.html`)
 
 A ficha de cada personagem, do nível 1 ao 33.
@@ -68,7 +75,7 @@ Monte dois times de 5, escolha o momento da partida e veja o que cada um tem (vi
 
 Todas as cartas por tipo, com busca, filtro e ordem por nome ou preço. Cada uma mostra o preço, o texto e o efeito por número de cópias, e pode ser equipada no personagem aberto na página Heróis.
 
-As duas páginas usam sempre os valores originais (o que foi editado na matriz não entra). Os símbolos das cartas foram desenhados para esta página.
+As duas páginas usam sempre os valores originais (o que foi editado na matriz não entra). 
 
 ## Mapa (`map.html`)
 
@@ -102,6 +109,6 @@ As ferramentas desta página para agentes de IA (Claude, Codex e outros): tabela
 
 - **Copiar link** (no duelo): um endereço que abre o mesmo duelo. Os dados vão depois do `#`, então não chegam a servidor nenhum.
 
-Itens não entram. Os valores são aproximados. Retratos: arte pública dos personagens.
+Itens não entram. Os valores são aproximados. Retratos: arte pública dos personagens. STARVAULT, o logotipo e a arte pertencem à Theia Games e vêm do kit de criadores do jogo; esta página não é feita nem endossada por ela.
 
-É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a matriz), `duel.html` (o duelo), `heroes.html` (os heróis), `cards.html` (as cartas), `teams.html` (os times) ou `map.html` (o mapa), ou publique a pasta no GitHub Pages.
+É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a página inicial), `matrix.html` (a matriz), `duel.html` (o duelo), `heroes.html` (os heróis), `cards.html` (as cartas), `teams.html` (os times) ou `map.html` (o mapa), ou publique a pasta no GitHub Pages.
