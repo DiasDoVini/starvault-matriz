@@ -574,7 +574,7 @@ function drawFighter(i) {
 function rulesHtml() {
   const t = X();
   const f = (k, label, unit, max, step) => `<label class="rule"><span>${label}</span><span class="cnum"><input type="number" data-rule="${k}" min="0" max="${max}" step="${step}" value="${DS.rules[k]}"> ${unit}</span></label>`;
-  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${played() ? t.aiRules : t.rulesHint}</p><div class="rgrid">${played() ? f("blind", t.rBlind, t.ptsU, 100, 5) : `${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}`}${f("back", t.rBack, "%", 100, 5)}</div></details>`;
+  return `<details class="help rules"><summary>${t.rulesT}</summary><p class="hint">${played() ? t.aiRules : t.rulesHint}</p><div class="rgrid">${played() ? f("blind", t.rBlind, t.ptsU, 100, 5) : `${f("slow", t.rSlow, t.ptsU, 100, 5)}${f("still", t.rStill, "%", 100, 5)}${f("haste", t.rHaste, t.ptsU, 100, 5)}${f("small", t.rSmall, t.ptsU, 100, 5)}${f("blind", t.rBlind, t.ptsU, 100, 5)}${f("react", t.rReact, "s", 3, 0.05)}`}${f("back", t.rBack, "%", 100, 5)}</div></details>`;
 }
 
 function drawSettings() {

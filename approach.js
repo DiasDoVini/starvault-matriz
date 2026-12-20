@@ -18,6 +18,17 @@ const WALK = (() => {
     kali: { s2: { hold: "use" } },
     caleo: { s2: { hold: "use" } },
   };
+  /** Metres from which a hero that could stay further away goes after a rival that does not fight close, when somebody
+   *  plays it (Mars: within reach of his dash). */
+  const PRESS = { marte: 8 };
+  /** Heroes without the bubble of shield around the body, and how wide they are next to the others (an estimate). */
+  const BARE = { marte: 0.5, niederhorn: 0.5 };
+  /** Does attack `x` ({form} or {item}) take in so much room that a narrower rival changes nothing? */
+  function wide(side, x) {
+    if (x.form) return !!x.form.cone || (x.form.reach != null && x.form.reach <= 5);
+    if (!x.item || x.item.key[0] !== "s") return false;
+    return x.item.carry != null || shapes(side, x.item.key).some((s) => (s.radius || 0) >= 2 || s.shape === "melee");
+  }
   /** Values that are only in an ability's text. */
   const PACE = { nemesis: { s0: { slow: [0.75, 0.7, 0.65, 0.6, 0.55] }, s2: { slow: 0.6, haste: 1.7 } } };
 
@@ -158,7 +169,8 @@ const WALK = (() => {
     if (own != null) return { k, at: own, auto: move.k === "auto" };
     const reaches = (list) => Math.min(...list.map((x) => x.reach).filter((x) => x != null));
     const go = k === "in" ? (close.length ? Math.min(...close.map((f) => (f.cone ? Math.min(GUESS.touch, f.reach ?? Infinity) : f.reach))) : Math.min(GUESS.near, reaches(used), reaches(items))) : Math.min(GUESS.far, best ? Math.max(...used.map((f) => f.reach ?? Infinity)) : reaches(used), reaches(items));
-    return { k, at: Math.max(go, GUESS.touch), auto: move.k === "auto" };
+    const near = move.k === "auto" && k === "keep" && best ? PRESS[side.hero] : null;
+    return { k, at: Math.max(go, GUESS.touch), press: near, auto: move.k === "auto" };
   }
 
   /** The distance where the two end up, of fighters already prepared (the faster one's choice, in short). */
@@ -169,5 +181,5 @@ const WALK = (() => {
     return keeping.length ? Math.min(...keeping.map((p) => p.want.at)) : dist;
   }
 
-  return { GUESS, primary, shapes, ready, speed, mastery, want, settle };
+  return { GUESS, BARE, wide, primary, shapes, ready, speed, mastery, want, settle };
 })();

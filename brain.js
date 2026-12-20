@@ -22,7 +22,7 @@ Object.assign(DTEXT.pt, {
   aiRules: "Com a IA só estes dois números contam; o resto vem do nível de cada um.",
   arPlayed: "Arena do Titã, em escala. Posições, desvios, golpes e tempos são os da luta; só o desenho dos ataques é ilustração. Embaixo, as habilidades e cartas de cada um: o número é quanto falta para recarregar.",
   nAi: "A IA é uma estimativa de como alguém joga, não o comportamento de jogadores reais: o tempo de reação, a pontaria, o desvio e a velocidade dos projéteis de cada nível foram escolhidos por esta página. A arena é plana, sem pilares no meio, saltos nem cobertura. Os 3 m do corpo a corpo e a lentidão das habilidades sem valor conhecido (30%) também são estimativas.",
-  aiWhy: { kill: "para finalizar", stop: "para interromper", combo: "aproveitou que o rival estava preso", setup: "para prender o rival", block: "para se proteger do golpe", heal: "para se recuperar", flee: "para escapar", apart: "para manter distância", engage: "para encurtar a distância", press: "para pressionar" },
+  aiWhy: { kill: "para finalizar", stop: "para interromper", combo: "aproveitou que o rival estava preso", setup: "para prender o rival", block: "para se proteger do golpe", heal: "para se recuperar", flee: "para escapar", apart: "para manter distância", proof: "para não ser preso", engage: "para encurtar a distância", press: "para pressionar" },
 });
 Object.assign(DTEXT.en, {
   whoPlays: "Who plays",
@@ -42,14 +42,14 @@ Object.assign(DTEXT.en, {
   aiRules: "With the AI only these two numbers count; the rest comes from each one's level.",
   arPlayed: "The Titan's arena, to scale. Positions, dodges, hits and times are the fight's; only the look of the attacks is an illustration. At the bottom, each one's abilities and cards: the number is the recharge time left.",
   nAi: "The AI is an estimate of how somebody plays, not the behaviour of real players: each level's reaction time, aim, dodging and the speed of what flies were chosen by this page. The arena is flat, with no pillars in the middle, jumps or cover. The 3 m of melee attacks and the slowdown of abilities without a known value (30%) are estimates too.",
-  aiWhy: { kill: "to finish", stop: "to interrupt", combo: "while the rival was held", setup: "to hold the rival", block: "to block the attack", heal: "to recover", flee: "to escape", apart: "to keep its distance", engage: "to close in", press: "to press on" },
+  aiWhy: { kill: "to finish", stop: "to interrupt", combo: "while the rival was held", setup: "to hold the rival", block: "to block the attack", heal: "to recover", flee: "to escape", apart: "to keep its distance", proof: "to resist the control", engage: "to close in", press: "to press on" },
 });
 
 const BRAIN = (() => {
   const STEP = 0.05; // s between two looks at the ground
   const WALL = 20.5; // m from the middle to the pillars
   const DOOR = [0.928, -0.372]; // the line between the two gates, where a fight starts
-  const BODY = 0.5; // m from the middle of a fighter to its side
+  const BODY = 0.5; // m from the middle of a fighter to its side, with its bubble of shield
   const TURN = 0.09; // s to change pace
   /** react = s to answer what it sees; think = s between two decisions; aim = how far off it points (degrees); lag = s
    *  its aim stays behind; lead = how well it aims ahead; strafe = how much it moves aside; flip = s between two
@@ -184,9 +184,12 @@ const BRAIN = (() => {
     }
     /** Does it strike all around its user? */
     const around = (i, it) => shape(i, it).anchor === "self" && shape(i, it).shape === "circle" && !!shape(i, it).radius && it.carry == null && !(it.more && it.more.wave);
+    /** The same of fighter i: some have no bubble, and are harder to hit. */
+    const body = (i) => BODY * (WALK.BARE[sides[i].hero] ?? 1);
     /** Metres around the place where it still counts. */
     function width(i, it) {
-      const s = shape(i, it);
+      const s = shape(i, it),
+        BODY = body(1 - i);
       if (it.more && it.more.wave) return 4.2;
       if (it.carry != null) return Math.max(s.radius || 0, 1.2) + BODY;
       if (s.shape === "circle" && s.radius) return s.radius + BODY * 0.5;
@@ -230,10 +233,11 @@ const BRAIN = (() => {
         F = f.v ? Math.min(d / f.v, 1.5) : 0;
         homing = !!f.homing;
         close = !!x.form && x.form.reach != null && x.form.reach <= 5;
+        const BODY = body(j);
         r = BODY + (f.blast || 0);
         if (x.form && x.form.cone) r = BODY + 0.4 + d * 0.3;
         // (a swing takes in more than a shot, but the other one is never still)
-        else if (close) r = Math.max(r, 0.85);
+        else if (close) r = Math.max(r, 0.35 + BODY);
       }
       const blind = w.has(i, "blind", t) ? w.blind : 0;
       const tr = t - F,
@@ -288,7 +292,7 @@ const BRAIN = (() => {
       const u = unit([P[i][0] - from[0], P[i][1] - from[1]]),
         d = [P[j][0] - from[0], P[j][1] - from[1]];
       const along = d[0] * u[0] + d[1] * u[1];
-      return along > 0 && along < off(i, from) + BODY && Math.abs(d[0] * u[1] - d[1] * u[0]) <= width(i, it);
+      return along > 0 && along < off(i, from) + body(j) && Math.abs(d[0] * u[1] - d[1] * u[0]) <= width(i, it);
     }
     /** It turned: its target, if quick enough, steps out of the way before second `at`. */
     function returns(t, i, at) {
@@ -334,7 +338,8 @@ const BRAIN = (() => {
     function inside(z, i, p = P[i]) {
       const c = z.at || P[z.i];
       const x = p[0] - c[0],
-        y = p[1] - c[1];
+        y = p[1] - c[1],
+        BODY = body(i);
       // (a wall of fire lies across the way)
       if (z.box) return Math.abs(x * z.box.u[0] + y * z.box.u[1]) <= z.box.w + BODY && Math.abs(x * -z.box.u[1] + y * z.box.u[0]) <= z.box.l + BODY;
       return Math.hypot(x, y) <= z.r + BODY * 0.5;
@@ -350,6 +355,9 @@ const BRAIN = (() => {
         theirs = fs[j].share();
       // (who fights close stays well inside its reach)
       let range = want.k === "in" ? Math.max(want.at * 0.72, 1.1) : want.at;
+      // some go after whoever does not fight close, unless they are losing
+      const bold = want.press && !(prep[j].want && prep[j].want.k === "in") && !(L.wait >= 2 && share < 0.35 && theirs > share + 0.1);
+      if (bold) range = Math.min(range, want.press);
       if (want.k === "keep") {
         const foe = prep[j].want;
         // out of the hands of who fights close
@@ -554,6 +562,18 @@ const BRAIN = (() => {
       return Math.max(most, sum / 1.5);
     }
 
+    /** Is the rival about to stun or hold side i, in time for the immunity that ability `it` gives from its start? */
+    function braces(t, i, it) {
+      const L = lv4[i],
+        j = 1 - i;
+      const c = fs[j].casting;
+      if (L.wait < 5 || !c || w.has(i, "controlImmune", t)) return false;
+      const x = prep[j].items[c[0]];
+      const proof = it.acts.find((a) => a.me && a.st === "controlImmune");
+      if (!proof || !x.hard || !x.aims || (x.more && x.more.zoneStates)) return false;
+      const in_ = c[1] + (apart(x) ? flight(j, x, gap()) : 0) - t;
+      return in_ > 0 && in_ < proof.dur - 0.03 && t > c[1] - x.cast + L.react;
+    }
     const KEEP = 2.5; // m beyond the rival's reach from which a burst of speed gets away from it (any further wastes it)
     /** What using ability n of side i would be worth now: [value, why]. */
     function worth(t, i, n) {
@@ -582,6 +602,7 @@ const BRAIN = (() => {
       }
       // a protection against what the rival is doing: its condition already says when
       if (it.feet && it.feet.me) return [fair ? 1.6 : 0.5, "block"];
+      if (it.more && it.more.first && braces(t, i, it)) return [2.2, "proof"];
       let v = 0,
         why = "press";
       let dmg = 0,
@@ -741,7 +762,7 @@ const BRAIN = (() => {
     /** Is it pointless to shoot now? */
     const idle = (t, i) => !!lv4[i] && lv4[i].wait >= 2 && until(1 - i, t, ["invincible"]) > 0;
 
-    return { STEP, gap, startsAt: (i) => mind[i].thinkAt, advance, tick, leap, strike, seen, ahead, off, crosses, returns, zone, inside, wall, behind, choose, idle, near, away, bursts, mends, pushes, hurt, posAt, level: lv4, past, next: () => (begun + 1) * STEP, due: (t) => (!!lv4[0] && t >= mind[0].thinkAt) || (!!lv4[1] && t >= mind[1].thinkAt) };
+    return { STEP, gap, startsAt: (i) => mind[i].thinkAt, advance, tick, leap, strike, seen, ahead, off, crosses, returns, zone, inside, wall, behind, choose, idle, braces, near, away, bursts, mends, pushes, hurt, posAt, level: lv4, past, next: () => (begun + 1) * STEP, due: (t) => (!!lv4[0] && t >= mind[0].thinkAt) || (!!lv4[1] && t >= mind[1].thinkAt) };
   }
   return { make, LEVELS, STEP };
 })();

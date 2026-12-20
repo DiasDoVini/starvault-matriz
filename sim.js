@@ -109,6 +109,8 @@ const DTEXT = {
     rSlow: "Alvo lento: acerto +",
     rStill: "Alvo atordoado, congelado ou imobilizado: acerto mínimo",
     rHaste: "Alvo veloz: acerto −",
+    rSmall: "Alvo sem bolha de escudo (Mars, Niederhorn): acerto − (habilidades: metade)",
+    nSmall: "{h} não tem a bolha de escudo em volta do corpo: é um alvo menor, mais difícil de acertar (tamanho estimado). Não muda golpes de perto, escopeta nem explosões grandes.",
     rBlind: "Atacante cego: acerto −",
     rReact: "Tempo de reação a uma habilidade do rival",
     rBack: "Velocidade ao recuar, da normal",
@@ -336,6 +338,8 @@ const DTEXT = {
     nSpared: "{l}: não causa dano {w}, então não é usado",
     nSparedW: { tower: "na torre", core: "no core", titan: "no Titã" },
     nAlways: "Mira, esquiva e cobertura entram só pela chance de acertar. Os dois se movem em linha reta, num campo aberto: não há paredes nem saltos.",
+    nFirst: "{l} dá imunidade a controle desde o começo do avanço. Com a IA, quem joga bem (Experiente ou Profissional) avança na hora em que o rival vai atordoar ou prender.",
+    eShort: "{l}: não chegou ao rival",
     nBack: "{l} vai reto até {r} m e volta reto para a mão, a {v} m/s (estimativa). Pode acertar uma vez na ida e outra na volta. Com a IA, a volta só acerta quem estiver no caminho; com chance fixa, cada passagem tem o seu sorteio.",
     eBack: "{l}, na volta",
     nGuess: "São estimativas desta página, não números do jogo: as chances de acerto, o tempo de reação, os 3 m do corpo a corpo, a velocidade ao recuar, a lentidão das habilidades sem valor conhecido (30%) e a parte dos projéteis da espingarda que acerta a cada distância.",
@@ -427,6 +431,8 @@ const DTEXT = {
     rSlow: "Slowed target: chance +",
     rStill: "Stunned, frozen or rooted target: least chance",
     rHaste: "Hasted target: chance −",
+    rSmall: "Target without a shield bubble (Mars, Niederhorn): chance − (abilities: half)",
+    nSmall: "{h} has no shield bubble around the body: a smaller target, harder to hit (estimated size). It changes nothing for close attacks, shotguns and big explosions.",
     rBlind: "Blinded attacker: chance −",
     rReact: "Time to react to a rival's ability",
     rBack: "Speed when backing away, of the normal one",
@@ -651,6 +657,8 @@ const DTEXT = {
     nSpared: "{l}: deals no damage {w}, so it is not used",
     nSparedW: { tower: "to the tower", core: "to the core", titan: "to the Titan" },
     nAlways: "Aim, dodging and cover only count through the chance to hit. Both move in a straight line over open ground: no walls or jumps.",
+    nFirst: "{l} gives immunity to control from the start of the dash. With the AI, good players (Skilled or Pro) dash when the rival is about to stun or hold them.",
+    eShort: "{l}: did not get to the rival",
     nBack: "{l} goes straight for {r} m and comes straight back to the hand, at {v} m/s (an estimate). It can hit once on each way. With the AI, the way back only hits who is in its path; with a fixed chance, each pass has its own roll.",
     eBack: "{l}, on its way back",
     nGuess: "These are estimates of this page, not the game's numbers: the chances to hit, the reaction time, the 3 m of melee attacks, the speed when backing away, the slowdown of abilities without a known value (30%) and the share of the shotgun's pellets that hits at each distance.",
@@ -726,7 +734,7 @@ const ACC = { p: 70, a: 80 };
 const BAR_FROM = 25;
 /** What being slow, still, fast or blinded does to the chance, in points, how long a fighter takes to react, and the
  *  share of its speed (%) it keeps while it backs away. */
-const RULES = { slow: 20, still: 95, haste: 10, blind: 50, react: 0.2, back: 60 };
+const RULES = { slow: 20, still: 95, haste: 10, blind: 50, small: 20, react: 0.2, back: 60 };
 /** Ways of dealing with the distance: by the hero's attacks, closing in, keeping a distance, not moving. */
 const MOVES = ["auto", "in", "keep", "stay"];
 /** Metres a melee form of the primary attack reaches (an estimate). */
@@ -869,6 +877,7 @@ function prepareKit(kit, sl, hl, hero, label, own, notes, live) {
       cd = more.boost.refill;
       if (notes) notes.push(put(X().nBoost, { l: label, s: fmtNum(BURST, 1) }));
     }
+    if (more.first && live && notes) notes.push(put(X().nFirst, { l: label }));
     if (more.flies && live && notes) notes.push(put(X().nBack, { l: label, r: fmtNum(kn(kit.range, sl, hl), 0), v: fmtNum(more.flies, 0) }));
     if (more.field && notes) notes.push(put(X().nField, { l: label }));
     if (more.mend && notes) notes.push(put(X().nMend, { l: label, p: fmtNum(MEND * 100, 0) }));
@@ -1001,6 +1010,7 @@ function prepare(side, cfg, notes) {
   const out = { items, skills, interval, fire, energy, primaryMult, permanent, value: hero.values[row.value], hero, pack: 1 };
   if (live) {
     out.forms = primaryForms(side, out, cfg.dist);
+    if (notes && WALK.BARE[side.hero]) notes.push(put(X().nSmall, { h: nm(hero.name) }));
     if (notes) for (const f of out.forms) if (f.push) notes.push(put(X().nPush, { l: nm(f.name), m: fmtNum(PUSH.most, 0) }));
     out.speed = WALK.speed(side);
     out.want = WALK.want(side, out.forms, items.filter((x) => x.aims));
@@ -1276,7 +1286,7 @@ function simulate(sides, cfg) {
 
   /** Does an attack of side i land now? what = "p" (primary) or "a" (abilities). The rival's states and a blinded
    *  attacker change the chance set for the fighter. */
-  function lands(i, what, t) {
+  function lands(i, what, t, x) {
     const j = 1 - i;
     // a building (or the Titan, as big as one) does not dodge
     if (prep[j].solid) return true;
@@ -1286,6 +1296,9 @@ function simulate(sides, cfg) {
       else {
         if (has(j, "slow", t)) p += rules.slow;
         if (has(j, "haste", t)) p -= rules.haste;
+        // no bubble of shield around it: a smaller target, except for what takes in a lot of room (abilities
+        // are slower to come, or follow the rival: half of it)
+        if (WALK.BARE[sides[j].hero] && !WALK.wide(sides[i], x || {})) p -= rules.small * (what === "a" ? 0.5 : 1);
         p = Math.min(p, 100);
       }
       if (has(i, "blind", t)) p -= rules.blind;
@@ -1300,7 +1313,7 @@ function simulate(sides, cfg) {
   /** The same, whoever plays: an attack played by somebody lands when it gets to where the rival is. x = what
    *  attacks: {form, mode} or {item}. Returns {hit, at: where it went (only when somebody plays)}. */
   function meets(i, what, t, x) {
-    if (!mind || !mind.level[i] || prep[1 - i].solid) return { hit: lands(i, what, t), at: null };
+    if (!mind || !mind.level[i] || prep[1 - i].solid) return { hit: lands(i, what, t, x), at: null };
     return mind.strike(t, i, x);
   }
 
@@ -1827,6 +1840,11 @@ function simulate(sides, cfg) {
     const src = fs[i].itemSrc[idx];
     if (live) {
       carry(t, i, item);
+      // (a dash that began out of reach)
+      if (item.more && item.more.first && item.carry != null && gap > WALK.GUESS.touch + 1.5 && prep[i].want && prep[i].want.k !== "stay") {
+        event(t, i, "cast", put(t_.eShort, { l: item.label }));
+        return false;
+      }
       if (item.hold === "use") fs[i].holdT = t + Math.max(0, ...item.acts.map((a) => (isFinite(a.dur ?? Infinity) ? a.dur : 0)));
       // a wave on the ground takes its time to get to the rival
       if (!arrived && item.more && item.more.wave) {
@@ -1856,7 +1874,7 @@ function simulate(sides, cfg) {
           // (what comes back stops at it: it never gets behind the rival)
           for (const a of item.acts) if (a.do === "damage") hit(t, i, a.amount * (item.more && item.more.flies ? 1 : a.hits), a.type, src, null, wall);
           if (!item.acts.some((a) => a.do === "damage")) event(t, 1 - i, "hit", put(t_.eHeld, { w: wall.label, l: item.label, d: 0, r: fmtInt(Math.max(wall.max * (1 - (t - wall.from) / wall.dur) - wall.took, 0)) }));
-          return applyActs(t, i, item, src, (a) => !!a.me);
+          return applyActs(t, i, item, src, (a) => !!a.me && !(item.more && item.more.first));
         }
         if (item.more && item.more.flies) return passes(t, i, item, src, arrived);
         const aimed = !(item.feet && item.feet.me) && item.acts.some((a) => onUse(a) || (mind && a.do === "dot" && a.zone));
@@ -1868,7 +1886,7 @@ function simulate(sides, cfg) {
           rep.sources[i][src].miss = (rep.sources[i][src].miss || 0) + 1;
         }
         frame(t, "land", i, { key: item.key, missed, cast: item.cast, gap, at: m && m.at });
-        return applyActs(t, i, item, src, () => true, missed, m && m.at);
+        return applyActs(t, i, item, src, (a) => !(a.me && item.more && item.more.first), missed, m && m.at);
       }
     }
     if (item.nextHit) {
@@ -2031,7 +2049,7 @@ function simulate(sides, cfg) {
     // an ability in course that locks the weapon (artillery, Static Storm): no other weapon mode until it ends
     if (f.mode && f.mode.until > t + EPS && f.mode.mult <= 0 && it.acts.some((a) => a.do === "mode")) return false;
     if (has(i, "root", t) && (it.mobility || (it.range != null && it.range < gap))) return false;
-    if (live && !inRange(i, it)) return false;
+    if (live && !inRange(i, it) && !(it.more && it.more.first && mind && mind.level[i] && mind.braces(t, i, it))) return false;
     return true;
   }
 
@@ -2161,6 +2179,8 @@ function simulate(sides, cfg) {
         // aiming at the enemy breaks one's own invisibility
         frame(t, "use", i, { key: it.key, cast: it.cast, use: f.use });
         if (it.aims) lose(i, t, (s) => s[0] === "invisible");
+        // what it does to its user from the start
+        if (live && it.more && it.more.first) applyActs(t, i, it, f.itemSrc[idx], (a) => !!a.me);
         if (it.cast <= EPS) {
           f.casting = null;
           if (land(t, i, idx)) return end(i, t);
