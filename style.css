@@ -1410,6 +1410,15 @@ dialog { border-radius: 8px; }
 .mframe.full .mzoom { right: calc(12px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
 html:has(.mframe.full) { overflow: hidden; }
 
+
+/* clips: video and GIF of a fight or a play */
+.fmbox canvas, .fmbox video, .fmbox img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(58vh, 540px); margin: 0 auto; border-radius: var(--r); }
+.clkind { margin-top: 2px; }
+.clkind button { padding: 7px 16px; }
+.clsays { margin: 6px 0 0; font-size: 13px; }
+.abar [data-a="clip"] { order: 1; }
+@media (max-width: 860px) { .abar [data-a="clip"] { order: 0; } }
+.fmbox:empty { display: none; }
 /* ---------------------------------------------------------------- fingers: nothing smaller than a fingertip */
 .tip.sheet { left: 0; right: 0; bottom: var(--foot); top: auto; max-width: none; max-height: 62dvh; overflow-y: auto; pointer-events: auto; border-width: 2px 0 0; border-color: var(--accent2); border-radius: 0; padding: 14px 18px 18px; font-size: 15px; background: var(--well); box-shadow: 0 -20px 60px #000c; }
 dialog .tip.sheet { bottom: 0; }

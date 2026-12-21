@@ -1,43 +1,35 @@
-// The strategy board as a video: the simulation (or the steps, when there is nothing to simulate) is played once in
-// the background, then drawn on a canvas and recorded by the browser as it plays.
+// The strategy board as a video or a GIF: the simulation (or the steps, when there is nothing to simulate) is played
+// once in the background, then drawn picture by picture (clip.js records or puts them together).
 "use strict";
 
 const FTEXT = {
   pt: {
-    fmBtn: "● Gravar vídeo",
-    fmTitle: "Vídeo da jogada",
-    fmLead: "Grava a simulação do começo ao fim, com as rotas, as lutas e as ondas de creeps como estão agora.",
+    fmBtn: "⤓ Vídeo ou GIF",
+    fmTitle: "Vídeo ou GIF da jogada",
+    fmLead: "A simulação do começo ao fim, com as rotas, as lutas e as ondas de creeps como estão agora.",
     fmLen: "Duração máxima",
     fmSec: "{n} s",
     fmView: "Mostrar",
     fmNear: "perto da ação",
     fmAll: "o mapa inteiro",
     fmName: "Título (opcional)",
-    fmGo: "Gravar",
-    fmAgain: "Gravar de novo",
     fmCount: "Calculando a jogada…",
     fmRec: "Gravando: {a} de {b} s. Deixe esta aba aberta na tela.",
-    fmDone: "Pronto: {s} s, {m} MB.",
-    fmFail: "Este navegador não conseguiu gravar o vídeo.",
     fmEmpty: "Ainda não há o que gravar: trace uma rota, ligue as ondas de creeps ou crie mais de uma etapa.",
     fmWhat: "JOGADA",
   },
   en: {
-    fmBtn: "● Record video",
-    fmTitle: "Video of the play",
-    fmLead: "Records the simulation from start to end, with the routes, the fights and the creep waves as they are now.",
+    fmBtn: "⤓ Video or GIF",
+    fmTitle: "Video or GIF of the play",
+    fmLead: "The simulation from start to end, with the routes, the fights and the creep waves as they are now.",
     fmLen: "Longest length",
     fmSec: "{n} s",
     fmView: "Show",
     fmNear: "close to the action",
     fmAll: "the whole map",
     fmName: "Title (optional)",
-    fmGo: "Record",
-    fmAgain: "Record again",
     fmCount: "Working out the play…",
     fmRec: "Recording: {a} of {b} s. Keep this tab on screen.",
-    fmDone: "Done: {s} s, {m} MB.",
-    fmFail: "This browser could not record the video.",
     fmEmpty: "There is nothing to record yet: draw a route, turn the creep waves on or make more than one step.",
     fmWhat: "PLAY",
   },
@@ -53,10 +45,10 @@ const FILM = {
   longest: 900, // s of simulation recorded at most, with routes
   waves: 240, // and with waves alone
   tail: 2, // s shown after everything ends
-  types: ["video/mp4;codecs=avc1.4d0028", "video/mp4", "video/webm;codecs=vp9", "video/webm"],
+  gif: [960, 540], // (a GIF is smaller)
 };
-const FM = { len: 30, near: true, name: "", turn: 0 };
-const canFilm = () => !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream;
+const FM = { len: 30, near: true, name: "", kind: "video" };
+const canFilm = () => typeof HTMLCanvasElement !== "undefined";
 
 // ------------------------------------------------------------------ the play, worked out beforehand
 
@@ -377,91 +369,55 @@ function filmFrame(p, play, kit, view, t, rate) {
 
 // ------------------------------------------------------------------ the recording
 
-/** Records the play into a video: {blob, seconds, ext}. */
-async function record(canvas, play, kit, tell, alive) {
-  const mime = FILM.types.find((x) => MediaRecorder.isTypeSupported(x));
-  const view = filmView(play);
-  const p = pen(canvas.getContext("2d"));
-  const whole = (play.shots.length - 1) * FILM.step;
-  const rate = Math.max(whole / FM.len, 1);
-  const seconds = whole / rate;
-  filmFrame(p, play, kit, view, 0, rate);
-  const rec = new MediaRecorder(canvas.captureStream(FILM.fps), { mimeType: mime, videoBitsPerSecond: 6e6 });
-  const parts = [];
-  rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
-  const closed = new Promise((ok, fail) => {
-    rec.onstop = ok;
-    rec.onerror = (e) => fail(e.error || new Error("recorder"));
-  });
-  rec.start(1000);
-  const start = performance.now();
-  await new Promise((ok) => {
-    const frame = () => {
-      const t = (performance.now() - start) / 1000;
-      if (!alive()) return ok();
-      filmFrame(p, play, kit, view, Math.min(t, seconds) * rate, rate);
-      tell(Math.min(t, seconds), seconds);
-      if (t >= seconds + 0.2) return ok();
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  });
-  rec.stop();
-  await closed;
-  return { blob: new Blob(parts, { type: mime.split(";")[0] }), seconds, ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
-}
-
-/** The window of the video: how long, how close, and then the video itself. */
+/** The window of the clip: video or GIF, how long, how close, and then the clip itself. */
 function openFilm() {
-  const t = X(),
-    s = ST();
+  const t = X();
   pauseWaves();
   drawBar();
-  const dlg = $("picker");
-  dlg.innerHTML = `<div class="phead"><span class="dt">${t.fmTitle}</span><span class="sp"></span><button class="small xbtn" id="pclose" aria-label="×">✕</button></div>
-    <div class="plist sbody"><p class="hint">${t.fmLead}</p><div class="fmset"><label>${t.fmLen} <select id="fmlen">${[15, 30, 60, 120].map((n) => `<option value="${n}"${FM.len === n ? " selected" : ""}>${put(t.fmSec, { n })}</option>`).join("")}</select></label><label>${t.fmView} <select id="fmnear"><option value="1"${FM.near ? " selected" : ""}>${t.fmNear}</option><option value="0"${FM.near ? "" : " selected"}>${t.fmAll}</option></select></label><input id="fmname" maxlength="60" autocomplete="off" placeholder="${t.fmName}" aria-label="${t.fmName}" value="${esc(FM.name)}"></div>
-    <div class="sprev fmbox" id="fmbox"></div><p class="hint" id="fmsay" aria-live="polite"></p></div><div class="sbtns" id="fmbtns"><button class="btn go" id="fmgo">${t.fmGo}</button></div>`;
-  $("pclose").onclick = () => dlg.close();
-  dlg.addEventListener("close", () => FM.turn++, { once: true });
-  $("fmlen").onchange = (e) => (FM.len = +e.target.value);
-  $("fmnear").onchange = (e) => (FM.near = e.target.value === "1");
-  $("fmname").oninput = (e) => (FM.name = e.target.value.trim());
-  const go = async () => {
-    const turn = ++FM.turn;
-    const alive = () => turn === FM.turn;
-    const off = (v) => dlg.querySelectorAll("#fmgo, .fmset select, .fmset input").forEach((x) => (x.disabled = v));
-    const tell = (text) => alive() && $("fmsay") && ($("fmsay").textContent = text);
-    off(true);
-    tell(t.fmCount);
-    try {
+  const SHORT = [15, 30];
+  openClip({
+    title: t.fmTitle,
+    lead: t.fmLead,
+    fields: [
+      { k: "kind", value: FM.kind },
+      { k: "len", label: t.fmLen, value: FM.len, options: [15, 30, 60, 120].map((n) => [n, put(t.fmSec, { n })]) },
+      { k: "near", label: t.fmView, value: FM.near ? "1" : "0", options: [["1", t.fmNear], ["0", t.fmAll]] },
+      { k: "name", label: t.fmName, text: true, value: FM.name },
+    ],
+    changed(v, dlg) {
+      // (a GIF of minutes would be far too heavy)
+      const len = dlg.querySelector("[data-k=len]");
+      for (const o of len.options) o.disabled = v.kind === "gif" && !SHORT.includes(+o.value);
+      if (v.kind === "gif" && !SHORT.includes(+v.len)) len.value = v.len = 30;
+      Object.assign(FM, { kind: v.kind, len: +v.len, near: v.near === "1", name: v.name || "" });
+    },
+    async make(v, box, tell, alive) {
+      Object.assign(FM, { kind: v.kind, len: +v.len, near: v.near === "1", name: v.name || "" });
+      tell(t.fmCount);
       const [play, kit] = await Promise.all([filmPlay(alive), filmKit()]);
-      if (!alive()) return;
+      if (!alive()) return null;
       if (!play) {
-        off(false);
-        return tell(t.fmEmpty);
+        tell(t.fmEmpty);
+        return null;
       }
       kit.ways = Object.keys(PL.routes).map((id) => ({ pts: routeWay(id).pts, color: SIDE_HEX_MAP(+id[0]) }));
+      const view = filmView(play);
+      const whole = (play.shots.length - 1) * FILM.step;
+      const rate = Math.max(whole / FM.len, 1);
+      const seconds = whole / rate;
       const canvas = Object.assign(document.createElement("canvas"), { width: FILM.w, height: FILM.h });
-      $("fmbox").replaceChildren(canvas);
-      const out = await record(canvas, play, kit, (a, b) => tell(put(t.fmRec, { a: Math.floor(a), b: Math.ceil(b) })), alive);
-      if (!alive()) return;
-      const url = URL.createObjectURL(out.blob);
-      dlg.addEventListener("close", () => URL.revokeObjectURL(url), { once: true });
-      const video = Object.assign(document.createElement("video"), { src: url, controls: true, loop: true, muted: true });
-      $("fmbox").replaceChildren(video);
-      tell(put(t.fmDone, { s: fmtNum(out.seconds, 0), m: fmtNum(out.blob.size / 1e6, 1) }));
-      off(false);
-      $("fmgo").textContent = t.fmAgain;
-      $("fmgo").classList.remove("go");
-      dlg.querySelectorAll("[data-way]").forEach((x) => x.remove());
-      const film = { blob: out.blob, url, name: `starvault-${t.fmWhat.toLowerCase()}.${out.ext}` };
-      for (const way of imageWays(note).filter((x) => x.k !== "copy")) $("fmbtns").appendChild(Object.assign(document.createElement("button"), { className: "btn go", textContent: s[way.k], onclick: () => way.run(film) })).dataset.way = way.k;
-    } catch (e) {
-      console.error(e);
-      off(false);
-      tell(t.fmFail);
-    }
-  };
-  $("fmgo").onclick = go;
-  dlg.showModal();
+      const p = pen(canvas.getContext("2d"));
+      const at = (sec) => filmFrame(p, play, kit, view, Math.min(sec, seconds) * rate, rate);
+      const name = `starvault-${t.fmWhat.toLowerCase()}`;
+      if (v.kind === "gif") {
+        const fps = CLIP.gif.fps;
+        const [w, h] = FILM.gif;
+        const blob = await makeGif({ w, h, count: Math.floor(seconds * fps) + 1, ms: 1000 / fps, draw: (i, g) => (at(i / fps), g.drawImage(canvas, 0, 0, w, h)), tell: (k) => tell(put(CT().clGifNow, { p: Math.round(k * 100) })), alive });
+        return blob && { blob, seconds, name: name + ".gif" };
+      }
+      box.replaceChildren(canvas);
+      const out = await recordVideo(canvas, seconds, at, (a, b) => tell(put(t.fmRec, { a: Math.floor(a), b: Math.ceil(b) })), alive);
+      return alive() && { blob: out.blob, seconds: out.seconds, name: `${name}.${out.ext}` };
+    },
+  });
 }

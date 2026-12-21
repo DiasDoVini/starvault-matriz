@@ -15,6 +15,15 @@ Object.assign(DTEXT.pt, {
   arSpeed: "Velocidade",
   arCam: { near: "Seguir", wide: "Arena inteira" },
   arFull: "Tela cheia",
+  arClip: "Baixar em vídeo ou GIF",
+  clFight: "Vídeo ou GIF da luta",
+  clFightLead: "A luta que está na arena, do começo ao fim, com as barras de vida e o que cada um usa.",
+  clShape: "Enquadramento",
+  clWide16: "Deitado 16:9",
+  clSquare: "Quadrado",
+  clTall: "Em pé 9:16",
+  clSpeed: "Velocidade",
+  clCam: "Câmera",
   arMiss: "errou",
   arHeld: "bloqueado",
   arWon: "{name} venceu",
@@ -34,6 +43,15 @@ Object.assign(DTEXT.en, {
   arSpeed: "Speed",
   arCam: { near: "Follow", wide: "Whole arena" },
   arFull: "Full screen",
+  arClip: "Download as video or GIF",
+  clFight: "Video or GIF of the fight",
+  clFightLead: "The fight in the arena from start to end, with the health bars and what each one uses.",
+  clShape: "Frame",
+  clWide16: "Landscape 16:9",
+  clSquare: "Square",
+  clTall: "Portrait 9:16",
+  clSpeed: "Speed",
+  clCam: "Camera",
   arMiss: "missed",
   arHeld: "blocked",
   arWon: "{name} won",
@@ -57,12 +75,21 @@ const ARENA = (() => {
     play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5z"/></svg>',
     pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>',
     again: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a5 5 0 1 0 5 5h-1.6A3.4 3.4 0 1 1 8 4.6V7l4-3-4-3z"/></svg>',
+    clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.2 1.5h1.6v7.3l2.6-2.6 1.1 1.1L8 11.8 3.5 7.3l1.1-1.1 2.6 2.6zM2 12.6h12v1.9H2z"/></svg>',
     full: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v1.6H3.6V7H2zM9 2h5v5h-1.6V3.6H9zM2 9h1.6v3.4H7V14H2zM12.4 9H14v5H9v-1.6h3.4z"/></svg>',
   };
   const { rgba } = FX;
   const A = { el: null, rep: null, ready: false, t: BEFORE, on: false, speed: 1, chosen: false, wide: false, seen: true, last: 0, frame: 0, used: false };
   const photo = typeof Image === "undefined" ? null : new Image();
   const faces = {};
+  const loads = []; // (pictures still on their way, for a clip that needs all of them)
+  const loaded = (img) =>
+    loads.push(
+      new Promise((ok) => {
+        img.addEventListener("load", ok, { once: true });
+        img.addEventListener("error", ok, { once: true });
+      })
+    );
   let onTime = null;
 
   /** The last entry of a list [[t, …], …] that has happened at second t. */
@@ -90,6 +117,7 @@ const ARENA = (() => {
     g.fillStyle = heroColor(key);
     g.fill();
     const img = new Image();
+    loaded(img);
     img.onload = () => {
       g.clip();
       g.drawImage(img, 0, 0, 128, 128);
@@ -105,6 +133,7 @@ const ARENA = (() => {
     if (!src) return null;
     if (!art[src]) {
       art[src] = new Image();
+      loaded(art[src]);
       art[src].onload = paint;
       art[src].src = src;
     }
@@ -147,8 +176,8 @@ const ARENA = (() => {
 
   // ------------------------------------------------------------------ the picture
 
-  function view(W, H, top) {
-    const c = { g: A.g, t: A.t, W, H };
+  function view(W, H, top, g = A.g) {
+    const c = { g, t: A.t, W, H };
     const cam = A.t > 0 ? A.ways.camera(A.t) : A.ways.camera(0);
     const k = A.wide ? 1 : A.t < 0 ? Math.pow(A.t / BEFORE, 2) : 0;
     const [cx, cy, hx, hy] = cam.map((v, n) => v + (WHOLE[n] - v) * k);
@@ -563,10 +592,16 @@ const ARENA = (() => {
       A.canvas.height = Math.round(H * dpr);
       A.canvas.style.height = H + "px";
     }
-    const g = A.g;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    A.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(A.g, W, H);
+    clock();
+  }
+
+  /** The fight at the moment A.t, on g, W × H. */
+  function draw(g, W, H) {
+    const small = W < 560;
     const names = sideNames();
-    const c = view(W, H, small ? 56 : 62);
+    const c = view(W, H, small ? 56 : 62, g);
     PLACE.draw(c, photo);
     A.fx.draw(c, 0);
     // the line between them
@@ -589,7 +624,34 @@ const ARENA = (() => {
     }
     kits(c, small);
     board(c, names, small, spots);
-    clock();
+  }
+
+  /** The fight at second t on g (W × H, drawn `scale` times bigger), for a clip; the arena on the page stays as it is. */
+  function render(g, W, H, t, o = {}) {
+    setUp();
+    const was = [A.t, A.wide];
+    [A.t, A.wide] = [t, !!o.wide];
+    g.setTransform(o.scale || 1, 0, 0, o.scale || 1, 0, 0);
+    draw(g, W, H);
+    [A.t, A.wide] = was;
+  }
+  /** The moments of the fight a clip shows, `fps` a second, as the arena plays them at `speed`. */
+  function times(fps, speed) {
+    const out = [];
+    for (let t = BEFORE; t < A.end + AFTER; ) {
+      out.push(t);
+      const last = speed > 0.3 && A.rep.winner != null && A.end > 1.5 && t > A.end - 0.3 && t < A.end + 0.12;
+      t += (last ? Math.min(speed, 0.25) : speed) / fps;
+    }
+    out.push(A.end + AFTER);
+    return out;
+  }
+  /** Waits for every picture the fight uses. */
+  async function warm(W, H) {
+    const c = Object.assign(document.createElement("canvas"), { width: 8, height: 8 }).getContext("2d");
+    for (const t of [0, A.end / 2, A.end]) render(c, W, H, t);
+    if (!photo.complete) loaded(photo);
+    await Promise.all(loads.splice(0));
   }
 
   // ------------------------------------------------------------------ the controls
@@ -661,7 +723,7 @@ const ARENA = (() => {
     const el = document.createElement("div");
     el.className = "arena";
     A.el = el;
-    el.innerHTML = `<div class="astage" tabindex="0"><canvas role="img"></canvas><button class="abig"></button></div><div class="abar"><button class="aplay" data-a="play"></button><div class="aline"><div class="aticks" aria-hidden="true"></div><input type="range" min="0" max="1" step="0.01" value="0"></div><output></output><button class="aplay" data-a="full">${ICON.full}</button><div class="seg aspeed" role="group">${[0.25, 0.5, 1, 2].map((v) => `<button data-v="${v}">${{ 0.25: "¼", 0.5: "½" }[v] || v}×</button>`).join("")}</div><div class="seg acam"><button data-c="near"></button><button data-c="wide"></button></div></div><details class="help"><summary></summary><p class="hint"></p></details>`;
+    el.innerHTML = `<div class="astage" tabindex="0"><canvas role="img"></canvas><button class="abig"></button></div><div class="abar"><button class="aplay" data-a="play"></button><div class="aline"><div class="aticks" aria-hidden="true"></div><input type="range" min="0" max="1" step="0.01" value="0"></div><output></output><button class="aplay" data-a="full">${ICON.full}</button><button class="aplay aclip" data-a="clip">${ICON.clip}</button><div class="seg aspeed" role="group">${[0.25, 0.5, 1, 2].map((v) => `<button data-v="${v}">${{ 0.25: "¼", 0.5: "½" }[v] || v}×</button>`).join("")}</div><div class="seg acam"><button data-c="near"></button><button data-c="wide"></button></div></div><details class="help"><summary></summary><p class="hint"></p></details>`;
     A.canvas = el.querySelector("canvas");
     A.g = A.canvas.getContext("2d");
     photo.onload = paint;
@@ -706,6 +768,11 @@ const ARENA = (() => {
     const full = el.querySelector("[data-a=full]");
     full.hidden = !document.fullscreenEnabled;
     full.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen());
+    el.querySelector("[data-a=clip]").onclick = () => {
+      stop();
+      if (document.fullscreenElement) document.exitFullscreen();
+      openFightClip();
+    };
     document.addEventListener("fullscreenchange", () => requestAnimationFrame(paint));
     window.addEventListener("resize", paint);
     new IntersectionObserver((list) => {
@@ -725,6 +792,9 @@ const ARENA = (() => {
     const full = A.el.querySelector("[data-a=full]");
     full.title = T.arFull;
     full.setAttribute("aria-label", T.arFull);
+    const clip = A.el.querySelector("[data-a=clip]");
+    clip.title = T.arClip;
+    clip.setAttribute("aria-label", T.arClip);
     // when each one used something, over the line of time
     const end = Math.max(A.rep.time, 0.01);
     const name = (a) => (A.rep.sources[a.i].find((s) => s.key === a.key) || {}).label || "";
@@ -757,9 +827,66 @@ const ARENA = (() => {
     stop,
     seek,
     paint,
+    render,
+    times,
+    warm,
     state: A,
     set onTime(f) {
       onTime = f;
     },
   };
 })();
+
+/** The window that turns the fight in the arena into a video or a GIF. */
+function openFightClip() {
+  const T = X();
+  const A = ARENA.state;
+  if (!A.rep) return;
+  const SHAPES = { wide: [960, 540, 640, 360], square: [720, 720, 480, 480], tall: [540, 960, 360, 640] };
+  const STRIP = 24; // (the site's name under the fight)
+  const who = A.sides.map((s) => nm(HERO[s.hero].name));
+  const slug = who.map((n) => n.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("-x-");
+  openClip({
+    title: T.clFight,
+    lead: T.clFightLead,
+    fields: [
+      { k: "kind", value: "video" },
+      { k: "shape", label: T.clShape, value: "wide", options: [["wide", T.clWide16], ["square", T.clSquare], ["tall", T.clTall]] },
+      { k: "speed", label: T.clSpeed, value: [0.5, 1, 2].includes(A.speed) ? A.speed : 1, options: [[0.5, "½×"], [1, "1×"], [2, "2×"]] },
+      { k: "cam", label: T.clCam, value: A.wide ? "wide" : "near", options: ["near", "wide"].map((k) => [k, T.arCam[k]]) },
+    ],
+    async make(v, box, tell, alive) {
+      const gif = v.kind === "gif";
+      const [lw, lh, gw, gh] = SHAPES[v.shape];
+      const [W, H] = gif ? [gw, gh] : [lw, lh];
+      const scale = gif ? 1 : Math.round((v.shape === "tall" ? 1080 / lw : v.shape === "square" ? 1080 / lw : 1280 / lw) * 1000) / 1000;
+      await ARENA.warm(W, H - STRIP);
+      if (!alive()) return null;
+      const fps = gif ? CLIP.gif.fps : CLIP.fps;
+      const list = ARENA.times(fps, +v.speed);
+      const frame = (g, t) => {
+        ARENA.render(g, W, H - STRIP, t, { wide: v.cam === "wide", scale });
+        g.fillStyle = INK.bg;
+        g.fillRect(0, H - STRIP, W, STRIP);
+        g.textBaseline = "middle";
+        g.font = `600 ${W < 560 ? 10 : 11}px Saira, "Segoe UI", sans-serif`;
+        g.fillStyle = INK.cyan;
+        g.textAlign = "left";
+        g.fillText(SITE, 10, H - STRIP / 2);
+        g.fillStyle = INK.dim;
+        g.textAlign = "right";
+        if (W >= 480) g.fillText(ST().footer, W - 10, H - STRIP / 2);
+      };
+      const name = `starvault-${slug}`;
+      if (gif) {
+        const blob = await makeGif({ w: W, h: H, count: list.length, ms: 1000 / fps, draw: (i, g) => frame(g, list[i]), tell: (k) => tell(put(CT().clGifNow, { p: Math.round(k * 100) })), alive });
+        return blob && { blob, seconds: list.length / fps, name: name + ".gif" };
+      }
+      const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(W * scale), height: Math.round(H * scale) });
+      box.replaceChildren(canvas);
+      const g = canvas.getContext("2d");
+      const out = await recordVideo(canvas, (list.length - 1) / fps, (sec) => frame(g, list[Math.min(Math.round(sec * fps), list.length - 1)]), (a, b) => tell(put(CT().clRec, { a: Math.floor(a), b: Math.ceil(b) })), alive);
+      return alive() && { blob: out.blob, seconds: out.seconds, name: `${name}.${out.ext}` };
+    },
+  });
+}

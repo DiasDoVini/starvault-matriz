@@ -1,6 +1,6 @@
 {
  "api": 1,
- "version": "5bb5f557",
+ "version": "b1171ddd",
  "pages": {
   "tools": [
    "mcp/tools.js"
@@ -79,6 +79,7 @@
    "heal.js",
    "group.js",
    "picture.js",
+   "clip.js",
    "film.js",
    "plan.js",
    "range-data.js",
@@ -94,11 +95,12 @@
   "approach.js": "5a6f24316691353e8a9762e409c13460c1cf8cee19552264dd039f09e06aafdf",
   "brain.js": "061c5cf6db6414aafb1a2d70e8e4b0879a9ee265f0b8a832cb777b730e1acdf6",
   "builds.js": "ae22f54fad4190e4eeb111aed8249caa3cd49bf1289335758020e385072a6414",
+  "clip.js": "e590cec012dd9af7fcbb77e7d734dce8f0156614488ca5a281ce7f1dbdc3df13",
   "compare.js": "c6b31422b5154a1e97a9b9b167ae8436d4eab67fbae248581943924fd8fc09f5",
   "core.js": "2e7596ac5de810add6dad15c54a78678a90eb068ba0d5068b379d527bbd670d1",
   "data.js": "77678aaa5b5a1fd8ec0af3de784ce7650d2444a2c3e11ef413ca79078de827ec",
   "duel-data.js": "7555d3f1db3b0aa0f06c6c5a01b9432788a612244ac9e76d6bfbeb2d51b06f53",
-  "film.js": "ef59f544e9ccd13758bc38993e68963e9fb23a55de7b61d02c64abd302b8b972",
+  "film.js": "b91d81470c95559ed310ed86756acb78e1cb7d0efd567059d1014916bd9ba341",
   "group.js": "e9fb9b065d5a27a9483f45ac35b1975a89f26b17bef3fa3e60635913aca05c83",
   "heal.js": "08e88e96737a67f584d63b2df806b7d8fc8ed143af194bd48842db10835bdbc4",
   "hero-card.js": "34fbeed313a8bf158d9ccd0da8931918b03f6173a9dc067ec054fc96ff5b4577",
