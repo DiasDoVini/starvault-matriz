@@ -21,6 +21,10 @@ const TEXT = {
     navCards: "Cartas",
     navTeams: "Times",
     navMap: "Mapa",
+    navRanking: "Ranking",
+    navPatch: "O que mudou",
+    navInstall: "Instalar no celular",
+    installHow: "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.",
     title: "StarVault — Matriz",
     lead: "Quantos golpes ou quanto tempo cada ataque leva para derrubar cada personagem (linha ataca coluna), com as cartas de cada lado.",
     attackers: "Quem ataca (linhas)",
@@ -107,6 +111,10 @@ const TEXT = {
     navCards: "Cards",
     navTeams: "Teams",
     navMap: "Map",
+    navRanking: "Ranking",
+    navPatch: "What changed",
+    navInstall: "Install on the phone",
+    installHow: "On the iPhone: tap Share, then Add to Home Screen.",
     title: "StarVault — Matrix",
     lead: "How many hits or how long each attack needs to bring down each hero (row attacks column), with each side's cards.",
     attackers: "Attackers (rows)",
@@ -717,6 +725,29 @@ function hitOnce(v, h, s, shieldTakes) {
 
 const alive = (shieldFirst, h, s) => (shieldFirst ? h + s > 0.5 : h > 0.5);
 
+/** Weapons loaded round by round: rounds, s each one takes, how many at the start of a duel, and the mastery that puts
+ *  all of them in at once ([tier, option]). kick = the mastery that makes the first shot of a full load push (metres, an
+ *  estimate); pierce = the one whose shots go on through what they hit, with half the damage. When it is empty, the
+ *  weapon starts loading once its usual time between shots has gone by. */
+const LOADED = {
+  "daniel-slater": { n: 4, each: 0.45, start: 0, all: [1, 0], kick: [0, 0, 5], pierce: [0, 1, 0.5] },
+  "dr-j-stern": { n: 6, each: 0.35, start: 6 },
+};
+/** Seconds a hero's weapon takes to load again when it is empty (pick = its masteries, [option of each tier];
+ *  level = the hero's level, which opens them). 0 = it doesn't load. */
+function reloadOf(key, pick, level) {
+  const l = LOADED[key];
+  if (!l) return 0;
+  const all = !!l.all && !!pick && pick[l.all[0]] === l.all[1] && tierOpen(l.all[0], level);
+  return (all ? 1 : l.n) * l.each;
+}
+/** Average seconds between shots of a primary attack, counting the loading: a full load of `n` shots every `every`
+ *  seconds, then the loading. */
+function loadedEvery(key, every, pick, level) {
+  const l = LOADED[key];
+  return l && every ? every + reloadOf(key, pick, level) / l.n : every;
+}
+
 /** The seconds at which the primary attack hits in its first `during` seconds (a stock of shots refills meanwhile). */
 function primaryTimes(row, sl, during) {
   const every = Math.max(row.every[sl - 1] || 1, 0.02);
@@ -879,6 +910,8 @@ function sources(att, row, P) {
   const every = row.every[P.sl - 1];
   if (every == null) return [];
   const first = { value: row.value, every, energy: row.energy, primary: true };
+  // a weapon loaded round by round: a full load to begin with, and the loading each time it is empty
+  if (row.main && LOADED[att.key]) Object.assign(first, { load: { n: LOADED[att.key].n, back: reloadOf(att.key, S.mast[att.key], P.la) }, shot: 0 });
   if (row.stock > 1) {
     // a stock of shots thrown one after the other; each one then takes `every` to come back
     const gap = Math.max(row.stockEvery || 0, 0.01);
@@ -956,6 +989,7 @@ function timeCell(att, row, tgt, P) {
         if (so.gauge) lastT[i] = t + so.every;
       }
       next[i] = t + so.every;
+      if (so.load && ++so.shot % so.load.n === 0) next[i] += so.load.back;
       if (so.use) {
         const [n, dt, f, times] = so.use;
         let at = t;

@@ -40,13 +40,8 @@ const WALK = (() => {
     caleo: { up: 2.2, s: 1.05, rest: 0.3, hard: 8, flip: { tier: 0, opt: 1, m: 7, s: 0.5, hard: 8 } },
     nitro: { up: 2.2, s: 1.05, rest: 0.35, hard: 8, jet: true },
   };
-  /** Weapons loaded round by round: rounds, s each one takes, how many at the start, and the mastery that puts all of
-   *  them in at once. kick = the mastery that makes the first shot of a full load push (metres, an estimate); pierce =
-   *  the one whose shots go on through what they hit, with half the damage. */
-  const LOADS = {
-    "daniel-slater": { n: 4, each: 0.45, start: 0, all: [1, 0], kick: [0, 0, 5], pierce: [0, 1, 0.5] },
-    "dr-j-stern": { n: 6, each: 0.35, start: 6 },
-  };
+  /** Weapons loaded round by round (in core.js, which the matrix uses too). */
+  const LOADS = LOADED;
   /** Thrown by hand, one at a time: the next one only when the last one hit something or is gone ({form, v, far}). */
   const ONE = { marte: { form: 1, v: 30, far: 80 } };
   /** Two hands that fire together (form of the primary attack), and what bends towards a rival it passes near. */

@@ -57,7 +57,8 @@ function sheet(level, full) {
   const row = h.rows.find((r) => r.slot === 0 && r.main) || h.rows[0];
   const value = h.values[row.value];
   const dmg = value.base[level - 1] * mult(value.type);
-  const rate = 1 / row.every[HS.sl - 1];
+  // (a weapon loaded round by round fires slower on average: the loading counts)
+  const rate = 1 / loadedEvery(h.key, row.every[HS.sl - 1], full ? HS.mast[HS.hero] : null, level);
   const mv = moves(cards, level, full);
   const pool = h.shieldFirst ? st.maxh + st.maxs : st.maxh;
   // how much of the pool goes away with health + shield already below the low-health line

@@ -1,0 +1,21 @@
+{
+  "name": "StarVault Calc",
+  "short_name": "StarVault",
+  "description": "Damage, duels, cards, teams and the map of STARVAULT. Unofficial fan tool.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0718",
+  "theme_color": "#120b26",
+  "icons": [
+    { "src": "look/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "look/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "look/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Duel / Duelo", "url": "duel.html" },
+    { "name": "Ranking", "url": "ranking.html" },
+    { "name": "Matrix / Matriz", "url": "matrix.html" },
+    { "name": "Map / Mapa", "url": "map.html" }
+  ]
+}

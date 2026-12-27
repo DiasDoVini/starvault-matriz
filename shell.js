@@ -25,13 +25,38 @@
   btn.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
   document.addEventListener("click", (e) => {
     // (the language can be tried without the menu going away)
-    if (!e.target.closest("#menuBtn, .lang")) setMenu(false);
+    if (!e.target.closest("#menuBtn, .lang, #installBtn")) setMenu(false);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !menu.classList.contains("open")) return;
     setMenu(false);
     btn.focus();
   });
+
+  // ---------------------------------------------------------------- on the phone, like an app
+  // (the published site only: the copy on this computer stays as it is on disk)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || localStorage.getItem("sv_sw"))) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const install = document.getElementById("installBtn");
+  const how = document.getElementById("installHow");
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let ask = null;
+  if (install && !installed) {
+    // Chrome and Edge offer it themselves; Safari on the iPhone only from its Share button
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      ask = e;
+      install.hidden = false;
+    });
+    addEventListener("appinstalled", () => (install.hidden = true));
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) install.hidden = false;
+    install.addEventListener("click", async () => {
+      if (!ask) return void (how.hidden = !how.hidden);
+      ask.prompt();
+      await ask.userChoice.catch(() => null);
+      ask = null;
+      install.hidden = true;
+    });
+  }
 
   // ---------------------------------------------------------------- the sections
   const bar = document.getElementById("tabs");

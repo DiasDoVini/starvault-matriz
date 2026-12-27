@@ -263,7 +263,7 @@ function openShare() {
   if (KIND === "duel" && DS.abil) html += `<label class="check"><input type="checkbox" id="splan" ${withPlan ? "checked" : ""}><span>${t.withPlan}</span></label>`;
   html += `</div><div class="sprev" aria-live="polite"><span class="m">${t.drawing}</span></div><p class="hint sbig" hidden>${t.big}</p></div><div class="sbtns">`;
   html += ways.map((x, i) => `<button class="btn${i ? "" : " go"}" data-a="${x.k}" disabled>${t[x.k]}</button>`).join("");
-  if (KIND === "duel" && navigator.clipboard) html += `<button class="btn" id="slink" title="${t.linkTip}">${t.link}</button>`;
+  if (navigator.clipboard) html += `<button class="btn" id="slink" title="${KIND === "duel" ? t.linkTip : t.mLinkTip}">${t.link}</button>`;
   html += "</div>";
   showWindow(html);
   const box = WINDOW.querySelector(".sprev");
@@ -300,8 +300,8 @@ function openShare() {
   if ($("slink"))
     $("slink").onclick = async () => {
       try {
-        await navigator.clipboard.writeText(duelLink());
-        toast(editsIn(S) ? t.linkEdits : t.linkDone);
+        await navigator.clipboard.writeText(pageLink());
+        toast(editsIn(S) ? t.linkEdits : KIND === "duel" ? t.linkDone : t.mLinkDone);
       } catch (e) {
         toast(t.linkNo);
       }
@@ -310,33 +310,54 @@ function openShare() {
   redraw();
 }
 
-// ------------------------------------------------------------------ a duel in an address
+// ------------------------------------------------------------------ a duel or a matrix in an address
 
-/** The address of this page with the duel on screen after the "#": it never reaches a server. */
-function duelLink() {
-  const json = JSON.stringify(packDuel(capture()));
-  const bytes = new TextEncoder().encode(json);
-  const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return location.href.split("#")[0] + "#d=" + code;
+const toCode = (o) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromCode = (code) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+
+/** What of the matrix goes in a link: what is on screen, without the base values changed here (whoever opens it keeps
+ *  their own) and without what is already the usual choice. */
+function packMatrix(data) {
+  const out = {};
+  for (const [k, v] of Object.entries(data)) if (k !== "edits" && JSON.stringify(v) !== JSON.stringify(DEFAULTS[k])) out[k] = v;
+  if (out.cmp && Array.isArray(out.cmp.list)) out.cmp = Object.assign({}, out.cmp, { list: out.cmp.list.map((x) => Object.assign({}, x, { edits: undefined })) });
+  return out;
+}
+/** Only the keys of the matrix, each with the kind of value it should have. */
+function cleanMatrix(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const kind = (v) => (Array.isArray(v) ? "list" : v === null ? "none" : typeof v);
+  const out = {};
+  for (const k of MATRIX_KEYS) if (k in raw && k !== "edits" && (kind(raw[k]) === kind(DEFAULTS[k]) || raw[k] === null || DEFAULTS[k] === null)) out[k] = raw[k];
+  return Object.keys(out).length ? out : null;
 }
 
-/** Opens the duel of the address, if it has one. The base values changed by whoever opens it stay as they are. */
+/** The address of this page with the duel or the matrix on screen after the "#": it never reaches a server. */
+function pageLink() {
+  const code = KIND === "duel" ? "d=" + toCode(packDuel(capture())) : "m=" + toCode(packMatrix(capture()));
+  return location.href.split("#")[0] + "#" + code;
+}
+
+/** Opens the duel or the matrix of the address, if it has one. The base values changed by whoever opens it stay as they are. */
 function openLink() {
-  const m = KIND === "duel" && /^#d=([\w-]{1,20000})$/.exec(location.hash);
+  const m = new RegExp(`^#${KIND === "duel" ? "d" : "m"}=([\\w-]{1,20000})$`).exec(location.hash);
   if (!m) return false;
-  let duel = null;
+  let got = null;
   try {
-    const bytes = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    duel = cleanDuel(JSON.parse(new TextDecoder().decode(bytes)));
+    got = KIND === "duel" ? cleanDuel(fromCode(m[1])) : cleanMatrix(fromCode(m[1]));
   } catch (e) {
     // cut or changed on the way: said below
   }
-  // the duel is now the page's own: reloading keeps what is changed from here on
+  // what the link had is now the page's own: reloading keeps what is changed from here on
   history.replaceState(null, "", location.href.split("#")[0]);
-  if (!duel) return toast(ST().linkBad), true;
+  const t = ST();
+  if (!got) return toast(KIND === "duel" ? t.linkBad : t.mLinkBad), true;
   const before = capture();
-  putBack(Object.assign(duel, { edits: S.edits }));
-  toast(editsIn(S) ? ST().linkOpenEdits : ST().linkOpen, () => putBack(before));
+  // (the settings kept for a comparison use the base values of whoever opens it, too)
+  if (got.cmp && Array.isArray(got.cmp.list)) got.cmp.list.forEach((x) => (x.edits = copyOf(S.edits || {})));
+  putBack(Object.assign(got, { edits: S.edits }));
+  const edited = editsIn(S);
+  toast(KIND === "duel" ? (edited ? t.linkOpenEdits : t.linkOpen) : edited ? t.mLinkOpenEdits : t.mLinkOpen, () => putBack(before));
   return true;
 }
 window.addEventListener("hashchange", openLink);
