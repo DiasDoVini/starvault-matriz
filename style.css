@@ -1523,6 +1523,36 @@ html:has(.mframe.full) { overflow: hidden; }
 .hrtop em { font: 700 13px/1 var(--code); font-style: normal; color: var(--gold); }
 @media (max-width: 860px) { .hrtop a { flex: 1 1 calc(50% - 3px); } .hrtop span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .hrtop .tile { flex: none; }
+
+/* ---------------------------------------------------------------- updates: patch notes */
+.ptcmp { display: grid; gap: 14px; }
+.ptnotes { display: grid; gap: 18px; }
+.ptrel + .ptrel { border-top: 1px solid var(--line); padding-top: 18px; }
+.ptrh { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 6px; }
+.ptrh h2 { margin: 0; font-size: 34px; }
+.ptdate { color: var(--gold); font-weight: 650; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.ptsec { margin-top: 12px; }
+.ptsec h3 { margin: 0 0 8px; font-size: 20px; color: var(--lilac); }
+.ptitems { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.ptitems li.big { font-weight: 700; color: var(--gold); }
+.ptgroups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.ptg { padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r); }
+.ptgh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--text); text-decoration: none; font-size: 16px; }
+.ptgh:hover b { color: var(--accent2); }
+.ptg ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.ptg li { display: flex; gap: 8px; align-items: baseline; color: var(--muted); }
+.ptg li i { font-style: normal; font-size: 11px; color: var(--dim); flex: none; width: 12px; }
+.ptg li.up i { color: var(--green); }
+.ptg li.down i { color: var(--red); }
+@media (max-width: 860px) {
+  .ptgroups { grid-template-columns: 1fr; }
+  .ptrh h2 { font-size: 30px; }
+}
+@media (max-width: 860px) {
+  .ptm { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ptm .ptd { grid-row: 1; grid-column: 3; }
+  .ptm .ptbar { grid-row: 2; grid-column: 1 / 4; }
+}
 /* ---------------------------------------------------------------- fingers: nothing smaller than a fingertip */
 .tip.sheet { left: 0; right: 0; bottom: var(--foot); top: auto; max-width: none; max-height: 62dvh; overflow-y: auto; pointer-events: auto; border-width: 2px 0 0; border-color: var(--accent2); border-radius: 0; padding: 14px 18px 18px; font-size: 15px; background: var(--well); box-shadow: 0 -20px 60px #000c; }
 dialog .tip.sheet { bottom: 0; }

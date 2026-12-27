@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120b26">
-<title>StarVault — O que mudou</title>
+<title>StarVault — Atualizações</title>
 <!-- meta -->
-<meta name="description" content="Every number that changed in the last update and how it moved each hero&#x27;s fights. · O que mudou na última atualização e como isso mexeu nos duelos.">
+<meta name="description" content="The notes of each update and every number that changed, with who went up or down in the duel. · Notas de cada atualização e a comparação dos números.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="StarVault Calc">
-<meta property="og:title" content="StarVault Patch: what changed">
-<meta property="og:description" content="Every number that changed in the last update and how it moved each hero&#x27;s fights. · O que mudou na última atualização e como isso mexeu nos duelos.">
+<meta property="og:title" content="StarVault Updates: patch notes and comparison">
+<meta property="og:description" content="The notes of each update and every number that changed, with who went up or down in the duel. · Notas de cada atualização e a comparação dos números.">
 <meta property="og:url" content="https://diasdovini.github.io/starvault-matriz/patch.html">
 <meta property="og:image" content="https://diasdovini.github.io/starvault-matriz/look/og/patch.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="StarVault Patch: what changed">
+<meta property="og:image:alt" content="StarVault Updates: patch notes and comparison">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="look/icon-180.png">
@@ -24,12 +24,12 @@
 <link rel="icon" href="look/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/teko.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=7c5a57cf">
+<link rel="stylesheet" href="style.css?v=1ecd6f37">
 </head>
 <body>
 <header class="top">
   <div class="bar">
-    <a class="brand" href="index.html"><img src="look/logo.webp" alt="StarVault" width="138" height="20"><span data-w="patchBrand">O que mudou</span></a>
+    <a class="brand" href="index.html"><img src="look/logo.webp" alt="StarVault" width="138" height="20"><span data-w="patchBrand">Atualizações</span></a>
     <nav class="nav">
       <a href="matrix.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg><span data-t="navMatrix">Matriz</span></a>
       <a href="duel.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4 9 15M12.5 17.5l5-5M11.5 17.5l-5-5M16 16l4 4M8 16l-4 4"/></svg><span data-t="navDuel">Duelo</span></a>
@@ -43,7 +43,7 @@
       <button class="btn ico" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="dots3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
       <div class="menu" id="menu">
         <a class="btn" href="mcp.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8zM9 11v2.5M15 11v2.5"/></svg><span>MCP</span></a>
-        <a class="btn on" href="patch.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1M17.8 3.2v3.9h-3.9M6.2 20.8v-3.9h3.9"/></svg><span data-t="navPatch">O que mudou</span></a>
+        <a class="btn on" href="patch.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1M17.8 3.2v3.9h-3.9M6.2 20.8v-3.9h3.9"/></svg><span data-t="navPatch">Atualizações</span></a>
         <button class="btn" id="installBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2.5h9v19h-9zM12 7v7M9.3 11.4 12 14l2.7-2.6M10.5 18.5h3"/></svg><span data-t="navInstall">Instalar no celular</span></button>
         <p class="hint installhow" id="installHow" hidden data-t="installHow"></p>
         <div class="lang seg" role="group" aria-label="Idioma / Language"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
@@ -52,25 +52,30 @@
   </div>
 </header>
 
-<main class="wiki ptpage">
+<main class="wiki tabbed ptpage">
   <p class="lead" data-w="patchLead"></p>
-  <section class="panel ptnow" id="now"></section>
-  <section class="panel ptmoves" id="moves"></section>
-  <section class="panel ptlist" id="changes"></section>
+  <nav class="tabs" id="tabs"><button data-tab="notes"><span data-w="ptTabNotes">Notas do patch</span></button><button data-tab="cmp"><span data-w="ptTabCmp">Comparar</span></button></nav>
+  <section class="panel ptnotes" id="notes" data-tab="notes"></section>
+  <div class="ptcmp" id="cmp" data-tab="cmp">
+    <section class="panel ptnow" id="now"></section>
+    <section class="panel ptmoves" id="moves"></section>
+    <section class="panel ptlist" id="changes"></section>
+  </div>
 </main>
 
 <dialog id="picker"></dialog>
 <div id="tip" class="tip"></div>
 <footer data-w="footer"></footer>
 <p class="own">STARVAULT, logo &amp; art © Theia Games</p>
-<script src="data.js?v=7c5a57cf"></script>
-<script src="wiki-data.js?v=7c5a57cf"></script>
-<script src="builds.js?v=7c5a57cf"></script>
-<script src="core.js?v=7c5a57cf"></script>
-<script src="app.js?v=7c5a57cf"></script>
-<script src="shell.js?v=7c5a57cf"></script>
-<script src="wiki.js?v=7c5a57cf"></script>
-<script src="patch-data.js?v=7c5a57cf"></script>
-<script src="patch.js?v=7c5a57cf"></script>
+<script src="data.js?v=1ecd6f37"></script>
+<script src="wiki-data.js?v=1ecd6f37"></script>
+<script src="builds.js?v=1ecd6f37"></script>
+<script src="core.js?v=1ecd6f37"></script>
+<script src="app.js?v=1ecd6f37"></script>
+<script src="shell.js?v=1ecd6f37"></script>
+<script src="wiki.js?v=1ecd6f37"></script>
+<script src="patch-notes.js?v=1ecd6f37"></script>
+<script src="patch-data.js?v=1ecd6f37"></script>
+<script src="patch.js?v=1ecd6f37"></script>
 </body>
 </html>
