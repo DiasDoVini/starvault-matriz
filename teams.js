@@ -132,7 +132,7 @@ const TS = (() => {
   if (hash) history.replaceState(null, "", location.pathname);
   return ts;
 })();
-const saveTeams = () => localStorage.setItem("sv_teams", JSON.stringify(TS));
+const saveTeams = () => localStorage.setItem("sv_teams", JSON.stringify({ v: 1, ...TS }));
 const teamLink = () => location.href.split("#")[0] + "#" + TS.teams.map((l) => l.map((k) => k || "").join(".")).join("~") + "~" + TS.at;
 
 // ------------------------------------------------------------------ what a team has
@@ -385,7 +385,7 @@ const ACTS = {
       siege: (was[t] && was[t].siege) || 0,
       heroes: list.map((k, i) => ({ hero: k || spare.filter((x) => !list.includes(x))[i], kit: "sim" })),
     }));
-    localStorage.setItem("sv_plan", JSON.stringify({ steps: [{ name: "", pos: {}, arrows: [] }], ...old, teams, on: true }));
+    localStorage.setItem("sv_plan", JSON.stringify({ steps: [{ name: "", pos: {}, arrows: [] }], ...old, v: 1, teams, on: true }));
     location.href = "map.html";
   },
 };

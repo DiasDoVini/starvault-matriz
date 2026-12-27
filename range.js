@@ -134,7 +134,7 @@ function loadRange() {
     RG.on = !!s.on && !PL.on;
   } catch (e) {}
 }
-const saveRange = () => localStorage.setItem("sv_range", JSON.stringify({ on: RG.on, list: RG.list, sel: RG.sel, sl: RG.sl, hide: RG.hide }));
+const saveRange = () => localStorage.setItem("sv_range", JSON.stringify({ v: 1, on: RG.on, list: RG.list, sel: RG.sel, sl: RG.sl, hide: RG.hide }));
 
 // ------------------------------------------------------------------ the drawing
 

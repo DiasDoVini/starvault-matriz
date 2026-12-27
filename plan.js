@@ -193,7 +193,7 @@ function loadPlan() {
   PL.cur = 0;
   if (p) savePlan();
 }
-const savePlan = () => localStorage.setItem("sv_plan", JSON.stringify({ on: PL.on, teams: PL.teams, steps: PL.steps, routes: PL.routes, calm: PL.calm }));
+const savePlan = () => localStorage.setItem("sv_plan", JSON.stringify({ v: 1, on: PL.on, teams: PL.teams, steps: PL.steps, routes: PL.routes, calm: PL.calm }));
 
 /** Text into a link-safe piece and back (base64 of its UTF-8 bytes). */
 function pack(text) {

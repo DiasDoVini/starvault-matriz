@@ -1,6 +1,6 @@
 {
  "api": 1,
- "version": "5d9e3d5a",
+ "version": "52da4d8e",
  "pages": {
   "tools": [
    "mcp/tools.js"
@@ -240,12 +240,12 @@
   "mcp/tools.js": "7972ca93bc329f6fadabaf522ef330e3a83bdd2a9032fd79094569da2760baa0",
   "paths.js": "c6f52e49026eb7690ace015b3411d85ab33e0b62ddf98a872e25a420cf3ce981",
   "picture.js": "dc631cf372a3b097a4cd1d9a02acce2a7cf5cbeb76ce64ef3c762e05951ed82f",
-  "plan.js": "5c2e4f11bd3d1f17f1026d08d1b635bb8976ed3eaa2af6cb0f58002638f6a990",
+  "plan.js": "8c1f89b80ce6d4c7ecdb6be8cb66e25c0e49f4e2873cf39308630053e6b13c96",
   "range-data.js": "8f5ecc452b1d3fdb18ca248a096f14382c80ba3b979c709de8f24bada6f05239",
-  "range.js": "f0a18e449ce44e3919bf14269c46e898f3c09181ada93350c24be9252302a6f4",
+  "range.js": "ca3b522d163a245068866b57eed3b6541e2dbaa6330fa46f721f20fee1dae32a",
   "siege-worker.js": "5c831fc4e8bab761cd8dba715e04a65413eeead0e2f92a1b4d4109a4fb36b254",
   "sim.js": "3183160a65860a0c20bf062083e009c16a99c0ca2969781128b64b27604463ff",
-  "teams.js": "e1900a9ae554fe2a2806e05da935d2611eace195c25821d2aa6d853b5c68d60f",
+  "teams.js": "732b1afab795229f2b913ba51de56c161b480f5e72b05bd5104b572901382622",
   "terrain.js": "a990b48f2b6226566b55d8de94cf33456d5a736890f1e49eef003ef0a5b3634e",
   "waves.js": "a58e7818095777f2a9353b589213794a76071ac08311dbf6a0a1c1eaa34c28f0",
   "wiki-data.js": "46febca8e713e08c3b9ab8a6a20c9a156551a7bd67c8a76644853e8c1f3f3238",
