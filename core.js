@@ -1337,4 +1337,26 @@ function matrixModel() {
   return { lines, cols: colsX, meta, info, mode, hint };
 }
 
+// ------------------------------------------------------------------ "Make a video": the video editor reads what is
+// saved in this browser (sv_plan, sv_teams, sv_range: the same site), so the button saves first and opens it.
+const VIDEO_EDITOR = "https://diasdovini.github.io/starvault-video-creator/#/calculator?kind=";
+const VIDEO_TEXT = {
+  pt: { b: "🎬 Fazer vídeo", tip: "Abre o editor de vídeo numa aba nova, com o que está montado aqui" },
+  en: { b: "🎬 Make a video", tip: "Opens the video editor in a new tab, with what is set up here" },
+};
+/** The button, for the tools that keep a board: kind is plan, teams or range. */
+const videoBtn = (kind) => {
+  const t = VIDEO_TEXT[S.lang] || VIDEO_TEXT.en;
+  return `<button class="small" data-video="${kind}" title="${t.tip}">${t.b}</button>`;
+};
+if (typeof document !== "undefined")
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-video]");
+    if (!b) return;
+    const kind = b.dataset.video;
+    const save = { plan: typeof savePlan === "function" && savePlan, teams: typeof saveTeams === "function" && saveTeams, range: typeof saveRange === "function" && saveRange }[kind];
+    if (save) save();
+    window.open(VIDEO_EDITOR + kind, "_blank", "noopener");
+  });
+
 if (typeof module !== "undefined") module.exports = { S, hitsCell, timeCell, setup, CARD, hitDamage, attStats, tgtStats, stats, applyEdits, perUse, useOf, sources, gaugeOf, withConfig, snapshot, D, R };

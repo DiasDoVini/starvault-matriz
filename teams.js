@@ -208,7 +208,7 @@ function drawTeams() {
   const t = X();
   const ms = BUILDS.moments;
   const [, sl, credits] = ms[TS.at];
-  let html = `<div class="tmtop"><span class="m tmwhen">${t.tmMoment}</span><span class="seg">${ms.map((m, i) => `<button class="${i === TS.at ? "on" : ""}" data-act="at" data-n="${i}"><i>${put(t.levelShort, { n: "" })}</i> ${m[0]}</button>`).join("")}</span><span class="m tmwhen">${put(t.tmMomentSub, { s: sl, c: fmtInt(credits) })}</span><span class="sp"></span><button class="small" data-act="swap">⇄ ${t.tmSwap}</button><button class="small" data-act="clear">${t.tmClear}</button><button class="small" data-act="link">${t.tmLink}</button><button class="small go" data-act="plan">${t.tmPlan}</button></div>`;
+  let html = `<div class="tmtop"><span class="m tmwhen">${t.tmMoment}</span><span class="seg">${ms.map((m, i) => `<button class="${i === TS.at ? "on" : ""}" data-act="at" data-n="${i}"><i>${put(t.levelShort, { n: "" })}</i> ${m[0]}</button>`).join("")}</span><span class="m tmwhen">${put(t.tmMomentSub, { s: sl, c: fmtInt(credits) })}</span><span class="sp"></span><button class="small" data-act="swap">⇄ ${t.tmSwap}</button><button class="small" data-act="clear">${t.tmClear}</button><button class="small" data-act="link">${t.tmLink}</button>${videoBtn("teams")}<button class="small go" data-act="plan">${t.tmPlan}</button></div>`;
   html += TS.teams
     .map(
       (list, ti) =>

@@ -354,7 +354,7 @@ function drawRangeBar() {
   const t = X();
   let html = `<div class="mrow"><select class="rsel" data-r="add" aria-label="${t.addHero}"><option value="">${t.addHero}</option>${rHeroes()
     .map((h) => `<option value="${h.key}">${esc(nm(h.name))}</option>`)
-    .join("")}</select><span class="m">${t.skillLv}:</span><span class="seg">${[1, 2, 3, 4, 5].map((n) => `<button class="${RG.sl === n ? "on" : ""}" data-r="sl" data-k="${n}">${n}</button>`).join("")}</span><span class="sp"></span><button class="small" data-r="clear"${RG.list.length ? "" : " disabled"}>${t.clearRange}</button></div>`;
+    .join("")}</select><span class="m">${t.skillLv}:</span><span class="seg">${[1, 2, 3, 4, 5].map((n) => `<button class="${RG.sl === n ? "on" : ""}" data-r="sl" data-k="${n}">${n}</button>`).join("")}</span><span class="sp"></span><button class="small" data-r="clear"${RG.list.length ? "" : " disabled"}>${t.clearRange}</button>${RG.list.length ? videoBtn("range") : ""}</div>`;
   html += `<div class="mrow mkinds"><span class="m">${t.attacksShow}:</span>${[0, 1, 2, 3]
     .map((s) => `<button class="kbtn${RG.hide.includes(s) ? "" : " on"}" data-r="hide" data-k="${s}" style="--c:${SLOT_HEX[s]}" aria-pressed="${!RG.hide.includes(s)}">${t.slotNames[s]}</button>`)
     .join("")}</div>`;
