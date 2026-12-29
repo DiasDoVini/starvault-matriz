@@ -1,114 +1,115 @@
-# StarVault — Matriz
+**English** | [Português (Brasil)](README.pt-BR.md)
 
-Página de fã, não oficial: quantos golpes (ou quanto tempo) cada ataque de cada personagem de STARVAULT
-leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
+# StarVault — Matrix
 
-- **Golpes**, **Tempo até matar**, **Dano por golpe** e **% por golpe**.
-- Nível, vida + escudo inicial e **cartas** (com o número de cópias) de quem ataca e de quem defende; nível das habilidades e distância.
-- Cartas de situação: Last Stand liga no meio da sequência, Berserk pela vida de quem ataca, Underdog pela diferença de nível, Matriz Guardiã perto de torre, ativas (Sobrecarga, Campo Nulo) nas suas janelas de tempo.
-- **Diferença das cartas**: golpes a mais ou a menos que sem nenhuma carta.
-- Linhas por ataque: primário (cinza), habilidade 1 (azul), habilidade 2 (laranja) e ultimate (roxo), com filtro.
-- Passe o mouse numa célula para ver o detalhe (no celular, toque).
-- **Valores base**: vida, escudo, dano, intervalo, recarga e duração de cada personagem podem ser mudados (ficam só no seu navegador). Clicar no retrato de um personagem na matriz abre os valores dele.
-- Habilidades que valem mais de um golpe por uso (a ultimate da Kali) ou que causam dano por alguns segundos (as ultimates de RSD e Nitro) têm o máximo de golpes e a duração editáveis; a marca ×2 no canto da célula avisa quando um uso só não basta.
-- **Tempo das habilidades**: a linha de uma habilidade mostra quanto UM uso dela leva para derrubar, sem contar a recarga; quando um uso não basta, a célula mostra quantos usos são precisos (×3). A linha do primário pode usar junto as habilidades de dano, e dá para escolher quais no retrato de cada personagem.
-- **Rajada da Caleo**: 5 adagas prontas, jogadas uma atrás da outra; depois cada adaga leva 0,7 s para voltar (valores editáveis).
-- **Gancho da Morte da Caleo**: linha própria, com as adagas que cabem nos 3 s em que o alvo fica atordoado; as maestrias que aumentam esse dano contam, e os segundos são editáveis.
-- **Tiro rápido do HBV**: linha própria, com o dano do ataque primário a 6 a 10 tiros por segundo conforme o nível da habilidade, enquanto houver energia na barra (24 a 60 tiros). Junto com o primário, a barra funciona como uma rajada: os tiros a mais saem assim que há energia, sem esperar ela encher. Tiros por barra, intervalo e tempo para encher são editáveis.
-- **Linhas e colunas à escolha**: um seletor para quem ataca (linhas) e outro para quem defende (colunas); duplo clique deixa só aquele personagem.
-- **Maestrias** dos níveis 5, 10 e 15: escolha no retrato do personagem e veja o efeito na matriz (vida e escudo, resistência, dano, cadência, golpes a mais). Cada uma só vale a partir do seu nível.
-- **Comparação**: fixe os ajustes de agora como base (A), mude nível, cartas ou maestrias, e cada célula mostra o valor novo com a diferença para a base. Com um só personagem nas linhas (ou um só nas colunas), cada configuração guardada (A, B, C…) ganha a sua linha (ou coluna), com os números reais e a diferença no fim.
-- **Torre e core**: colunas próprias como alvos (72.000 e 144.000 de vida), e a torre também como linha de ataque (2.400 por tiro, um por segundo). O Protocolo de Cerco dá +4% de dano contra eles por cópia; as médias continuam só entre heróis.
-- **Creeps e Titã**: creep de rota, creep da floresta, Titã selvagem e Titã controlado nas linhas e nas colunas. O Titã e os creeps de rota ficam mais fortes a cada minuto de partida, até o 33, e os da floresta têm três níveis: dois controles nos ajustes escolhem o minuto e o nível. O ritmo dos ataques, o dano da bola de fogo e os números dos creeps da floresta são estimativas.
-- **Cores** da escala à escolha.
-- Português e inglês.
+Unofficial fan page: how many hits (or how much time) each attack of each STARVAULT character takes to take down each of the others. Rows attack, columns defend.
 
-## Duelo (`duel.html`)
+- **Hits**, **Time to kill**, **Damage per hit** and **% per hit**.
+- Level, starting health + shield and **cards** (with the number of copies) for the attacker and the defender; ability level and distance.
+- Situational cards: Last Stand kicks in mid-sequence, Berserk by the attacker's health, Underdog by level difference, Guardian Matrix near a tower, active cards (Overload, Null Field) within their time windows.
+- **Card difference**: hits more or fewer than with no cards.
+- Rows per attack: primary (gray), ability 1 (blue), ability 2 (orange) and ultimate (purple), with a filter.
+- Hover a cell to see the detail (on mobile, tap).
+- **Base values**: each character's health, shield, damage, interval, cooldown and duration can be changed (they stay only in your browser). Clicking a character's portrait in the matrix opens their values.
+- Abilities that are worth more than one hit per use (Kali's ultimate) or that deal damage over a few seconds (RSD's and Nitro's ultimates) have an editable maximum number of hits and duration; the ×2 mark in the corner of the cell warns when a single use is not enough.
+- **Ability timing**: an ability's row shows how long ONE use of it takes to take the target down, not counting cooldown; when one use is not enough, the cell shows how many uses are needed (×3). The primary row can combine the damaging abilities, and you can choose which ones in each character's portrait.
+- **Caleo's Barrage**: 5 daggers ready, thrown one after another; then each dagger takes 0.7 s to return (editable values).
+- **Caleo's Death Hook**: its own row, with the daggers that fit in the 3 s the target stays stunned; masteries that increase this damage count, and the seconds are editable.
+- **HBV's Rapid Fire**: its own row, with the primary attack's damage at 6 to 10 shots per second depending on the ability level, as long as there is energy in the bar (24 to 60 shots). Together with the primary, the bar works like a burst: the extra shots go out as soon as there is energy, without waiting for it to fill. Shots per bar, interval and time to fill are editable.
+- **Rows and columns of your choice**: one selector for the attacker (rows) and another for the defender (columns); double-click leaves only that character.
+- **Masteries** at levels 5, 10 and 15: choose in the character's portrait and see the effect in the matrix (health and shield, resistance, damage, attack speed, extra hits). Each one only applies from its level.
+- **Comparison**: pin the current settings as the base (A), change level, cards or masteries, and each cell shows the new value with the difference from the base. With a single character in the rows (or a single one in the columns), each saved configuration (A, B, C…) gets its own row (or column), with the actual numbers and the difference at the end.
+- **Tower and core**: their own columns as targets (72,000 and 144,000 health), and the tower also as an attack row (2,400 per shot, one per second). Siege Protocol gives +4% damage against them per copy; the averages remain among heroes only.
+- **Creeps and Titan**: lane creep, forest creep, wild Titan and controlled Titan in the rows and columns. The Titan and the lane creeps get stronger every minute of the match, up to minute 33, and the forest ones have three levels: two controls in the settings choose the minute and the level. The attack rhythm, the fireball damage and the forest creeps' numbers are estimates.
+- **Colors** of the scale of your choice.
+- Portuguese and English.
 
-Dois personagens lutando no relógio, com os mesmos números da matriz (inclusive os valores base que você mudou nela).
+## Duel (`duel.html`)
 
-- Cada lado: personagem, nível, nível das habilidades, vida + escudo no início, cartas (com cópias) e **maestrias**.
-- **Torre e core como adversários**: a torre atira no herói que está na zona dela (2.400 por segundo), com a opção de creeps segurando a torre por alguns segundos; o core não ataca. Estruturas não sofrem controle nem efeitos, e todo ataque contra elas acerta.
-- **Creeps e Titã como adversários**: cada um com o seu minuto ou nível. Alguns ataques não causam dano no Titã e ficam de fora.
-- **Chance de acertar**, separada para o ataque primário e para as habilidades. A página simula 300 lutas e mostra quanto cada lado vence, em quanto tempo, e uma luta típica em detalhe.
-- **Formas do ataque primário** (ApeX-9, Caleo, Marte, Stern e Kali): quanto do tempo vai para cada uma e até que distância é usada. A espingarda do Stern perde dano com a distância e, com a maestria do nível 15, atordoa a cada 10 s.
-- **Estratégia em blocos**: cada habilidade ou carta ativa tem a sua corrente "quando… e… ou… usar". Há condições sobre o rival (usou tal habilidade, está atordoado, está em recarga, vida), sobre o próprio lutador (vida, estado, usou tal habilidade) e sobre a luta (tempo, distância).
-- **Estados que mudam a luta**: atordoar cancela a habilidade que está saindo ou sendo mantida e impede de atacar; silenciar impede habilidades; alvo lento ou parado é mais fácil de acertar; cegueira atrapalha a mira; veneno tira vida; imunidade a controle protege.
-- **Medalhão da tartaruga** jogado nos próprios pés: espera a habilidade do rival e protege a Caleo na hora certa.
-- **Áreas no chão**: segundos que o rival fica dentro (2 s por padrão); atordoado ou imobilizado, ele não sai.
-- A barra de energia do Tiro rápido do HBV: gasta enquanto ele atira, volta quando ele para, e dá para escolher a partir de quanto ela é usada de novo.
-- Curas com recarga (Smith, Zara), escudo, modos de tiro, roubo de vida e a explosão de Oblivion.
-- **Escolher uma luta**: a lista das 300 lutas simuladas, com filtro por quem vence e ordem (mais apertadas, mais rápidas, mais longas); tocar numa abre o gráfico e o registro dela.
-- **Simulação automática com cartas**: kits recomendados para cada personagem (a lista do próprio jogo, a melhor na simulação, ataque, defesa, cartas ativas e as cartas de agora), comprados com os mesmos créditos, uns contra os outros ou contra todos os personagens. Tocar numa célula leva os kits para o duelo. "Melhor na simulação" foi procurada carta a carta em lutas no nível 15, a 8 m, contra rivais com a lista do jogo.
-- Resultado: gráfico de vida + escudo, barras dos estados, dano, cura e acertos por fonte e o registro da luta.
+Two characters fighting against the clock, with the same numbers as the matrix (including the base values you changed there).
 
-As chances de acerto, o tempo de reação, os 3 m do corpo a corpo e a parte dos projéteis da espingarda que acerta são escolhas desta página, não números do jogo; todos podem ser mudados, menos o último. A distância é a mesma durante toda a luta.
+- Each side: character, level, ability level, health + shield at the start, cards (with copies) and **masteries**.
+- **Tower and core as opponents**: the tower shoots the hero in its zone (2,400 per second), with the option of creeps holding the tower for a few seconds; the core does not attack. Structures suffer no control or effects, and every attack against them hits.
+- **Creeps and Titan as opponents**: each with its own minute or level. Some attacks deal no damage to the Titan and are left out.
+- **Hit chance**, separate for the primary attack and for abilities. The page simulates 300 fights and shows how often each side wins, in how much time, and a typical fight in detail.
+- **Primary attack forms** (ApeX-9, Caleo, Marte, Stern and Kali): how much of the time goes to each one and up to what distance it is used. Stern's shotgun loses damage with distance and, with the level 15 mastery, stuns every 10 s.
+- **Block-based strategy**: each ability or active card has its own "when… and… or… use" chain. There are conditions about the rival (used a given ability, is stunned, is on cooldown, health), about the fighter itself (health, state, used a given ability) and about the fight (time, distance).
+- **States that change the fight**: stunning cancels the ability being cast or held and prevents attacking; silencing prevents abilities; a slowed or stopped target is easier to hit; blindness hampers aim; poison takes health; control immunity protects.
+- **Turtle Medallion** thrown at one's own feet: it waits for the rival's ability and protects Caleo at the right moment.
+- **Ground areas**: seconds the rival stays inside (2 s by default); stunned or immobilized, they do not leave.
+- HBV's Rapid Fire energy bar: drained while shooting, refills when it stops, and you can choose from what level it is used again.
+- Heals with cooldown (Smith, Zara), shield, firing modes, life steal and Oblivion's explosion.
+- **Choosing a fight**: the list of the 300 simulated fights, with a filter by winner and ordering (closest, fastest, longest); tapping one opens its chart and log.
+- **Automatic simulation with cards**: recommended kits for each character (the game's own list, the best in simulation, attack, defense, active cards and the current cards), bought with the same credits, against each other or against all characters. Tapping a cell takes the kits to the duel. "Best in simulation" was searched card by card in fights at level 15, at 8 m, against rivals with the game's list.
+- Result: health + shield chart, state bars, damage, healing and hits by source, and the fight log.
 
-## No celular
+The hit chances, the reaction time, the 3 m of melee and the share of the shotgun's projectiles that hit are choices of this page, not game numbers; all of them can be changed, except the last one. The distance stays the same throughout the fight.
 
-- As páginas ficam numa barra embaixo da tela, e cada página mostra uma seção por vez; os mesmos botões, no computador, levam até a seção.
-- **Matriz**: “Um herói” mostra o herói escolhido contra todos, atacando ou defendendo; “Tabela inteira” volta à tabela completa.
-- **Mapa**: aproxime com dois dedos ou abra em tela cheia.
-- As fontes (Teko, Saira e Orbitron) vêm junto com a página, com a licença em `fonts/OFL.txt`.
+## On mobile
 
-## Heróis (`heroes.html`)
+- The pages sit in a bar at the bottom of the screen, and each page shows one section at a time; the same buttons, on the computer, take you to the section.
+- **Matrix**: "One hero" shows the chosen hero against everyone, attacking or defending; "Full table" returns to the complete table.
+- **Map**: pinch to zoom or open in full screen.
+- The fonts (Teko, Saira and Orbitron) ship with the page, with the license in `fonts/OFL.txt`.
 
-A ficha de cada personagem, do nível 1 ao 33.
+## Heroes (`heroes.html`)
 
-- Facção, função, tipo de dano e as notas de velocidade, armadura, dano e dificuldade.
-- **Cartas equipadas**: 5 lugares para passivas e 3 para ativas, mais os artefatos, com cópias e custo; ou uma lista pronta (a do jogo, a melhor na simulação). Vida, escudo, velocidade, dano, cura e defesa aparecem com o valor novo, o de antes e a diferença.
-- **Situações** das cartas (vida baixa, ativas ligadas, perto de torre, rival acima, distância): o interruptor só aparece quando uma carta equipada depende dela.
-- **Maestrias** dos níveis 5, 10 e 15.
-- Ataque primário, passivas e habilidades: o que fazem, como usar e a tabela dos 5 níveis; dano, cura e recarga ganham uma segunda linha quando as cartas ou maestrias mudam o valor.
-- Vida, escudo e dano por nível em gráfico e em tabela, sem e com as cartas.
-- **Ordem de compra**: o que comprar primeiro com 2.000, 5.000 e 10.000 créditos, pela lista que mais vence nas lutas simuladas.
-- **Cura e recarga de escudo**: cada fonte de cura, por segundo, por uso e numa luta de alguns segundos, ao lado das de todos os personagens, das fontes de cura e do remendo de escudo.
-- **Comparar**: até 4 personagens lado a lado, com vida, dano, velocidade, cura, alcance, duelos vencidos em cada momento da partida e um contra o outro.
-- **Ficha em imagem**: uma imagem do personagem com números, cartas, maestrias e rivais, para copiar, baixar ou enviar.
-- `heroes.html#kali` abre direto num personagem.
+Each character's sheet, from level 1 to 33.
 
-## Times (`teams.html`)
+- Faction, role, damage type and the ratings for speed, armor, damage and difficulty.
+- **Equipped cards**: 5 slots for passives and 3 for actives, plus artifacts, with copies and cost; or a ready-made list (the game's, the best in simulation). Health, shield, speed, damage, healing and defense appear with the new value, the previous one and the difference.
+- Card **situations** (low health, actives on, near a tower, rival above, distance): the switch only appears when an equipped card depends on it.
+- **Masteries** at levels 5, 10 and 15.
+- Primary attack, passives and abilities: what they do, how to use them and the table for the 5 levels; damage, healing and cooldown get a second line when cards or masteries change the value.
+- Health, shield and damage per level in a chart and in a table, without and with cards.
+- **Purchase order**: what to buy first with 2,000, 5,000 and 10,000 credits, from the list that wins the most in the simulated fights.
+- **Healing and shield recharge**: each healing source, per second, per use and in a fight of a few seconds, next to those of all characters, of the healing sources and of the shield patch.
+- **Compare**: up to 4 characters side by side, with health, damage, speed, healing, range, duels won at each moment of the match and against each other.
+- **Sheet as an image**: an image of the character with numbers, cards, masteries and rivals, to copy, download or send.
+- `heroes.html#kali` opens directly on a character.
 
-Monte dois times de 5, escolha o momento da partida e veja o que cada um tem (vida, dano, cura, tempo para derrubar uma torre), o que falta (cura, tanque, controle, variedade de dano), quem leva vantagem contra quem e bons personagens contra o time inimigo. **Copiar link** abre os mesmos times em outro navegador, e “Levar para a Estratégia” põe os dois no mapa. Os confrontos são 1 contra 1.
+## Teams (`teams.html`)
 
-## Cartas (`cards.html`)
+Build two teams of 5, choose the moment of the match and see what each has (health, damage, healing, time to take down a tower), what is missing (healing, tank, control, damage variety), who has the advantage against whom and good characters against the enemy team. **Copy link** opens the same teams in another browser, and "Take to Strategy" puts both on the map. The matchups are 1 versus 1.
 
-Todas as cartas por tipo, com busca, filtro e ordem por nome ou preço. Cada uma mostra o preço, o texto e o efeito por número de cópias, e pode ser equipada no personagem aberto na página Heróis.
+## Cards (`cards.html`)
 
-As duas páginas usam sempre os valores originais (o que foi editado na matriz não entra). 
+All cards by type, with search, filter and ordering by name or price. Each one shows the price, the text and the effect per number of copies, and can be equipped on the character open on the Heroes page.
 
-## Mapa (`map.html`)
+The two pages always use the original values (what was edited in the matrix does not carry over).
 
-- **Mapa visto de cima** com marcações de core, torres, Titã, torres de visão, artefatos (verde, roxo ou laranja), portais, Rito do cristal, fontes de cura e plataformas de salto, por time. Passe o mouse ou toque numa marcação para ver um balão com a imagem e a descrição. Aproxime com a roda do mouse ou com os botões.
-- **Editar**: põe, move, renomeia e tira marcações; elas ficam no navegador, e dá para copiar e colar a lista.
-- **Rotas das lanes**: em Editar, desenhe com o mouse ou o dedo o caminho de cada rota; “Copiar rotas” copia o desenho e “Colar marcações” também aceita rotas. Sem desenho, valem as rotas da página.
-- **Guia do mapa**: o que cada coisa faz, com os números conhecidos.
-- **Estratégia** (5 contra 5): escolha os heróis, o nível, as habilidades, os créditos e o kit de cartas de cada time, arraste os heróis pelo mapa e desenhe setas das jogadas, em etapas que dá para animar. **Copiar link** abre a mesma estratégia em outro navegador (os dados vão depois do `#`).
-- **Cerco**: no modo Estratégia, clique numa torre ou num core para ver em quanto tempo o time inimigo o derruba. Cada herói luta como no duelo, contra a estrutura; a torre atira nos creeps pelo tempo informado e depois num herói por vez, na ordem da lista, até derrubá-lo. Não conta defensores nem cura de aliados.
-- **Ondas de creeps**: no modo Estratégia, “Soltar ondas” faz os creeps dos dois times andarem pelas rotas, lutarem entre si e atacarem as torres e o core, com a vida e o dano do minuto da partida. Dá para escolher quem manda ondas em cada rota, a velocidade, o intervalo, o tamanho da onda e o dano da bomba. Os heróis só entram nessa conta quando têm uma rota; ritmo, alcance e creeps especiais são estimativas.
-- **Rota de um herói**: no modo Estratégia, botão “Rota”: escolha o herói e clique ou arraste no mapa para traçar por onde ele anda. Clique num artefato, portal, torre de visão, torre de defesa, core, Titã, fonte ou herói inimigo para escolher o objetivo. “Simular” faz o herói andar na velocidade dele, matar os creeps do caminho, derrotar os 3 guardas antes de o artefato aparecer, capturar e batalhar. Cada luta é a do simulador de duelo, com nível, cartas, artefatos e a vida que sobrou, na distância em que as habilidades alcançam (ou na que você escolher). Perto de uma torre, ele espera os creeps do time e recua quando vira o alvo. Tempos de captura, guardas e fonte são estimativas que dá para mudar.
-- **Alcance das torres**: cada torre mostra a zona dela, e em fúria (aos 75% e aos 25% da vida) a zona maior. Em Editar, clique numa torre e arraste os círculos: todas mudam juntas. Os tamanhos são estimativas.
-- **Portais e torres de visão**: ficam com a cor do time que os capturou, e só esse time usa o portal.
-- **Alturas**: o mapa já vem com os lugares altos, os paredões, as subidas e os saltos marcados; em Editar dá para mudar tudo. Os heróis fazem o caminho mais curto até cada objetivo e dão a volta onde não passam; quem voa, pula alto ou escala sobe direto, e qualquer um pode pular de um lugar alto para baixo. Portais e plataformas de salto entram no caminho. Eles desviam da zona das torres inimigas de pé quando há por onde. O quanto cada herói sobe é estimativa.
-- **Lutas em grupo**: numa rota que termina num inimigo ou no Titã, quem está perto entra na luta, de 2 contra 2 até 5 contra 5, com a cura dos aliados. O Titã pode ser disputado pelos dois times.
-- **Gravar vídeo**: grava a simulação (ou as etapas, quando não há rota) num vídeo de até 2 minutos, feito no próprio navegador, para baixar ou enviar. O formato é MP4, ou WebM nos navegadores que não gravam MP4.
-- **Alcance**: coloque heróis no mapa e veja, em escala, até onde vai cada ataque: linha para tiros e projéteis, círculo, retângulo ou cone para áreas. As maestrias escolhidas mudam o alcance e a área. Arraste a mira para apontar; passe o mouse num ataque da lista para destacá-lo ou clique para ver só ele. Linhas na mesma direção ficam lado a lado, com a distância na ponta. “≈” marca distâncias aproximadas.
+## Map (`map.html`)
+
+- **Top-down map** with markers for core, towers, Titan, vision towers, artifacts (green, purple or orange), portals, Crystal Rite, healing fountains and jump pads, per team. Hover or tap a marker to see a balloon with the image and description. Zoom with the mouse wheel or the buttons.
+- **Edit**: places, moves, renames and removes markers; they stay in the browser, and you can copy and paste the list.
+- **Lane routes**: in Edit, draw each lane's path with the mouse or your finger; "Copy routes" copies the drawing and "Paste markers" also accepts routes. Without a drawing, the page's routes apply.
+- **Map guide**: what each thing does, with the known numbers.
+- **Strategy** (5 versus 5): choose the heroes, level, abilities, credits and card kit of each team, drag the heroes around the map and draw arrows for the plays, in steps that can be animated. **Copy link** opens the same strategy in another browser (the data goes after the `#`).
+- **Siege**: in Strategy mode, click a tower or a core to see how long the enemy team takes to take it down. Each hero fights as in the duel, against the structure; the tower shoots the creeps for the given time and then one hero at a time, in list order, until it takes them down. It does not count defenders or healing from allies.
+- **Creep waves**: in Strategy mode, "Release waves" makes both teams' creeps walk the lanes, fight each other and attack the towers and the core, with the health and damage of the match minute. You can choose who sends waves in each lane, the speed, the interval, the wave size and the bomb damage. Heroes only enter this calculation when they have a lane; rhythm, range and special creeps are estimates.
+- **A hero's route**: in Strategy mode, "Route" button: choose the hero and click or drag on the map to trace where they walk. Click an artifact, portal, vision tower, defense tower, core, Titan, fountain or enemy hero to choose the objective. "Simulate" makes the hero walk at their speed, kill the creeps along the way, defeat the 3 guards before the artifact appears, capture and battle. Each fight is the duel simulator's, with level, cards, artifacts and the remaining health, at the distance the abilities reach (or the one you choose). Near a tower, they wait for the team's creeps and retreat when they become the target. Capture, guard and fountain times are estimates that can be changed.
+- **Tower range**: each tower shows its zone, and in rage (at 75% and 25% health) the larger zone. In Edit, click a tower and drag the circles: all of them change together. The sizes are estimates.
+- **Portals and vision towers**: take the color of the team that captured them, and only that team uses the portal.
+- **Heights**: the map already comes with the high places, cliffs, ramps and jumps marked; in Edit you can change everything. Heroes take the shortest path to each objective and go around where they cannot pass; those who fly, jump high or climb go straight up, and anyone can jump from a high place down. Portals and jump pads are part of the path. They avoid the zone of enemy towers on foot when there is a way. How much each hero climbs is an estimate.
+- **Group fights**: on a route that ends at an enemy or the Titan, those nearby join the fight, from 2 versus 2 up to 5 versus 5, with healing from allies. The Titan can be contested by both teams.
+- **Record video**: records the simulation (or the steps, when there is no route) in a video of up to 2 minutes, made in the browser itself, to download or send. The format is MP4, or WebM in browsers that do not record MP4.
+- **Range**: place heroes on the map and see, to scale, how far each attack goes: a line for shots and projectiles, a circle, rectangle or cone for areas. The chosen masteries change the range and the area. Drag the aim to point; hover an attack in the list to highlight it or click to see only it. Lines in the same direction sit side by side, with the distance at the tip. "≈" marks approximate distances.
 
 ## MCP (`mcp.html`)
 
-As ferramentas desta página para agentes de IA (Claude, Codex e outros): tabela de golpes, duelos, builds, times, mapa, alcances, cercos, ondas e jogadas, com imagens e animações.
+This page's tools for AI agents (Claude, Codex and others): hit table, duels, builds, teams, map, ranges, sieges, waves and plays, with images and animations.
 
-- O botão **MCP**, no topo de todas as páginas, leva aos instaladores do Claude para Windows e Mac e aos comandos do Claude Code e do Codex.
-- O programa instalado baixa os arquivos desta página (listados em `mcp/index.json`, com a soma de verificação de cada um) e roda tudo no computador da pessoa. Quando a página muda, as ferramentas mudam junto.
-- `mcp/tools.js` descreve as ferramentas e `mcp/agent-*.js` chama as funções de cada página.
+- The **MCP** button, at the top of every page, leads to the Claude installers for Windows and Mac and to the Claude Code and Codex commands.
+- The installed program downloads this page's files (listed in `mcp/index.json`, with each one's checksum) and runs everything on the person's computer. When the page changes, the tools change with it.
+- `mcp/tools.js` describes the tools and `mcp/agent-*.js` calls each page's functions.
 
-## Salvar e compartilhar
+## Save and share
 
-- **Salvos** (nas duas páginas): guarde com um nome a matriz ou o duelo da tela, com os valores base alterados, e depois abra, atualize, renomeie ou apague. Fica só no navegador de quem salvou.
-- **Compartilhar**: gera uma imagem da matriz ou do duelo, para copiar e colar num chat ou baixar; no celular, também para enviar a outro aplicativo. A imagem é feita no próprio navegador e não é enviada a lugar nenhum.
+- **Saved** (on both pages): store the matrix or duel on screen under a name, with the changed base values, and later open, update, rename or delete it. It stays only in the browser of whoever saved it.
+- **Share**: generates an image of the matrix or the duel, to copy and paste into a chat or download; on mobile, also to send to another app. The image is made in the browser itself and is not sent anywhere.
 
-- **Copiar link** (no duelo): um endereço que abre o mesmo duelo. Os dados vão depois do `#`, então não chegam a servidor nenhum.
+- **Copy link** (in the duel): an address that opens the same duel. The data goes after the `#`, so it never reaches any server.
 
-Itens não entram. Os valores são aproximados. Retratos: arte pública dos personagens. STARVAULT, o logotipo e a arte pertencem à Theia Games e vêm do kit de criadores do jogo; esta página não é feita nem endossada por ela.
+Items are not included. The values are approximate. Portraits: public character art. STARVAULT, the logo and the art belong to Theia Games and come from the game's creator kit; this page is not made or endorsed by them.
 
-É uma página estática (HTML, CSS e JavaScript, sem dependências): abra `index.html` (a página inicial), `matrix.html` (a matriz), `duel.html` (o duelo), `heroes.html` (os heróis), `cards.html` (as cartas), `teams.html` (os times) ou `map.html` (o mapa), ou publique a pasta no GitHub Pages.
+It is a static page (HTML, CSS and JavaScript, no dependencies): open `index.html` (the home page), `matrix.html` (the matrix), `duel.html` (the duel), `heroes.html` (the heroes), `cards.html` (the cards), `teams.html` (the teams) or `map.html` (the map), or publish the folder on GitHub Pages.
