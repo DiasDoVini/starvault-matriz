@@ -23,7 +23,7 @@ leva para derrubar cada um dos outros. Linhas atacam, colunas defendem.
 - **Torre e core**: colunas próprias como alvos (72.000 e 144.000 de vida), e a torre também como linha de ataque (2.400 por tiro, um por segundo). O Protocolo de Cerco dá +4% de dano contra eles por cópia; as médias continuam só entre heróis.
 - **Creeps e Titã**: creep de rota, creep da floresta, Titã selvagem e Titã controlado nas linhas e nas colunas. O Titã e os creeps de rota ficam mais fortes a cada minuto de partida, até o 33, e os da floresta têm três níveis: dois controles nos ajustes escolhem o minuto e o nível. O ritmo dos ataques, o dano da bola de fogo e os números dos creeps da floresta são estimativas.
 - **Cores** da escala à escolha.
-- Português e inglês.
+- Inglês (padrão) e português: use o botão PT/EN no topo; a escolha fica salva no navegador.
 
 ## Duelo (`duel.html`)
 

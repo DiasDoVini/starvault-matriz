@@ -22,7 +22,7 @@ Unofficial fan page: how many hits (or how much time) each attack of each STARVA
 - **Tower and core**: their own columns as targets (72,000 and 144,000 health), and the tower also as an attack row (2,400 per shot, one per second). Siege Protocol gives +4% damage against them per copy; the averages remain among heroes only.
 - **Creeps and Titan**: lane creep, forest creep, wild Titan and controlled Titan in the rows and columns. The Titan and the lane creeps get stronger every minute of the match, up to minute 33, and the forest ones have three levels: two controls in the settings choose the minute and the level. The attack rhythm, the fireball damage and the forest creeps' numbers are estimates.
 - **Colors** of the scale of your choice.
-- Portuguese and English.
+- English (default) and Portuguese: use the PT/EN button in the header; your choice is remembered in the browser.
 
 ## Duel (`duel.html`)
 
