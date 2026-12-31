@@ -1349,7 +1349,7 @@ const videoBtn = (kind) => {
   const t = VIDEO_TEXT[S.lang] || VIDEO_TEXT.en;
   return `<button class="small" data-video="${kind}" title="${t.tip}">${t.b}</button>`;
 };
-if (typeof document !== "undefined")
+if (typeof document !== "undefined" && typeof document.addEventListener === "function")
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-video]");
     if (!b) return;

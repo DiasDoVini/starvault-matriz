@@ -2,6 +2,30 @@
 // this site that already have the patch, so the notes lead to the comparison.
 window.SV_NOTES = [
   {
+    date: "2026-12-31",
+    version: "2026-12-31",
+    fix: true,
+    title: { en: "HBV correction", pt: "Correção do HBV" },
+    sections: [
+      {
+        kind: "balance",
+        title: { en: "What was fixed on this site", pt: "O que foi corrigido neste site" },
+        groups: [
+          {
+            hero: "hbv",
+            items: [
+              {
+                en: "The site counted 30% more resistance against Arcane damage, which the HBV does not have in the game. It now counts only the 20% damage resistance of tanks, like the game.",
+                pt: "O site contava 30% a mais de resistência contra dano Arcano, que o HBV não tem no jogo. Agora conta só os 20% de resistência a dano dos tanques, como no jogo.",
+                up: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     date: "2026-12-23",
     version: "2026-12-23",
     title: { en: "Season 5", pt: "Temporada 5" },

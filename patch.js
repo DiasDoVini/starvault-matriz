@@ -44,6 +44,9 @@ Object.assign(WTEXT.pt, {
     rwidth: "Largura",
     rlength: "Comprimento",
     rinner: "Raio do dano cheio",
+    taken_energy: "Dano de Energia recebido",
+    taken_explosive: "Dano Explosivo recebido",
+    taken_arcane: "Dano Arcano recebido",
     mastery: "Maestria",
     price: "Preço",
     effect: "Efeito",
@@ -53,6 +56,8 @@ Object.assign(WTEXT.pt, {
   },
   ptAt: { lv: "nível {n}", sl: "habilidade no nível {n}", q: "{n} cópia(s)", lvs: "do nível {a} ao {b}", sls: "habilidade do nível {a} ao {b}" },
   ptPrimary: "Ataque primário",
+  ptGame: "Patch do jogo",
+  ptFix: "Correção do site",
 });
 Object.assign(WTEXT.en, {
   patchBrand: "Updates",
@@ -96,6 +101,9 @@ Object.assign(WTEXT.en, {
     rwidth: "Width",
     rlength: "Length",
     rinner: "Full-damage radius",
+    taken_energy: "Energy damage taken",
+    taken_explosive: "Explosive damage taken",
+    taken_arcane: "Arcane damage taken",
     mastery: "Mastery",
     price: "Price",
     effect: "Effect",
@@ -105,6 +113,8 @@ Object.assign(WTEXT.en, {
   },
   ptAt: { lv: "level {n}", sl: "ability at level {n}", q: "{n} cop(ies)", lvs: "from level {a} to {b}", sls: "ability from level {a} to {b}" },
   ptPrimary: "Primary attack",
+  ptGame: "Game patch",
+  ptFix: "Site correction",
 });
 
 const NOTES = window.SV_NOTES || [];
@@ -123,13 +133,13 @@ const PS = { at: Math.min(3, Math.max(PB.moments.length - 1, 0)), diff: 0 };
 const SECONDS = ["every", "cooldown", "duration", "hitEvery"];
 const METRES = ["rradius", "rreach", "rwidth", "rlength", "rinner"];
 /** Where a smaller number is better for whoever plays: green when it goes down. */
-const LOWER_BETTER = ["every", "cooldown", "hitEvery", "price"];
+const LOWER_BETTER = ["every", "cooldown", "hitEvery", "price", "taken_energy", "taken_explosive", "taken_arcane"];
 const WORDS = ["effect", "text", "mastery"];
 
 const day = (d) => new Date(d + "T12:00:00").toLocaleDateString(S.lang === "pt" ? "pt-BR" : "en-US", { day: "numeric", month: "long", year: "numeric" });
 const short = (d) => new Date(d + "T12:00:00").toLocaleDateString(S.lang === "pt" ? "pt-BR" : "en-US", { day: "numeric", month: "short" });
 const num = (v, field) =>
-  v == null ? "—" : SECONDS.includes(field) ? fmtNum(v, v < 10 ? 2 : 1) + " s" : METRES.includes(field) ? fmtNum(v, 1) + " m" : field === "speed" ? fmtNum(v, 1) + " m/s" : Math.abs(v) >= 100 ? fmtInt(v) : fmtNum(v, 2);
+  v == null ? "—" : field.startsWith("taken_") ? Math.round(v * 100) + "%" : SECONDS.includes(field) ? fmtNum(v, v < 10 ? 2 : 1) + " s" : METRES.includes(field) ? fmtNum(v, 1) + " m" : field === "speed" ? fmtNum(v, 1) + " m/s" : Math.abs(v) >= 100 ? fmtInt(v) : fmtNum(v, 2);
 const share = (v) => Math.round(v * 100) + "%";
 const diffNow = () => PT.diffs[PS.diff] || null;
 
@@ -141,7 +151,7 @@ function drawNotes() {
   let html = "";
   for (const n of NOTES) {
     const cmp = PT.diffs.findIndex((d) => d.to.date === n.version);
-    html += `<article class="ptrel"><header class="ptrh"><div><span class="ptdate">${esc(day(n.date))}</span><h2>${esc(nm(n.title))}</h2></div>${cmp >= 0 ? `<button class="small" data-act="cmp" data-n="${cmp}">${t.ptSeeNumbers}</button>` : ""}</header>`;
+    html += `<article class="ptrel"><header class="ptrh"><div><span class="ptdate">${esc(day(n.date))} · ${n.fix ? t.ptFix : t.ptGame}</span><h2>${esc(nm(n.title))}</h2></div>${cmp >= 0 ? `<button class="small" data-act="cmp" data-n="${cmp}">${t.ptSeeNumbers}</button>` : ""}</header>`;
     for (const s of n.sections) {
       html += `<section class="ptsec ${s.kind}"><h3>${esc(nm(s.title))}</h3>`;
       if (s.items) html += `<ul class="ptitems">${s.items.map((i) => `<li${i.big ? ' class="big"' : ""}>${esc(nm(i))}</li>`).join("")}</ul>`;
