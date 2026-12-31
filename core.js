@@ -434,7 +434,7 @@ Object.assign(TEXT.en, {
 // ------------------------------------------------------------------ state
 
 const DEFAULTS = {
-  lang: navigator.language && navigator.language.startsWith("pt") ? "pt" : "en",
+  lang: "en",
   la: 10,
   lt: 10,
   min: 10, // minute of the match: what the Titan and the lane creeps grow by
